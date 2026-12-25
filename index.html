@@ -453,7 +453,10 @@ html.lite #menuScreen .modeBtn.locked{background:rgba(8,6,4,.62)}
 .profileCard .pMeta .on{color:#4d7c0f}
 .profileCard .pBio{font-size:14px;font-weight:700;color:#6b5a2e;line-height:1.6;margin:12px 0 4px;white-space:pre-wrap;word-break:break-word;text-align:left;background:#f4ecd9;border-radius:12px;padding:10px 12px}
 .profileCard .pBioEmpty{color:#97865a;text-align:center}
-#profileChatBtn{margin-top:12px;width:100%;border:0;border-radius:12px;background:linear-gradient(#ffb04a,#f08c1e);color:#fff;font-family:inherit;font-size:15px;font-weight:800;padding:12px;cursor:pointer;box-shadow:0 3px 0 #c96f0d}
+.pBests{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.pBest{background:#f4ecd9;border-radius:12px;padding:10px 6px}
+.pBest .pbLbl{font-size:11px;font-weight:800;color:#97865a;letter-spacing:1px}
+.pBest .pbVal{font-size:20px;font-weight:800;color:#1c2b38;margin-top:2px;font-variant-numeric:tabular-nums}
 #profileClose{margin-top:8px;width:100%;border:0;border-radius:12px;background:#31485c;color:#fff;font-family:inherit;font-size:15px;font-weight:800;padding:12px;cursor:pointer}
 /* グループチャット(サーバー2保存・履歴100件) */
 #chatOverlay{position:fixed;inset:0;z-index:75;background:rgba(10,14,18,.55);display:flex;align-items:stretch;justify-content:center;padding:calc(66px + env(safe-area-inset-top,0px)) 16px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -838,6 +841,44 @@ body.qualityLow #menuScreen .modeBtn,body.qualityLow #menuScreen #settingsBtn,bo
 .srvPill .srvDot{width:9px;height:9px;border-radius:50%;background:#9aa7b1;flex:0 0 auto}
 .srvPill.ok .srvDot{background:#35c759;box-shadow:0 0 6px rgba(53,199,89,.8)}
 .srvPill.bad .srvDot{background:#e05252;box-shadow:0 0 6px rgba(224,82,82,.8)}
+/* 新しい外部リンクへの解説カード。サーバー1・2どちらも接続できない時だけ
+   オンライン協力画面の上部とオンラインリスト画面に出す(JSが表示を切り替える) */
+.linkNoticeCard{width:100%;max-width:380px;background:linear-gradient(#fff3c4,#ffe9a8);border:2.5px solid #e8b64c;border-radius:14px;padding:7px 10px 8px;margin:0 0 7px;box-shadow:0 4px 14px rgba(0,0,0,.28);text-align:center;flex:none}
+.linkNoticeCard .olnText{font-size:14px;font-weight:800;color:#6b4a00;line-height:1.35;letter-spacing:.2px}
+.linkNoticeCard .olnSub{font-size:11.5px;font-weight:700;color:#8a6a1f;line-height:1.5;margin-top:2px}
+.linkNoticeCard .olnBtns{display:flex;gap:8px;margin-top:6px}
+.linkNoticeCard .olnBtns a,.linkNoticeCard .olnBtns button{flex:1;min-height:36px;border-radius:11px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;padding:4px 6px}
+.linkNoticeCard .olnOpen{border:none;background:linear-gradient(#ffb04a,#f08c1e);color:#fff;box-shadow:0 3px 0 #c96f0d}
+.linkNoticeCard .olnOpen:active{transform:translateY(2px);box-shadow:0 1px 0 #c96f0d}
+.linkNoticeCard .olnCopy{border:2px solid #c9a24a;background:#fffdf4;color:#6b4a00}
+.linkNoticeCard .olnCopy:active{background:#fff3c4}
+.onlineListCard .linkNoticeCard{max-width:none;margin:0 0 8px}
+/* 案内カードを出した分、低い画面では各部を詰めてスクロールなしに収める */
+@media (max-height:760px){
+  #onlineScreen.hasLinkNotice{padding-top:calc(50px + env(safe-area-inset-top,0px))}
+  #onlineScreen.hasLinkNotice h2{font-size:20px}
+  #onlineScreen.hasLinkNotice #srvStatus{margin:2px 0 4px}
+  #onlineScreen.hasLinkNotice .srvPill{padding:2px 10px;font-size:11px}
+  #onlineScreen.hasLinkNotice .linkNoticeCard{padding:6px 10px 7px;margin-bottom:6px}
+  #onlineScreen.hasLinkNotice .linkNoticeCard .olnText{font-size:13.5px}
+  #onlineScreen.hasLinkNotice .linkNoticeCard .olnBtns{margin-top:5px}
+  #onlineScreen.hasLinkNotice .linkNoticeCard .olnBtns a,
+  #onlineScreen.hasLinkNotice .linkNoticeCard .olnBtns button{min-height:33px;font-size:13px}
+  #onlineScreen.hasLinkNotice .onCard{padding:6px 10px}
+  #onlineScreen.hasLinkNotice .onCard h3{margin-bottom:3px;font-size:13.5px}
+  #onlineScreen.hasLinkNotice #coopCard h3{margin-top:4px!important}
+  #onlineScreen.hasLinkNotice .segRow{margin-bottom:4px}
+  #onlineScreen.hasLinkNotice .segBtn{min-height:clamp(27px,3.9vh,35px);padding:3px 2px;font-size:13.5px}
+  #onlineScreen.hasLinkNotice .segBtn small{font-size:9.5px;margin-top:1px}
+  #onlineScreen.hasLinkNotice .onBtn{min-height:clamp(33px,4.6vh,40px);font-size:15px}
+  #onlineScreen.hasLinkNotice .codeDigits{margin-bottom:4px}
+  #onlineScreen.hasLinkNotice .codeDigits i{width:34px;height:clamp(27px,4vh,36px);font-size:20px}
+  #onlineScreen.hasLinkNotice .rankTenkey{gap:4px}
+  #onlineScreen.hasLinkNotice .rankTenkey button{height:clamp(23px,3.9vh,33px);font-size:16.5px}
+  #onlineScreen.hasLinkNotice .onNote{margin-top:3px;font-size:10.5px}
+  #onlineScreen.hasLinkNotice #onlineCardSwitch{margin-bottom:5px}
+  #onlineScreen.hasLinkNotice #onlineCardSwitch button{min-height:27px;font-size:12.5px}
+}
 #onlineCardSwitch{display:flex;gap:8px;width:100%;max-width:380px;margin-bottom:6px}
 #onlineCardSwitch button{flex:1;min-height:30px;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;font-family:inherit;font-size:13.5px;font-weight:800;border-radius:12px;cursor:pointer}
 #onlineCardSwitch button.sel{background:#ffd75e;border-color:#e8b64c;color:#4a3800}
@@ -1007,6 +1048,14 @@ textarea.onInput{min-height:64px;resize:vertical;line-height:1.5}
         <h3>オンラインリスト</h3>
         <button id="groupChatBtn" type="button">グルチャ</button>
         <div class="onlineListNote" id="onlineListNote"></div>
+        <div id="listLinkNotice" class="linkNoticeCard hidden" role="note">
+          <div class="olnText">オンライン機能は新しいリンクから開いてね</div>
+          <div class="olnSub">サーバー1・2どちらにも接続できませんでした。<br>新しいリンクから開くとオンライン機能が使えます。</div>
+          <div class="olnBtns">
+            <a class="olnOpen" href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer">リンクを開く</a>
+            <button class="olnCopy" type="button">URLをコピー</button>
+          </div>
+        </div>
         <div id="onlineListRows"></div>
         <button id="onlineListClose" type="button">閉じる</button>
       </div>
@@ -1017,7 +1066,10 @@ textarea.onInput{min-height:64px;resize:vertical;line-height:1.5}
         <div class="pName" id="profileName"></div>
         <div class="pMeta" id="profileMeta"></div>
         <div class="pBio" id="profileBio"></div>
-        <button id="profileChatBtn" type="button">グルチャへ</button>
+        <div class="pBests" aria-label="自己ベスト">
+          <div class="pBest"><div class="pbLbl">3分ベスト</div><div class="pbVal" id="profileBestNormal">-</div></div>
+          <div class="pBest"><div class="pbLbl">ウォッシュマン</div><div class="pbVal" id="profileBestWashman">-</div></div>
+        </div>
         <button id="profileClose" type="button">閉じる</button>
       </div>
     </div>
@@ -1094,6 +1146,14 @@ textarea.onInput{min-height:64px;resize:vertical;line-height:1.5}
       <div id="srvStatus" aria-label="サーバー接続状況">
         <span class="srvPill" id="srvPill1" title="サーバー1（メイン）"><span class="srvDot"></span>サーバー1 <span class="srvState">確認中…</span></span>
         <span class="srvPill" id="srvPill2" title="サーバー2（サブ）"><span class="srvDot"></span>サーバー2 <span class="srvState">確認中…</span></span>
+      </div>
+      <div id="onlineLinkNotice" class="linkNoticeCard hidden" role="note">
+        <div class="olnText">オンライン機能は新しいリンクから開いてね</div>
+        <div class="olnSub">サーバー1・2どちらにも接続できませんでした。<br>新しいリンクから開くとオンライン機能が使えます。</div>
+        <div class="olnBtns">
+          <a class="olnOpen" href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer">リンクを開く</a>
+          <button class="olnCopy" type="button">URLをコピー</button>
+        </div>
       </div>
       <div id="onlineCardSwitch" class="hidden" role="group" aria-label="ルーム作成とCPU協力の切り替え">
         <button type="button" id="onlineTabRoom" class="sel">ルーム作成・参加</button>
@@ -9229,7 +9289,11 @@ function endGame(){
     else if(S.mode==="normal"||S.mode==="expert"||S.mode==="washerman")
       acctRecordGame(S.mode,S.score);
   }
-  if(!S._ranked){ S._ranked=true; if(!S.replayMode&&!mpGame) recordRanking(); }
+  if(!S._ranked){ S._ranked=true;
+    if(!S.replayMode&&!mpGame){ recordRanking();
+      /* ログイン中は自己ベストをonline_usersへも保存する */
+      if((S.mode==="normal"||S.mode==="washerman")&&typeof onlineTouch==="function") onlineTouch(true);
+    } }
   /* SSSランク以上で309秒モードを解放(リプレイ再生・デバッグ10秒では解放しない) */
   if(!S.replayMode&&!mpGame&&((S.mode==="normal"&&S.score>=3900)
       ||(S.mode==="expert"&&S.duration===309&&S.score>=3900*309/180)))
@@ -12004,7 +12068,22 @@ function acctInit(){
    見るだけ)。一度オンラインになったアカウントと最終ログインは
    online_usersテーブルに保存する前提で、テーブルがまだ無い間は
    オンライン中の人だけ表示する(取得・更新の失敗は黙って無視)。 */
-var ONLINE={channel:null,key:"",rows:[],rowsOk:false,lastTouch:0,touchTimer:null};
+var ONLINE={channel:null,key:"",rows:[],rowsOk:false,lastTouch:0,touchTimer:null,
+  bestColsOk:null}; /* best_normal/best_washman列が使えるか(null=未確認) */
+/* 自分の自己ベスト(ローカルランキングとアカウント記録の大きい方)。未記録は0 */
+function localBest(mode){
+  var m=0;
+  try{ loadRanking(mode).forEach(function(r){
+    if(r&&+r.score>m) m=+r.score;
+  }); }catch(e){}
+  try{
+    var rec=(typeof acctRecords==="function")?acctRecords():{};
+    var v=(mode==="washerman")?(rec.bestWasherman||0):(rec.bestNormal||0);
+    if(v>m) m=v;
+  }catch(e){}
+  return m>0?Math.round(m):0;
+}
+function fmtBest(v){ v=Math.round(+v||0); return v>0?(v+"点"):"-"; }
 function onlineMyMeta(){
   if(!ACCT.user) return null;
   return {id:ACCT.user.id,name:acctName(),short:mpMyShort(),
@@ -12072,20 +12151,29 @@ function onlineListRender(){
     if(!r||!r.id) return;
     if(map[r.id]){
       /* オンライン中の表示名はPresence側を優先し、最終ログインと
-         自己紹介(Presenceに無い分)を保存側から補う */
+         自己紹介・自己ベスト(Presenceに無い分)を保存側から補う */
       if(!map[r.id].lastSeen) map[r.id].lastSeen=r.lastSeen||0;
       if(!map[r.id].profile&&r.profile) map[r.id].profile=r.profile;
+      map[r.id].bestNormal=Math.max(map[r.id].bestNormal||0,r.bestNormal||0);
+      map[r.id].bestWashman=Math.max(map[r.id].bestWashman||0,r.bestWashman||0);
     }else{
       map[r.id]={id:r.id,name:r.name||"ゲスト",short:r.short||"",
         rate:r.rate||0,profile:r.profile||"",
+        bestNormal:r.bestNormal||0,bestWashman:r.bestWashman||0,
         online:false,lastSeen:r.lastSeen||0};
     }
   });
   /* 自分がログイン中なら必ず載せる(Presence反映前でも) */
   var me=onlineMyMeta();
-  if(me&&!map[me.id])
-    map[me.id]={id:me.id,name:me.name,short:me.short,rate:me.rate,
-      profile:me.profile||"",online:true,lastSeen:Date.now()};
+  if(me){
+    if(!map[me.id])
+      map[me.id]={id:me.id,name:me.name,short:me.short,rate:me.rate,
+        profile:me.profile||"",online:true,lastSeen:Date.now(),
+        bestNormal:0,bestWashman:0};
+    /* 自分はローカル自己ベストと保存済みの大きい方を表示する */
+    map[me.id].bestNormal=Math.max(map[me.id].bestNormal||0,localBest("normal"));
+    map[me.id].bestWashman=Math.max(map[me.id].bestWashman||0,localBest("washerman"));
+  }
   var list=Object.keys(map).map(function(id){ return map[id]; });
   list.sort(function(a,b){
     if(a.online!==b.online) return a.online?-1:1;
@@ -12125,25 +12213,42 @@ function onlineRestHeaders(extra){
   return h;
 }
 function onlineFetchRows(){
-  function get(withProfile){
+  /* profile / best_normal / best_washman の各カラムがまだ無いDBでも
+     落ちないよう、失敗したらカラムを減らして取り直す */
+  var selects=[
+    "id,display_name,short_name,rate,last_seen,profile,best_normal,best_washman",
+    "id,display_name,short_name,rate,last_seen,best_normal,best_washman",
+    "id,display_name,short_name,rate,last_seen,profile",
+    "id,display_name,short_name,rate,last_seen"
+  ];
+  function get(i){
     return extFetch(BACKEND_URL+"/rest/v1/online_users"
-        +"?select=id,display_name,short_name,rate,last_seen"
-        +(withProfile?",profile":"")
+        +"?select="+selects[i]
         +"&order=last_seen.desc&limit=100",
       {headers:onlineRestHeaders()})
     .then(function(res){
-      if(!res.ok) throw new Error("HTTP "+res.status);
+      if(!res.ok){ var e=new Error("HTTP "+res.status); e.status=res.status; throw e; }
       return res.json();
     });
   }
-  /* profileカラムがまだ無いDBでも落ちないよう、失敗したら
-     profileなしで取り直す(自己紹介はPresence側だけ表示される) */
-  get(true).then(null,function(){ return get(false); })
+  function attempt(i){
+    return get(i).then(function(rows){
+      if(i<2) ONLINE.bestColsOk=true;
+      return rows;
+    },function(e){
+      /* best列を含む取得がHTTPエラーで落ちたら、列が無い環境として覚える */
+      if(i<2&&e&&e.status) ONLINE.bestColsOk=false;
+      if(i+1<selects.length) return attempt(i+1);
+      throw e;
+    });
+  }
+  attempt(0)
   .then(function(rows){
     ONLINE.rowsOk=true;
     ONLINE.rows=(rows||[]).map(function(r){
       return {id:r.id,name:r.display_name,short:r.short_name,
         rate:r.rate,profile:r.profile||"",
+        bestNormal:+r.best_normal||0,bestWashman:+r.best_washman||0,
         lastSeen:r.last_seen?Date.parse(r.last_seen):0};
     });
     onlineListRender();
@@ -12152,19 +12257,26 @@ function onlineFetchRows(){
     onlineListRender();
   });
 }
-/* 最終ログインを保存する。ログイン中だけ、最大でも1分に1回。
-   テーブルが無い間は失敗するが、表示はPresenceだけで続く */
+/* 最終ログインと自己ベストを保存する。ログイン中だけ、最大でも1分に1回
+   (force時はその限りでない)。自己ベストは保存済みの値とローカル
+   自己ベストの大きい方を書く。テーブルや列が無い間は失敗するが、
+   表示はPresenceだけで続く */
 function onlineTouch(force,keepalive){
   if(!ACCT.user) return;
   var now=Date.now();
   if(!force&&now-ONLINE.lastTouch<60000) return;
   ONLINE.lastTouch=now;
   var meta=onlineMyMeta();
-  function post(withProfile){
+  var localN=localBest("normal"), localW=localBest("washerman");
+  function post(opts){
     var body={id:meta.id,display_name:meta.name,
       short_name:meta.short,rate:meta.rate,
       last_seen:new Date(now).toISOString()};
-    if(withProfile) body.profile=meta.profile||"";
+    if(opts.profile) body.profile=meta.profile||"";
+    if(opts.bests){
+      body.best_normal=opts.bests.n;
+      body.best_washman=opts.bests.w;
+    }
     return extFetch(BACKEND_URL+"/rest/v1/online_users",{
       method:"POST",
       headers:onlineRestHeaders({"Content-Type":"application/json",
@@ -12173,22 +12285,61 @@ function onlineTouch(force,keepalive){
       keepalive:!!keepalive
     });
   }
-  try{
-    /* profileカラムがまだ無いDBでは保存に失敗するので、その場合は
-       profileなしで送り直して最終ログインだけでも残す */
-    post(true).then(function(res){
-      if(res.ok){
-        if(!ONLINE.rowsOk){ ONLINE.rowsOk=true; onlineFetchRows(); }
+  function save(bests){
+    /* profile / best列が無いDBでは保存に失敗するので、列を減らして
+       送り直し、残せる分だけでも残す */
+    var attempts=bests
+      ?[{profile:true,bests:bests},{bests:bests},{profile:true},{}]
+      :[{profile:true},{}];
+    function attempt(i){
+      return post(attempts[i]).then(function(res){
+        if(res.ok){
+          if(attempts[i].bests){
+            ONLINE.bestColsOk=true;
+            ONLINE.rows.forEach(function(r){
+              if(r.id===meta.id){
+                r.bestNormal=Math.max(r.bestNormal||0,bests.n);
+                r.bestWashman=Math.max(r.bestWashman||0,bests.w);
+              }
+            });
+            onlineListRender();
+          }
+          if(!ONLINE.rowsOk){ ONLINE.rowsOk=true; onlineFetchRows(); }
+          return null;
+        }
+        if(attempts[i].bests) ONLINE.bestColsOk=false;
+        if(i+1<attempts.length) return attempt(i+1);
         return null;
+      },function(){ return null; });
+    }
+    try{ attempt(0); }catch(e){}
+  }
+  if(ONLINE.bestColsOk===false){ save(null); return; }
+  /* 保存済みの自己ベストと比べて大きい方を書くため、先に自分の行を読む */
+  try{
+    extFetch(BACKEND_URL+"/rest/v1/online_users"
+        +"?select=best_normal,best_washman&id=eq."+encodeURIComponent(meta.id),
+      {headers:onlineRestHeaders(),keepalive:!!keepalive})
+    .then(function(res){
+      if(!res.ok){
+        /* 列が無い環境。ベストなしで保存だけ続ける */
+        ONLINE.bestColsOk=false; save(null); return null;
       }
-      return post(false);
-    }).then(function(res){
-      if(res&&res.ok&&!ONLINE.rowsOk){ ONLINE.rowsOk=true; onlineFetchRows(); }
-    },function(){});
-  }catch(e){}
+      return res.json().then(function(rows){
+        ONLINE.bestColsOk=true;
+        var r=(rows&&rows[0])||{};
+        save({n:Math.max(localN,+r.best_normal||0),
+              w:Math.max(localW,+r.best_washman||0)});
+      },function(){ save(null); });
+    },function(){
+      /* 通信できない時は列の有無を決めつけず、ベストなしで保存を試す */
+      save(null);
+    });
+  }catch(e){ save(null); }
 }
 $("onlineListBtn").addEventListener("click",function(){
   sndTap();
+  if(typeof srvStatusStart==="function") srvStatusStart();
   onlinePresenceStart();
   onlineFetchRows();
   $("onlineListOverlay").classList.remove("hidden");
@@ -12212,6 +12363,13 @@ function profileOpen(u){
   var bio=$("profileBio");
   bio.textContent=u.profile||"自己紹介はまだありません";
   bio.classList.toggle("pBioEmpty",!u.profile);
+  var bn=u.bestNormal||0, bw=u.bestWashman||0;
+  if(isMe){
+    bn=Math.max(bn,localBest("normal"));
+    bw=Math.max(bw,localBest("washerman"));
+  }
+  $("profileBestNormal").textContent=fmtBest(bn);
+  $("profileBestWashman").textContent=fmtBest(bw);
   $("profileOverlay").classList.remove("hidden");
 }
 $("onlineListRows").addEventListener("click",function(e){
@@ -12225,9 +12383,6 @@ $("profileClose").addEventListener("click",function(){
 });
 $("profileOverlay").addEventListener("click",function(e){
   if(e.target===this) this.classList.add("hidden");
-});
-$("profileChatBtn").addEventListener("click",function(){
-  sndTap(); chatOpen();
 });
 
 /* ---------- グループチャット ----------
@@ -13496,15 +13651,20 @@ $("cpuCoopBtn").addEventListener("click",function(){
 
 /* ---------- サーバー接続状況 ----------
    オンライン画面にサーバー1(メイン)/サーバー2(サブ)の接続中/切断を
-   表示する。確認はオンライン画面を開いた時だけ行う軽い
-   ヘルスチェック(/auth/v1/health)。定期確認はしない */
-var SRV_STATUS={checking:false};
+   表示する。確認はオンライン画面・オンラインリストを開いた時だけ行う
+   軽いヘルスチェック(/auth/v1/health)。定期確認はしない。
+   s1/s2は true=接続中 / false=切断 / null=確認中・未確認 */
+var SRV_STATUS={checking:false,s1:null,s2:null};
 function srvPaint(n,state){
-  var pill=$("srvPill"+n); if(!pill) return;
-  pill.classList.toggle("ok",state==="ok");
-  pill.classList.toggle("bad",state==="bad");
-  var el=pill.querySelector(".srvState");
-  if(el) el.textContent=state==="ok"?"接続中":(state==="bad"?"切断":"確認中…");
+  SRV_STATUS["s"+n]=state==="ok"?true:(state==="bad"?false:null);
+  var pill=$("srvPill"+n);
+  if(pill){
+    pill.classList.toggle("ok",state==="ok");
+    pill.classList.toggle("bad",state==="bad");
+    var el=pill.querySelector(".srvState");
+    if(el) el.textContent=state==="ok"?"接続中":(state==="bad"?"切断":"確認中…");
+  }
+  updateLinkNotice();
 }
 function srvCheckOne(n,url,key,retry){
   var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
@@ -13528,6 +13688,8 @@ function srvCheckOne(n,url,key,retry){
 function srvCheckStatus(){
   if(SRV_STATUS.checking) return;
   SRV_STATUS.checking=true;
+  /* 確認中は前回の結果で案内を出さない(どちらか接続できたら出さない) */
+  srvPaint(1,"checking"); srvPaint(2,"checking");
   Promise.all([
     srvCheckOne(1,BACKEND_URL,BACKEND_ANON_KEY),
     srvCheckOne(2,BACKEND2_URL,BACKEND2_ANON_KEY)
@@ -13537,6 +13699,56 @@ function srvCheckStatus(){
 function srvStatusStart(){
   srvCheckStatus();
 }
+
+/* ---------- 新しい外部リンクへの案内 ----------
+   サーバー1・2どちらも接続できない時だけ、オンライン協力画面と
+   オンラインリスト画面に解説カードを出す。どちらか接続できている時と
+   確認中は出さない(ホスト判定はしない) */
+var NEW_LINK_URL="https://sanmaruko.github.io/sanmaruko-simulator/";
+function updateLinkNotice(){
+  var show=SRV_STATUS.s1===false&&SRV_STATUS.s2===false;
+  var card=$("onlineLinkNotice"), listCard=$("listLinkNotice");
+  if(card) card.classList.toggle("hidden",!show);
+  if(listCard) listCard.classList.toggle("hidden",!show);
+  var os=$("onlineScreen");
+  if(os) os.classList.toggle("hasLinkNotice",show);
+}
+document.querySelectorAll(".linkNoticeCard .olnOpen").forEach(function(a){
+  a.addEventListener("click",function(){ sndTap(); });
+});
+document.querySelectorAll(".linkNoticeCard .olnCopy").forEach(function(copyBtn){
+  var copyTimer=null;
+  copyBtn.addEventListener("click",function(){
+    sndTap();
+    var done=function(){
+      copyBtn.textContent="コピーした！";
+      toast("新しいリンクのURLをコピーした");
+      clearTimeout(copyTimer);
+      copyTimer=setTimeout(function(){ copyBtn.textContent="URLをコピー"; },2000);
+    };
+    var fallback=function(){
+      var ta=document.createElement("textarea");
+      ta.value=NEW_LINK_URL;
+      ta.setAttribute("readonly","");
+      ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      var ok=false;
+      try{ ok=!!(document.execCommand&&document.execCommand("copy")); }catch(e){}
+      document.body.removeChild(ta);
+      if(ok) done();
+      else{
+        copyBtn.textContent="コピーできなかった";
+        toast(NEW_LINK_URL);
+        clearTimeout(copyTimer);
+        copyTimer=setTimeout(function(){ copyBtn.textContent="URLをコピー"; },2500);
+      }
+    };
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(NEW_LINK_URL).then(done,fallback);
+    }else fallback();
+  });
+});
 
 /* ---------- オンライン画面の配線 ---------- */
 $("onlineBtn").addEventListener("click",function(){
