@@ -13,7 +13,7 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」バナーが出なくなる。
    ============================================================ */
-var BUILD_ID="20261225-2317";
+var BUILD_ID="20261225-2351";
 /* iOSホーム画面アプリ化時のキャッシュ対策（github.ioホスト時のみ）:
    起動時に同一URLへ ?v=タイムスタンプ 付きで no-store fetch し、
    返ってきたHTML内のBUILD_IDが今より新しければ更新バナーを出す。
@@ -1482,7 +1482,7 @@ body.darkMode .rsNameRow{color:#dbe6ef}
           </button>
           <button class="catRow" data-set-cat="sound">
             <span class="catIcon" style="background:#e05252"><svg viewBox="0 0 24 24"><path d="M4 10v4h3.5L12 18V6L7.5 10H4zM15 9.5a3.6 3.6 0 0 1 0 5M17.5 7a7 7 0 0 1 0 10"/></svg></span>
-            <span class="catBody"><span class="catName">音</span><span class="catSub">効果音・BGM音量</span></span>
+            <span class="catBody"><span class="catName">音</span><span class="catSub">効果音音量</span></span>
             <span class="catChev">›</span>
           </button>
           <button class="catRow" data-set-cat="control">
@@ -1509,7 +1509,7 @@ body.darkMode .rsNameRow{color:#dbe6ef}
         <div data-set-panel="general" class="hidden">
           <div class="setGrid">
             <div class="setCell"><span>ガイド</span><button class="toggleBtn" id="guideToggle">OFF</button></div>
-            <div class="setCell hasNote"><span>振動</span><button class="toggleBtn on" id="vibrateToggle">ON</button><span class="setNote">振動は対応端末だけ。</span></div>
+            <div class="setCell hasNote"><span>振動</span><button class="toggleBtn on" id="vibrateToggle">ON</button><span class="setNote">Android版の一部環境のみ動作します。</span></div>
           </div>
           <div class="setRow"><span>画面スリープ防止</span><button class="toggleBtn on" id="wakeToggle">ON</button></div>
           <div class="setNote" style="text-align:left;margin-top:0">プレイ中だけ画面が暗くならないようにします。</div>
@@ -1551,8 +1551,6 @@ body.darkMode .rsNameRow{color:#dbe6ef}
         <div data-set-panel="sound" class="hidden">
           <div class="setRow"><span>効果音</span><button class="toggleBtn on" id="soundToggle">ON</button></div>
           <div class="setRow"><span>効果音音量</span><input type="range" id="volumeRange" min="0" max="100" step="5" value="80" aria-label="効果音音量"></div>
-          <div class="setRow"><span>BGM音量</span><input type="range" id="bgmRange" min="0" max="100" step="5" value="35" aria-label="BGM音量"></div>
-          <div class="setNote" style="text-align:left;margin-top:2px">BGMは最初のタップ後に小さく流れます。BGM音量を0にすると止まります。</div>
         </div>
         <div data-set-panel="control" class="hidden">
           <div class="setRow"><span>長押し感度</span><div class="choiceBtns" role="group" aria-label="長押し感度"><button class="choiceBtn" data-hold-sens="fast" aria-pressed="false">速い</button><button class="choiceBtn on" data-hold-sens="normal" aria-pressed="true">普通</button><button class="choiceBtn" data-hold-sens="slow" aria-pressed="false">遅い</button></div></div>
@@ -2118,12 +2116,11 @@ var LS={
   set:function(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
   del:function(k){ try{ localStorage.removeItem(k); }catch(e){} }
 };
-var SOUND={on:true,volume:0.8,bgmVolume:0.35}; /* volume=効果音 / bgmVolume=BGM(別スライダー) */
+var SOUND={on:true,volume:0.8}; /* volume=効果音 */
 try{
   var _sd=JSON.parse(LS.get("sasomaruko_sound")||"null");
   if(_sd){ SOUND.on=_sd.on!==false;
-    if(typeof _sd.volume==="number") SOUND.volume=Math.max(0,Math.min(1,_sd.volume));
-    if(typeof _sd.bgmVolume==="number") SOUND.bgmVolume=Math.max(0,Math.min(1,_sd.bgmVolume)); }
+    if(typeof _sd.volume==="number") SOUND.volume=Math.max(0,Math.min(1,_sd.volume)); }
 }catch(e){}
 function saveSound(){ LS.set("sasomaruko_sound",JSON.stringify(SOUND)); }
 /* ガイド: 操作ヒントの重ね表示(タップで取る/長押しで注ぐ等)。デフォルトOFF */
@@ -2247,57 +2244,6 @@ function beep(freq,dur,type,vol){
 function sndServe(){ beep(880,.12,"sine",.14); setTimeout(function(){beep(1318,.2,"sine",.14);},90); }
 function sndBad(){ beep(196,.3,"sawtooth",.08); }
 function sndTap(){ beep(660,.06,"triangle",.07); }
-/* BGM: 既存の音量は効果音に寄せ、BGMは別スライダー。音源ファイルは持たず、
-   柔らかいコード進行(Cmaj7-Am7-Fmaj7-G6)をシンセで小さく流す。
-   自動再生制限のため最初のタップ後に開始し、BGM音量0で止まる */
-var BGM={gain:null,timer:null,nextBar:0,bar:0,started:false};
-var BGM_CHORDS=[
-  [130.81,261.63,329.63,392.00,493.88],
-  [110.00,220.00,261.63,329.63,392.00],
-  [87.31,174.61,220.00,261.63,329.63],
-  [98.00,196.00,246.94,293.66,349.23]
-];
-var BGM_BAR_SEC=2.4;
-function bgmScheduleBar(t,chord){
-  chord.forEach(function(freq,i){
-    var o=AC.createOscillator(), g=AC.createGain();
-    o.type=i===0?"sine":"triangle"; o.frequency.value=freq;
-    var peak=i===0?0.20:0.10;
-    g.gain.setValueAtTime(0.0001,t);
-    g.gain.exponentialRampToValueAtTime(peak,t+0.45);
-    g.gain.setValueAtTime(peak,t+BGM_BAR_SEC-0.5);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+BGM_BAR_SEC+0.15);
-    o.connect(g); g.connect(BGM.gain);
-    o.start(t); o.stop(t+BGM_BAR_SEC+0.2);
-  });
-}
-function bgmTick(){
-  if(!AC||document.hidden){ if(AC) BGM.nextBar=Math.max(BGM.nextBar,AC.currentTime+0.1); return; }
-  while(BGM.nextBar<AC.currentTime+0.9){
-    bgmScheduleBar(Math.max(BGM.nextBar,AC.currentTime+0.05),BGM_CHORDS[BGM.bar%BGM_CHORDS.length]);
-    BGM.bar++; BGM.nextBar+=BGM_BAR_SEC;
-  }
-}
-function bgmApplyVolume(){
-  if(BGM.gain&&AC)
-    BGM.gain.gain.setTargetAtTime(SOUND.bgmVolume*0.10,AC.currentTime,0.15);
-  if(SOUND.bgmVolume<=0&&BGM.timer){ clearInterval(BGM.timer); BGM.timer=null; }
-  else if(SOUND.bgmVolume>0&&BGM.started&&!BGM.timer&&AC){
-    BGM.nextBar=AC.currentTime+0.1; bgmTick();
-    BGM.timer=setInterval(bgmTick,400);
-  }
-}
-function bgmStart(){
-  if(BGM.started||SOUND.bgmVolume<=0) return;
-  try{
-    ensureAC();
-    if(AC.state==="suspended") AC.resume();
-    if(!BGM.gain){ BGM.gain=AC.createGain(); BGM.gain.gain.value=0; BGM.gain.connect(AC.destination); }
-    BGM.started=true; BGM.bar=0; BGM.nextBar=AC.currentTime+0.1;
-    bgmApplyVolume();
-  }catch(e){}
-}
-window.addEventListener("pointerdown",function(){ bgmStart(); },{passive:true});
 function sndBubu(){ /* 確保に負けた時の「ぶぶっ」 */
   beep(185,.09,"square",.09);
   setTimeout(function(){ beep(185,.13,"square",.09); },110);
@@ -14447,6 +14393,15 @@ var NEWS=[{
   tag:"修正",
   date:"2026-12-25",
   title:"軽微な修正を行いました",
+  sub:"BGMの削除",
+  body:'<ul>'
+    +'<li>BGMを削除しました。効果音はそのままです。</li>'
+    +'</ul>'
+},{
+  cat:"minor",
+  tag:"修正",
+  date:"2026-12-25",
+  title:"軽微な修正を行いました",
   sub:"設定のカテゴリ分けと新しい設定",
   body:'<ul>'
     +'<li>設定をカテゴリ分けし、FPS表示・ダークモード・振動などの設定を追加しました。</li>'
@@ -14763,7 +14718,6 @@ function syncSettingsUI(){
   t.textContent=SOUND.on?"ON":"OFF";
   t.classList.toggle("on",SOUND.on);
   $("volumeRange").value=Math.round(SOUND.volume*100);
-  $("bgmRange").value=Math.round(SOUND.bgmVolume*100);
   $("infoVersion").textContent=$("versionTag").textContent;
   [["fpsToggle",FPS_SHOW.on],["vibrateToggle",VIBRATE.on],
    ["reduceFxToggle",REDUCE_FX.on],["darkToggle",DARK_MODE.on],
@@ -14889,10 +14843,6 @@ document.querySelectorAll("[data-size-color]").forEach(function(el){
     LS.set("sasomaruko_size_color",SIZE_COLOR.level);
     applyDisplaySettings(); syncSettingsUI(); sndTap();
   });
-});
-$("bgmRange").addEventListener("input",function(){
-  SOUND.bgmVolume=(+this.value)/100; saveSound();
-  bgmStart(); bgmApplyVolume();
 });
 document.querySelectorAll("[data-quality]").forEach(function(el){
   el.addEventListener("click",function(){
