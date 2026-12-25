@@ -943,9 +943,166 @@ textarea.onInput{min-height:64px;resize:vertical;line-height:1.5}
 .placedHit{width:min(96px,26%);height:min(150px,44%);transform:translate(-50%,-52%)}
 .placedHit .hitLabel{font-size:10px;padding:2px 7px}
 #ordersHeadNote{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(64vw,320px)}
+
+/* ---------- FPS表示(設定ONの間だけ左上に小さく) ---------- */
+#fpsMeter{position:fixed;left:6px;top:calc(4px + env(safe-area-inset-top,0px));z-index:55;
+  background:rgba(10,16,22,.55);color:#fff;font-size:11px;font-weight:800;line-height:1;
+  padding:3px 7px;border-radius:999px;pointer-events:none;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+/* ---------- 設定: iPhone風カテゴリリスト+2列トグル(各カテゴリ内もスクロールなし) ---------- */
+#settingsNav{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-height:36px}
+#setBackBtn{flex:0 0 auto;border:none;background:none;color:#e8b64c;font-family:inherit;
+  font-size:15px;font-weight:800;cursor:pointer;padding:6px 2px}
+#setNavTitle{flex:1;text-align:center;font-size:17px;font-weight:800;margin-right:52px}
+.catRow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:none;
+  border-top:1px solid #eadfc2;font-family:inherit;color:inherit;cursor:pointer;padding:9px 2px}
+.catRow:first-child{border-top:none;padding-top:2px}
+.catRow:last-child{padding-bottom:2px}
+.catIcon{flex:0 0 auto;width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff}
+.catIcon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.catBody{flex:1;min-width:0}
+.catName{display:block;font-size:16px;font-weight:800;line-height:1.25}
+.catSub{display:block;font-size:11.5px;font-weight:700;color:#97865a;margin-top:1px;line-height:1.35}
+.catChev{flex:0 0 auto;color:#c9b98a;font-size:20px;font-weight:800}
+a.setBtn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.setGrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.setCell{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 0;
+  border-top:1px dashed #ddd2ae;font-weight:800;font-size:13.5px;white-space:nowrap}
+.setGrid .setCell:nth-child(-n+2){border-top:none}
+.setCell .toggleBtn{min-width:54px;min-height:32px;font-size:13px;padding:0 8px}
+.setCell.hasNote{flex-wrap:wrap}
+.setCell .setNote{flex-basis:100%;white-space:normal;text-align:left;margin-top:0}
+.setGrid.bordered .setCell{border-top:1px dashed #ddd2ae}
+body.darkMode .setGrid.bordered .setCell{border-top-color:#3a4a58}
+.choiceBtns{display:flex;gap:6px}
+.choiceBtn{min-width:46px;min-height:34px;padding:0 10px;border-radius:999px;border:2px solid #c9b98a;
+  background:#f4ecd9;font-family:inherit;font-weight:800;font-size:13.5px;cursor:pointer;color:#6b5a2e;white-space:nowrap}
+.choiceBtn.on{background:#ffd75e;border-color:#e8b64c;color:#4a3800}
+.setBtnRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.setBtnRow .setBtn{font-size:12.5px;padding:0 2px;white-space:nowrap}
+#settingsScreen .setRow{padding:5px 0}
+#settingsScreen .toggleBtn,#settingsScreen .qualityBtn{min-height:34px}
+#settingsScreen .setBtn{min-height:40px;margin-top:7px}
+@media (max-height:720px){
+  .catRow{padding:6px 2px}
+  .catSub{display:none}
+  .setCell{padding:4px 0}
+  #settingsScreen .setBtn{min-height:36px;margin-top:5px}
+}
+/* ---------- サイズ色分け: 色覚対応(Okabe-Ito系) ---------- */
+body.sizeCb .order .osize-S{background:#0072b2}
+body.sizeCb .order .osize-M{background:#e69f00;color:#3a2a00}
+body.sizeCb .order .osize-L{background:#009e73}
+/* ---------- 文字サイズ大(注文リストと主要UI) ---------- */
+body.bigText .order .oname{font-size:13px;letter-spacing:-.5px}
+body.bigText .order .osize{font-size:12.5px;padding:0 6px}
+body.bigText #ordersHead b{font-size:14px}
+body.bigText #ordersHead span{font-size:11.5px}
+body.bigText #timer{font-size:30px;min-width:88px}
+body.bigText .topstat .lbl{font-size:11.5px}
+body.bigText .topstat .val{font-size:22px}
+body.bigText .actBtn{font-size:16.5px}
+body.bigText .actBtn small{font-size:11.5px}
+body.bigText .tab{font-size:11px}
+body.bigText .hitLabel{font-size:12px}
+body.bigText #toast{font-size:13.5px}
+body.bigText #tutGuide{font-size:14.5px}
+body.bigText .traySlot .tinfo{font-size:11px}
+body.bigText .modeBtn .mt{font-size:16px}
+body.bigText .modeBtn.modeMain .mt{font-size:27px}
+body.bigText .modeBtn .ms{font-size:12px}
+/* ---------- タップ判定拡大(主要オブジェクトの判定を約1.25倍) ---------- */
+body.bigTap .pitcherHit{width:min(98px,25%);height:min(198px,58%)}
+body.bigTap .beakerHit{width:min(95px,25%);height:min(130px,40%)}
+body.bigTap .steamBeakerHit{width:min(105px,28%);height:min(145px,44%)}
+body.bigTap .fridgeHit{width:min(76px,19%);height:min(148px,44%)}
+body.bigTap .serveHit{width:min(130px,33%);height:min(245px,72%)}
+body.bigTap .iceHit{width:min(280px,72%);height:min(280px,82%)}
+body.bigTap .washerHit{width:min(360px,94%);height:min(270px,72%)}
+body.bigTap .tapHit{width:min(150px,40%);height:min(258px,74%)}
+body.bigTap .milkHit{width:min(144px,38%);height:min(252px,70%)}
+body.bigTap .cupSwipeHit{width:min(148px,38%);height:min(262px,76%)}
+body.bigTap .mugSwipeHit{width:min(115px,30%);height:min(152px,46%)}
+body.bigTap .placedHit{width:min(120px,33%);height:min(188px,56%)}
+body.bigTap .actBtn{min-height:56px}
+body.bigTap .tab{min-height:58px}
+body.bigTap .traySlot{height:54px}
+/* ---------- エフェクト軽減(ポップ/揺れ系アニメを止める) ---------- */
+body.reduceFx .scorePop,body.reduceFx #regiPop.show,body.reduceFx .order.new,
+body.reduceFx .pwDots.shake,body.reduceFx .modeBtn.shake,body.reduceFx .tutHl,
+body.reduceFx .tab.tutTarget,body.reduceFx .tab .badge.warn,body.reduceFx #timer.low,
+body.reduceFx #regiLv.up,body.reduceFx #countdownText{animation:none}
+body.reduceFx #regiPop.show{opacity:1}
+/* ---------- ダークモード(メニューとUIパネル。店内3Dはそのまま) ---------- */
+body.darkMode{background:#0b1118}
+body.darkMode #app{background:#141e28}
+body.darkMode .screen{background:linear-gradient(#1b2836,#0b1118 70%)}
+body.darkMode #menuScreen{background:linear-gradient(#241a12,#0d0906 70%)}
+body.darkMode #menuScrim{background:linear-gradient(180deg,rgba(5,4,3,.55),rgba(5,4,3,.30) 30%,rgba(5,4,3,.34) 56%,rgba(4,3,2,.62))}
+body.darkMode #menuScreen .modeBtn{background:rgba(10,7,5,.66)}
+body.darkMode #menuScreen .modeBtn.sel{background:#ffd75e}
+body.darkMode #menuScreen .rankCard,body.darkMode .setCard,body.darkMode .card,
+body.darkMode .onlineListCard,body.darkMode .profileCard,body.darkMode .chatCard,
+body.darkMode .onCard,body.darkMode .newsItem,body.darkMode .newsDetailCard{
+  background:#1d2733;color:#e8eef4;border-color:#4a5a68}
+body.darkMode .rankCard h3,body.darkMode .onCard h3{color:#ffd75e}
+body.darkMode .rankRow,body.darkMode .srRow,body.darkMode .onlineRow,
+body.darkMode .memberRow{border-top-color:#3a4a58}
+body.darkMode .rankRow .dt,body.darkMode .rankMore,body.darkMode .rankRefreshNote,
+body.darkMode .srRow .dt,body.darkMode .setNote,body.darkMode .onNote,
+body.darkMode .newsItem .ns,body.darkMode .newsDate,body.darkMode .onlineListNote,
+body.darkMode .onlineRow .oName small,body.darkMode .profileCard .pMeta,
+body.darkMode .chatEmpty,body.darkMode #chatCount,body.darkMode .chatMsg .cMeta,
+body.darkMode .memberRow .mName small,body.darkMode .rankEmpty{color:#a8b8c4}
+body.darkMode .rankRefreshBtn,body.darkMode .toggleBtn,body.darkMode .qualityBtn,
+body.darkMode .choiceBtn,body.darkMode .setBtn,
+body.darkMode .srTab,body.darkMode .segBtn,body.darkMode .onBtn.sub,
+body.darkMode #accountClose,body.darkMode .rankTenkey button{
+  background:#2a3644;color:#dbe6ef;border-color:#54687a}
+body.darkMode .toggleBtn.on,body.darkMode .qualityBtn.on,body.darkMode .choiceBtn.on,
+body.darkMode .srTab.sel,body.darkMode .segBtn.sel{
+  background:#ffd75e;border-color:#e8b64c;color:#4a3800}
+body.darkMode .setRow,body.darkMode .setCell{border-top-color:#3a4a58}
+body.darkMode .catRow{border-top-color:#3a4a58}
+body.darkMode .catSub{color:#a8b8c4}
+body.darkMode .catChev{color:#54687a}
+body.darkMode #rankNameSetting{color:#ffd75e}
+body.darkMode .rankDigits i,body.darkMode .codeDigits i{background:#141e28;color:#e8eef4;border-color:#54687a}
+body.darkMode .rankDigits i.empty,body.darkMode .codeDigits i.empty{color:#54687a}
+body.darkMode #orders{background:#1a242f;border-bottom-color:#3a4a58}
+body.darkMode #ordersHead b{color:#ffd75e}
+body.darkMode #ordersHead span{color:#a8b8c4}
+body.darkMode .order{background:#27333f;border-color:#46586a;color:#eef4f8}
+body.darkMode .order.empty{background:rgba(255,255,255,.05);color:#7d93a6}
+body.darkMode .order.warn{background:#3a3220;border-color:#e8b64c}
+body.darkMode .order.danger{background:#3d2622;border-color:#e05252}
+body.darkMode .order .waitbar{background:#3a4a58}
+body.darkMode #topbar{background:linear-gradient(#1d2c3a,#121e29)}
+body.darkMode #tray{background:#16222d}
+body.darkMode #actions{background:#141e28;border-top-color:#3a4a58}
+body.darkMode .actBtn{background:linear-gradient(#2e3e4e,#22303e);border-color:#54687a;color:#eef4f8}
+body.darkMode .actBtn small{color:#a8b8c4}
+body.darkMode .actBtn.primary{background:linear-gradient(#ffb04a,#f08c1e);border-color:#c96f0d;color:#fff}
+body.darkMode .actBtn.primary small{color:#ffe6c4}
+body.darkMode .actBtn.danger{background:linear-gradient(#3d2a2a,#332222);border-color:#8a5555;color:#f0b8b8}
+body.darkMode #tabs{background:#0e1720}
+body.darkMode #tutGuide{background:#101a24}
+body.darkMode .resultGrid div,body.darkMode .recGrid div,body.darkMode #rankSubmit,
+body.darkMode .pBest,body.darkMode .profileCard .pBio,body.darkMode .chatMsg .cBody{
+  background:#27333f;color:#e8eef4}
+body.darkMode .resultGrid .rl,body.darkMode .recGrid .rl,body.darkMode .pBest .pbLbl,
+body.darkMode #rankSubmit .rsLead,body.darkMode #rankSubmitStatus{color:#a8b8c4}
+body.darkMode .pBest .pbVal{color:#e8eef4}
+body.darkMode .chatMsg.me .cBody{background:#ffd75e;color:#4a3800}
+body.darkMode .onInput,body.darkMode #chatInput{background:#141e28;color:#e8eef4;border-color:#54687a}
+body.darkMode #chatInput:disabled{background:#1d2733;color:#7d93a6}
+body.darkMode .segBtn small{color:#a8b8c4}
+body.darkMode .segBtn.sel small{color:rgba(74,56,0,.65)}
+body.darkMode #rankNameEditBtn,body.darkMode #rankResendBtn{background:#2a3644;color:#dbe6ef;border-color:#54687a}
+body.darkMode .rsNameRow{color:#dbe6ef}
 </style>
 </head>
 <body>
+<div id="fpsMeter" class="hidden" aria-hidden="true">-- FPS</div>
 <div id="app">
   <div id="topbar">
     <div id="timer">3:00</div>
@@ -1220,30 +1377,114 @@ textarea.onInput{min-height:64px;resize:vertical;line-height:1.5}
     <div class="inner">
       <h2 style="margin-bottom:18px" id="settingsTitle">設定</h2>
       <div class="setCard">
-        <div class="setRow"><span>効果音</span><button class="toggleBtn on" id="soundToggle">ON</button></div>
-        <div class="setRow"><span>ガイド</span><button class="toggleBtn" id="guideToggle">OFF</button></div>
-        <div class="setRow"><span>画質</span><div class="qualityBtns" role="group" aria-label="画質"><button class="qualityBtn" data-quality="high" aria-pressed="true">高</button><button class="qualityBtn" data-quality="mid" aria-pressed="false">中</button><button class="qualityBtn" data-quality="low" aria-pressed="false">低</button></div></div>
-        <div class="setNote" style="text-align:left;margin-top:0">低にすると解像度が下がり、影が消えて軽くなります。設定は保存されます。</div>
-        <div id="debugRows" class="hidden">
-          <div class="setRow"><span>デバッグ（当たり判定表示）</span><button class="toggleBtn" id="debugHitsToggle">OFF</button></div>
-          <div class="setNote hidden" id="debugShortNote">デバッグON中は309秒モードが10秒モードになります（ランキングには記録されません）。</div>
-          <button class="setBtn" id="cpuCoopBtn">CPU協力（デバッグ）</button>
-          <button class="setBtn" id="readerBtn">読み取り（リプレイコード）</button>
+        <div id="settingsNav" class="hidden">
+          <button id="setBackBtn" aria-label="設定カテゴリ一覧へ戻る">‹ 設定</button>
+          <div id="setNavTitle">一般</div>
         </div>
-        <div class="setRow"><span>音量</span><input type="range" id="volumeRange" min="0" max="100" step="5" value="80" aria-label="音量"></div>
-        <div class="setRow"><span>ランキング名</span><span id="rankNameSetting">未設定</span><button class="toggleBtn" id="rankNameChangeBtn">変更</button></div>
-        <div class="hidden" id="rankNameSetRow">
-          <div class="setNote" style="margin:2px 0 8px">数字2桁を入れると保存されます</div>
-          <div class="rankDigits" id="rankSetDigits" aria-label="ランキング名（数字2桁）"><i class="empty">–</i><i class="empty">–</i></div>
-          <div class="rankTenkey" data-ranktenkey="settings">
-            <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
-            <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
-            <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
-            <button type="button" data-key="del" class="del">消去</button><button type="button" data-key="0">0</button><span class="spacer"></span>
+        <div data-set-panel="home">
+          <button class="catRow" data-set-cat="general">
+            <span class="catIcon" style="background:#8a8d93"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span>
+            <span class="catBody"><span class="catName">一般</span><span class="catSub">ガイド・振動・画面スリープ防止・ランキング名</span></span>
+            <span class="catChev">›</span>
+          </button>
+          <button class="catRow" data-set-cat="display">
+            <span class="catIcon" style="background:#2f7fd0"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg></span>
+            <span class="catBody"><span class="catName">表示</span><span class="catSub">画質・ダークモード・FPS表示・<span style="white-space:nowrap">エフェクト軽減</span>・文字サイズ・注文色分け</span></span>
+            <span class="catChev">›</span>
+          </button>
+          <button class="catRow" data-set-cat="sound">
+            <span class="catIcon" style="background:#e05252"><svg viewBox="0 0 24 24"><path d="M4 10v4h3.5L12 18V6L7.5 10H4zM15 9.5a3.6 3.6 0 0 1 0 5M17.5 7a7 7 0 0 1 0 10"/></svg></span>
+            <span class="catBody"><span class="catName">音</span><span class="catSub">効果音・BGM音量</span></span>
+            <span class="catChev">›</span>
+          </button>
+          <button class="catRow" data-set-cat="control">
+            <span class="catIcon" style="background:#3aa655"><svg viewBox="0 0 24 24"><path d="M9 11.5V6a1.8 1.8 0 0 1 3.6 0v4.5l4.9 1.2c1.2.3 1.9 1.5 1.6 2.7l-.7 3.1A4.5 4.5 0 0 1 14 21h-1.6a5 5 0 0 1-4-2L5.2 14a2 2 0 0 1 3-2.4L9 12.5z"/></svg></span>
+            <span class="catBody"><span class="catName">操作</span><span class="catSub">長押し感度・タップ判定拡大</span></span>
+            <span class="catChev">›</span>
+          </button>
+          <button class="catRow" data-set-cat="notify">
+            <span class="catIcon" style="background:#e86a10"><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16zM10 21a2.2 2.2 0 0 0 4 0"/></svg></span>
+            <span class="catBody"><span class="catName">通知</span><span class="catSub">プッシュ通知</span></span>
+            <span class="catChev">›</span>
+          </button>
+          <button class="catRow" data-set-cat="privacy">
+            <span class="catIcon" style="background:#5b5bd6"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3zM9.5 12l2 2 3.5-4"/></svg></span>
+            <span class="catBody"><span class="catName">プライバシー</span><span class="catSub">オンラインリストへの表示</span></span>
+            <span class="catChev">›</span>
+          </button>
+          <button class="catRow" data-set-cat="info">
+            <span class="catIcon" style="background:#7d93a6"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>
+            <span class="catBody"><span class="catName">情報</span><span class="catSub">バージョン・外部リンク</span></span>
+            <span class="catChev">›</span>
+          </button>
+        </div>
+        <div data-set-panel="general" class="hidden">
+          <div class="setGrid">
+            <div class="setCell"><span>ガイド</span><button class="toggleBtn" id="guideToggle">OFF</button></div>
+            <div class="setCell hasNote"><span>振動</span><button class="toggleBtn on" id="vibrateToggle">ON</button><span class="setNote">振動は対応端末だけ。</span></div>
+          </div>
+          <div class="setRow"><span>画面スリープ防止</span><button class="toggleBtn on" id="wakeToggle">ON</button></div>
+          <div class="setNote" style="text-align:left;margin-top:0">プレイ中だけ画面が暗くならないようにします。</div>
+          <div class="setRow"><span>ランキング名</span><span id="rankNameSetting">未設定</span><button class="toggleBtn" id="rankNameChangeBtn">変更</button></div>
+          <div class="hidden" id="rankNameSetRow">
+            <div class="setNote" style="margin:2px 0 8px">数字2桁を入れると保存されます</div>
+            <div class="rankDigits" id="rankSetDigits" aria-label="ランキング名（数字2桁）"><i class="empty">–</i><i class="empty">–</i></div>
+            <div class="rankTenkey" data-ranktenkey="settings">
+              <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
+              <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
+              <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
+              <button type="button" data-key="del" class="del">消去</button><button type="button" data-key="0">0</button><span class="spacer"></span>
+            </div>
+          </div>
+          <div class="setBtnRow">
+            <button class="setBtn" id="pwResetBtn">パスワード記録のリセット</button>
+            <button class="setBtn" id="warnAgainBtn">免責文の再表示</button>
+          </div>
+          <div id="debugRows" class="hidden">
+            <div class="setRow"><span>デバッグ（当たり判定表示）</span><button class="toggleBtn" id="debugHitsToggle">OFF</button></div>
+            <div class="setNote hidden" id="debugShortNote">デバッグON中は309秒モードが10秒モードになります（ランキングには記録されません）。</div>
+            <button class="setBtn" id="cpuCoopBtn">CPU協力（デバッグ）</button>
+            <button class="setBtn" id="readerBtn">読み取り（リプレイコード）</button>
           </div>
         </div>
-        <button class="setBtn" id="pwResetBtn">パスワード記録のリセット</button>
-        <button class="setBtn" id="warnAgainBtn">免責文の再表示</button>
+        <div data-set-panel="display" class="hidden">
+          <div class="setRow"><span>画質</span><div class="qualityBtns" role="group" aria-label="画質"><button class="qualityBtn" data-quality="high" aria-pressed="true">高</button><button class="qualityBtn" data-quality="mid" aria-pressed="false">中</button><button class="qualityBtn" data-quality="low" aria-pressed="false">低</button></div></div>
+          <div class="setNote" style="text-align:left;margin-top:0">低にすると解像度が下がり、影が消えて軽くなります。</div>
+          <div class="setRow"><span>ダークモード</span><button class="toggleBtn" id="darkToggle">OFF</button></div>
+          <div class="setNote" style="text-align:left;margin-top:0">店内3Dはそのままで、メニューとパネルだけ暗くなります。</div>
+          <div class="setGrid bordered">
+            <div class="setCell"><span>FPS表示</span><button class="toggleBtn" id="fpsToggle">OFF</button></div>
+            <div class="setCell"><span>エフェクト軽減</span><button class="toggleBtn" id="reduceFxToggle">OFF</button></div>
+          </div>
+          <div class="setRow"><span>文字サイズ</span><div class="choiceBtns" role="group" aria-label="文字サイズ"><button class="choiceBtn on" data-text-size="normal" aria-pressed="true">標準</button><button class="choiceBtn" data-text-size="big" aria-pressed="false">大</button></div></div>
+          <div class="setRow"><span>注文色分け</span><div class="choiceBtns" role="group" aria-label="注文色分け"><button class="choiceBtn on" data-size-color="normal" aria-pressed="true">標準</button><button class="choiceBtn" data-size-color="cb" aria-pressed="false">色覚対応</button></div></div>
+          <div class="setNote" style="text-align:left;margin-top:0">色覚対応は注文のS／M／Lを青・黄・緑に変えます。</div>
+        </div>
+        <div data-set-panel="sound" class="hidden">
+          <div class="setRow"><span>効果音</span><button class="toggleBtn on" id="soundToggle">ON</button></div>
+          <div class="setRow"><span>効果音音量</span><input type="range" id="volumeRange" min="0" max="100" step="5" value="80" aria-label="効果音音量"></div>
+          <div class="setRow"><span>BGM音量</span><input type="range" id="bgmRange" min="0" max="100" step="5" value="35" aria-label="BGM音量"></div>
+          <div class="setNote" style="text-align:left;margin-top:2px">BGMは最初のタップ後に小さく流れます。BGM音量を0にすると止まります。</div>
+        </div>
+        <div data-set-panel="control" class="hidden">
+          <div class="setRow"><span>長押し感度</span><div class="choiceBtns" role="group" aria-label="長押し感度"><button class="choiceBtn" data-hold-sens="fast" aria-pressed="false">速い</button><button class="choiceBtn on" data-hold-sens="normal" aria-pressed="true">普通</button><button class="choiceBtn" data-hold-sens="slow" aria-pressed="false">遅い</button></div></div>
+          <div class="setNote" style="text-align:left;margin-top:0">注ぎ始めとウォッシャーの連続移動に効きます。</div>
+          <div class="setRow"><span>タップ判定拡大</span><button class="toggleBtn" id="bigTapToggle">OFF</button></div>
+          <div class="setNote" style="text-align:left;margin-top:0">主要オブジェクトのタップ範囲を広げます。</div>
+        </div>
+        <div data-set-panel="notify" class="hidden">
+          <div class="setRow"><span>プッシュ通知</span><button class="toggleBtn" id="pushToggle">OFF</button></div>
+          <div class="setNote" style="text-align:left;margin-top:2px">ホーム画面に追加したGitHub版で使えます。通知の実装は次のアップデートで対応します。今は設定だけ保存されます。</div>
+        </div>
+        <div data-set-panel="privacy" class="hidden">
+          <div class="setRow"><span style="font-size:13.5px">オンラインリストに自分を表示しない</span><button class="toggleBtn" id="hideMeToggle">OFF</button></div>
+          <div class="setNote" style="text-align:left;margin-top:2px">ONにすると、オンライン中・最終ログインの更新を止めます。すでに保存された最終ログインは残ります。</div>
+        </div>
+        <div data-set-panel="info" class="hidden">
+          <div class="setRow"><span>バージョン</span><span id="infoVersion">v1.5.0</span></div>
+          <a class="setBtn" href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer">外部リンクを開く</a>
+          <button class="setBtn" id="copyLinkBtn">外部リンクをコピー</button>
+        </div>
         <div class="setNote" id="settingsNote"></div>
       </div>
       <button class="setBtn" id="settingsBackBtn" style="max-width:360px;background:linear-gradient(#ffb04a,#f08c1e);border:none;color:#fff;box-shadow:0 4px 0 #c96f0d">メニューへ戻る</button>
@@ -1789,11 +2030,12 @@ var LS={
   set:function(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
   del:function(k){ try{ localStorage.removeItem(k); }catch(e){} }
 };
-var SOUND={on:true,volume:0.8};
+var SOUND={on:true,volume:0.8,bgmVolume:0.35}; /* volume=効果音 / bgmVolume=BGM(別スライダー) */
 try{
   var _sd=JSON.parse(LS.get("sasomaruko_sound")||"null");
   if(_sd){ SOUND.on=_sd.on!==false;
-    if(typeof _sd.volume==="number") SOUND.volume=Math.max(0,Math.min(1,_sd.volume)); }
+    if(typeof _sd.volume==="number") SOUND.volume=Math.max(0,Math.min(1,_sd.volume));
+    if(typeof _sd.bgmVolume==="number") SOUND.bgmVolume=Math.max(0,Math.min(1,_sd.bgmVolume)); }
 }catch(e){}
 function saveSound(){ LS.set("sasomaruko_sound",JSON.stringify(SOUND)); }
 /* ガイド: 操作ヒントの重ね表示(タップで取る/長押しで注ぐ等)。デフォルトOFF */
@@ -1801,6 +2043,85 @@ var GUIDE={on:LS.get("sasomaruko_guide")==="1"};
 function saveGuide(){ LS.set("sasomaruko_guide",GUIDE.on?"1":"0"); }
 /* チュートリアル中は設定に関わらずガイド表示ON固定 */
 function guideOn(){ return GUIDE.on||isTutorial(); }
+/* FPS表示: デフォルトOFF。ONの間だけ左上に小さく出し、rAFで実測して0.5秒ごとに更新 */
+var FPS_SHOW={on:LS.get("sasomaruko_fps")==="1"};
+var fpsRafId=null,fpsFrames=0,fpsLastT=0,fpsLastFrameT=0;
+function fpsLoop(t){
+  if(!FPS_SHOW.on){ fpsRafId=null; return; }
+  if(fpsLastFrameT&&t-fpsLastFrameT>1000){ fpsFrames=0; fpsLastT=t; } /* 復帰直後の低表示を避ける */
+  fpsLastFrameT=t; fpsFrames++;
+  if(!fpsLastT) fpsLastT=t;
+  else if(t-fpsLastT>=500){
+    var el=document.getElementById("fpsMeter");
+    if(el) el.textContent=Math.round(fpsFrames*1000/(t-fpsLastT))+" FPS";
+    fpsFrames=0; fpsLastT=t;
+  }
+  fpsRafId=requestAnimationFrame(fpsLoop);
+}
+function applyFpsMeter(){
+  var el=document.getElementById("fpsMeter");
+  if(el){ el.classList.toggle("hidden",!FPS_SHOW.on);
+    if(FPS_SHOW.on) el.textContent="-- FPS"; }
+  if(FPS_SHOW.on&&fpsRafId===null){
+    fpsFrames=0; fpsLastT=0; fpsLastFrameT=0;
+    fpsRafId=requestAnimationFrame(fpsLoop);
+  }else if(!FPS_SHOW.on&&fpsRafId!==null){
+    cancelAnimationFrame(fpsRafId); fpsRafId=null;
+  }
+}
+/* 振動: デフォルトON。提供成功/ミス減点/スチーム・抽出完了で短く。非対応端末では何もしない */
+var VIBRATE={on:LS.get("sasomaruko_vibrate")!=="0"};
+function buzz(pattern){
+  if(!VIBRATE.on||!navigator.vibrate) return;
+  if(typeof S!=="undefined"&&S&&S.replayMode) return; /* リプレイ再生では振動しない */
+  try{ navigator.vibrate(pattern); }catch(e){}
+}
+/* エフェクト軽減/ダークモード/文字サイズ/サイズ色分け/タップ判定拡大: 全部デフォルトOFF・標準 */
+var REDUCE_FX={on:LS.get("sasomaruko_reduce_fx")==="1"};
+var DARK_MODE={on:LS.get("sasomaruko_dark")==="1"};
+var TEXT_SIZE={level:LS.get("sasomaruko_text_size")==="big"?"big":"normal"};
+var SIZE_COLOR={level:LS.get("sasomaruko_size_color")==="cb"?"cb":"normal"};
+var BIG_TAP={on:LS.get("sasomaruko_big_tap")==="1"};
+/* プッシュ通知: 実装は次ビルド。今は保存だけ(デフォルトOFF) */
+var PUSH_SET={on:LS.get("sasomaruko_push")==="1"};
+/* プライバシー: ONでオンラインリストに自分を表示しない(presence/last_seen更新を止める) */
+var HIDE_ME={on:LS.get("sasomaruko_hide_me")==="1"};
+function applyDisplaySettings(){
+  document.body.classList.toggle("reduceFx",REDUCE_FX.on);
+  document.body.classList.toggle("darkMode",DARK_MODE.on);
+  document.body.classList.toggle("bigText",TEXT_SIZE.level==="big");
+  document.body.classList.toggle("sizeCb",SIZE_COLOR.level==="cb");
+  document.body.classList.toggle("bigTap",BIG_TAP.on);
+  applyFpsMeter();
+}
+/* 画面スリープ防止: デフォルトON。WakeLockはプレイ中(countdown/playing)だけ保持 */
+var WAKE_SET={on:LS.get("sasomaruko_wake")!=="0"};
+var wakeLockObj=null,wakeLockPending=false;
+function syncWakeLock(){
+  var want=WAKE_SET.on&&typeof S!=="undefined"&&S
+    &&(S.phase==="playing"||S.phase==="countdown")
+    &&document.visibilityState==="visible";
+  if(want&&!wakeLockObj&&!wakeLockPending&&navigator.wakeLock&&navigator.wakeLock.request){
+    wakeLockPending=true;
+    navigator.wakeLock.request("screen").then(function(lock){
+      wakeLockPending=false; wakeLockObj=lock;
+      lock.addEventListener("release",function(){ if(wakeLockObj===lock) wakeLockObj=null; });
+      syncWakeLock(); /* 取得中に終了していたらすぐ離す */
+    }).catch(function(){ wakeLockPending=false; });
+  }else if(!want&&wakeLockObj){
+    var lock=wakeLockObj; wakeLockObj=null;
+    try{ lock.release(); }catch(e){}
+  }
+}
+document.addEventListener("visibilitychange",function(){ syncWakeLock(); });
+/* 長押し感度: 速い/普通/遅い。注ぎ開始までの遅延とウォッシャー長押しの開始・間隔に反映 */
+var HOLD_SENS_PRESETS={
+  fast:  {pourK:0.55,washDelay:140,washInterval:60},
+  normal:{pourK:1,   washDelay:250,washInterval:85},
+  slow:  {pourK:1.6, washDelay:380,washInterval:120}
+};
+var HOLD_SENS={level:HOLD_SENS_PRESETS[LS.get("sasomaruko_hold_sens")]?LS.get("sasomaruko_hold_sens"):"normal"};
+function holdSens(){ return HOLD_SENS_PRESETS[HOLD_SENS.level]; }
 /* 画質: 高/中/低。解像度(pixelRatio)と影の有無・影解像度を切り替え、保存する。
    高=従来通り / 中=解像度と影を落とす / 低=等倍解像度・影なし・メニューのぼかしなし */
 var QUALITY_PRESETS={
@@ -1819,6 +2140,7 @@ var DEBUG_UNLOCKED=LS.get("sasomaruko_debug")==="1";
 if(!DEBUG_UNLOCKED&&DEBUG_HITS.on){ DEBUG_HITS.on=false; LS.set("sasomaruko_debug_hits","0"); }
 function applyDebugHits(){ document.body.classList.toggle("debugHits",DEBUG_HITS.on); }
 applyDebugHits();
+applyDisplaySettings();
 
 /* ================= audio ================= */
 var AC=null;
@@ -1837,6 +2159,57 @@ function beep(freq,dur,type,vol){
 function sndServe(){ beep(880,.12,"sine",.14); setTimeout(function(){beep(1318,.2,"sine",.14);},90); }
 function sndBad(){ beep(196,.3,"sawtooth",.08); }
 function sndTap(){ beep(660,.06,"triangle",.07); }
+/* BGM: 既存の音量は効果音に寄せ、BGMは別スライダー。音源ファイルは持たず、
+   柔らかいコード進行(Cmaj7-Am7-Fmaj7-G6)をシンセで小さく流す。
+   自動再生制限のため最初のタップ後に開始し、BGM音量0で止まる */
+var BGM={gain:null,timer:null,nextBar:0,bar:0,started:false};
+var BGM_CHORDS=[
+  [130.81,261.63,329.63,392.00,493.88],
+  [110.00,220.00,261.63,329.63,392.00],
+  [87.31,174.61,220.00,261.63,329.63],
+  [98.00,196.00,246.94,293.66,349.23]
+];
+var BGM_BAR_SEC=2.4;
+function bgmScheduleBar(t,chord){
+  chord.forEach(function(freq,i){
+    var o=AC.createOscillator(), g=AC.createGain();
+    o.type=i===0?"sine":"triangle"; o.frequency.value=freq;
+    var peak=i===0?0.20:0.10;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(peak,t+0.45);
+    g.gain.setValueAtTime(peak,t+BGM_BAR_SEC-0.5);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+BGM_BAR_SEC+0.15);
+    o.connect(g); g.connect(BGM.gain);
+    o.start(t); o.stop(t+BGM_BAR_SEC+0.2);
+  });
+}
+function bgmTick(){
+  if(!AC||document.hidden){ if(AC) BGM.nextBar=Math.max(BGM.nextBar,AC.currentTime+0.1); return; }
+  while(BGM.nextBar<AC.currentTime+0.9){
+    bgmScheduleBar(Math.max(BGM.nextBar,AC.currentTime+0.05),BGM_CHORDS[BGM.bar%BGM_CHORDS.length]);
+    BGM.bar++; BGM.nextBar+=BGM_BAR_SEC;
+  }
+}
+function bgmApplyVolume(){
+  if(BGM.gain&&AC)
+    BGM.gain.gain.setTargetAtTime(SOUND.bgmVolume*0.10,AC.currentTime,0.15);
+  if(SOUND.bgmVolume<=0&&BGM.timer){ clearInterval(BGM.timer); BGM.timer=null; }
+  else if(SOUND.bgmVolume>0&&BGM.started&&!BGM.timer&&AC){
+    BGM.nextBar=AC.currentTime+0.1; bgmTick();
+    BGM.timer=setInterval(bgmTick,400);
+  }
+}
+function bgmStart(){
+  if(BGM.started||SOUND.bgmVolume<=0) return;
+  try{
+    ensureAC();
+    if(AC.state==="suspended") AC.resume();
+    if(!BGM.gain){ BGM.gain=AC.createGain(); BGM.gain.gain.value=0; BGM.gain.connect(AC.destination); }
+    BGM.started=true; BGM.bar=0; BGM.nextBar=AC.currentTime+0.1;
+    bgmApplyVolume();
+  }catch(e){}
+}
+window.addEventListener("pointerdown",function(){ bgmStart(); },{passive:true});
 function sndBubu(){ /* 確保に負けた時の「ぶぶっ」 */
   beep(185,.09,"square",.09);
   setTimeout(function(){ beep(185,.13,"square",.09); },110);
@@ -1973,7 +2346,8 @@ function stopBrewSound(){
     if(a.hiss) a.hiss.stop(t+0.4);
   }catch(e){}
 }
-function sndBrewDone(){ /* 抽出終わりの機械音「ギューン」 */
+function sndBrewDone(){ /* 抽出終わりの機械音「ギューン」+振動(音OFFでも振動はする) */
+  buzz(35);
   if(!SOUND.on||SOUND.volume<=0) return;
   try{
     ensureAC();
@@ -2035,6 +2409,9 @@ function toast(msg){
   clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},1900);
 }
 function scorePop(text,color){
+  /* 提供成功(+)/ミス減点(−)の振動はここで一括(リプレイ中はbuzz側で除外) */
+  if(text.charAt(0)==="+") buzz(25);
+  else if(text.charAt(0)==="−") buzz([40,50,40]);
   var d=document.createElement("div"); d.className="scorePop"; d.textContent=text; d.style.color=color||"#3f9e4d";
   d.style.left=(38+Math.random()*24)+"%"; d.style.top="34%";
   $("stage").appendChild(d); setTimeout(function(){d.remove();},1150);
@@ -3367,7 +3744,7 @@ function spawnShards(W,x,y,z,n){
 }
 function breakCleanCup(W,slot){
   slot.state="empty"; slot.cy=-10; W.broken++;
-  spawnShards(W,slot.cx,washerRestY(slot.cx,slot.cz),slot.cz,9+Math.floor(Math.random()*5));
+  spawnShards(W,slot.cx,washerRestY(slot.cx,slot.cz),slot.cz,REDUCE_FX.on?3:9+Math.floor(Math.random()*5));
   sndCrash();
   W.shake=Math.max(W.shake,0.45);
 }
@@ -3517,12 +3894,13 @@ function updateWasherCups(W,now){
       W.scatterIn=3.5+Math.random()*3.5;
       if(topLayer>=3&&stacked>30){
         var prob=topLayer>=6?0.55:(topLayer>=4?0.32:0.18);
+        if(REDUCE_FX.on) prob*=0.25; /* エフェクト軽減: 崩壊の頻度と個数を減らす */
         if(Math.random()<prob)
-          scatterCleanCups(W,3+Math.floor(Math.random()*4)+(topLayer>=6?3:0));
+          scatterCleanCups(W,REDUCE_FX.on?1:3+Math.floor(Math.random()*4)+(topLayer>=6?3:0));
       }
     }
     /* 高く積むとてっぺんが1個だけ滑り落ちることもある */
-    if(topLayer>=5&&Math.random()<dt*0.015) scatterCleanCups(W,1);
+    if(topLayer>=5&&Math.random()<dt*(REDUCE_FX.on?0.004:0.015)) scatterCleanCups(W,1);
   }
   W.cleanSlots.forEach(function(s2){
     if(s2.state==="incoming"){
@@ -3536,12 +3914,12 @@ function updateWasherCups(W,now){
       if(k>=1){
         s2.state="stacked";
         W.shake=Math.min(1,W.shake+0.16+s2.layer*0.045); /* 置くたび棚が揺れる */
-        if(S.phase==="playing"&&s2.layer>=3&&Math.random()<0.015)
-          scatterCleanCups(W,3+Math.floor(Math.random()*3));
+        if(S.phase==="playing"&&s2.layer>=3&&Math.random()<(REDUCE_FX.on?0.004:0.015))
+          scatterCleanCups(W,REDUCE_FX.on?1:3+Math.floor(Math.random()*3));
       }
     }else if(s2.state==="stacked"){
       /* 上の段ほど大きく揺れる物理っぽいゆらぎ */
-      var amp=(s2.layer<=1?0.004:0.006+s2.layer*0.0065)*(1+W.shake*3.2);
+      var amp=(s2.layer<=1?0.004:0.006+s2.layer*0.0065)*(1+W.shake*3.2)*(REDUCE_FX.on?0.35:1);
       s2.cx=s2.x+Math.sin(t*6.1+s2.phase)*amp*0.30;
       s2.cy=s2.y;
       s2.cz=s2.z+Math.cos(t*5.3+s2.phase)*amp*0.22;
@@ -4471,7 +4849,7 @@ function sync3D(){
       GL.stream.material.color.set(S.pouring.color||"#c96a1e");
       GL.splash.visible=true;
       GL.splash.position.set(-0.004,surfY+0.004,0);
-      var puls=1+Math.sin(now/55)*0.25;
+      var puls=REDUCE_FX.on?1:1+Math.sin(now/55)*0.25;
       GL.splash.scale.set(puls,puls,1);
       GL.splash.material.color.set(S.pouring.color||"#ffffff");
     }
@@ -4496,7 +4874,7 @@ function sync3D(){
         if(GL.steamSplash){
           GL.steamSplash.visible=true;
           GL.steamSplash.position.copy(to2);
-          var puls2=1+Math.sin(now/55)*0.25;
+          var puls2=REDUCE_FX.on?1:1+Math.sin(now/55)*0.25;
           GL.steamSplash.scale.set(puls2,puls2,1);
           GL.steamSplash.material.color.set(MENUS[S.steamPour.menu].liquid);
         }
@@ -4527,7 +4905,8 @@ function sync3D(){
         var anyFall=false;
         GL.iceFallData.forEach(function(d,fi){
           var ft=(iceT-0.32-d.delay)/0.34;
-          if(ft<0||ft>1){
+          /* エフェクト軽減: 氷粒は1/4だけ出す */
+          if(ft<0||ft>1||(REDUCE_FX.on&&fi%4!==0)){
             fdummy.position.set(0,-10,0); fdummy.scale.set(0.001,0.001,0.001);
           }else{
             anyFall=true;
@@ -4568,13 +4947,14 @@ function sync3D(){
     if(st.visible&&S.hot.menu) st.material.color.set(MENUS[S.hot.menu].liquid);
   });
   if(GL.steamPuffs) GL.steamPuffs.forEach(function(puff,pi){
-    puff.visible=!!S.steam.beakerId||!!S.steamPour;
+    /* エフェクト軽減: 湯気は7個→2個に減らして薄くする */
+    puff.visible=(!!S.steam.beakerId||!!S.steamPour)&&(!REDUCE_FX.on||pi<2);
     if(puff.visible){
       var pk=((now/900)+pi/7)%1;
       var puffBase=S.steamPour?[-1.20,1.16,-2.14]:[-1.13,1.14,-1.96]; /* 注ぎ中はマグから湯気 */
       puff.position.set(puffBase[0]+Math.sin(pk*9+pi)*0.02,puffBase[1]+pk*0.22,puffBase[2]+Math.cos(pk*7+pi)*0.02);
       var ps=0.6+pk*1.5; puff.scale.set(ps,ps,ps);
-      puff.material.opacity=0.55*(1-pk);
+      puff.material.opacity=(REDUCE_FX.on?0.32:0.55)*(1-pk);
     }
   });
   /* 客の人数=注文数 */
@@ -5726,7 +6106,7 @@ function steamToggle(){
       bk.brewing=false;
       var sec=bk.steamSec||0;
       if(sec>=20){
-        bk.steamDone=true; sndServe();
+        bk.steamDone=true; sndServe(); buzz(35);
         toast(MENUS[bk.content].name+(sec>=23&&sec<=27?" スチームぴったり！"
           :sec>30?" 沸騰しすぎたけどスチーム完了。"
           :" スチーム完了！")+"ビーカーはそのまま。下のボタンでマグを出してビーカーに触ると入るよ");
@@ -6207,8 +6587,7 @@ function serveCup(id){
    1個移すたびにrenderScene/renderActionsで押している要素自体が作り直される
    ため、長押し状態は要素ではなくここで持ち、移動/離す判定はwindowで受ける。
    指ごとに持つので、2本指で両方長押しすればその分速くなる */
-var WASH_HOLD_DELAY=250;    /* これだけ押し続けたら連続移動開始 */
-var WASH_HOLD_INTERVAL=85;  /* ぱぱぱ…の間隔 */
+/* 開始までの時間と間隔は長押し感度で変わる(普通=250ms/85ms) */
 var washHolds=[]; /* {pointerId,sx,sy,source:"hit"|"button",kind:"load"|"unload"|null,
                      repeated,swiped,dead,delayT,repeatT} */
 function washCanMove(kind){
@@ -6278,8 +6657,8 @@ function bindWasherHold(el,source,fixedKind){
       washHoldTick(h);
       if(washHolds.indexOf(h)>=0&&!h.swiped&&!h.dead
           &&S.phase==="playing"&&S.pos==="washer"&&washCanMove(h.kind))
-        h.repeatT=setInterval(function(){ washHoldTick(h); },WASH_HOLD_INTERVAL);
-    },WASH_HOLD_DELAY);
+        h.repeatT=setInterval(function(){ washHoldTick(h); },holdSens().washInterval);
+    },holdSens().washDelay);
   });
   el.addEventListener("contextmenu",function(e){ e.preventDefault(); });
 }
@@ -6529,7 +6908,11 @@ function startPour(el,pointerId){
    ピッチャー/カートンは持ち上げて傾ける動き(pourK>0.55で流れ表示)、
    蛇口はコップが真下に来てから(pourK>0.85)。誤タップ程度の短い
    接触では1滴も入らず、中身も付かない(stopPourで戻す) */
-function pourDelaySec(kind){ return kind==="tap"?0.22:0.17; }
+function pourDelaySec(kind){
+  var base=kind==="tap"?0.22:0.17;
+  if(typeof S!=="undefined"&&S&&S.replayMode) return base; /* リプレイは記録時の感度によらず従来通り */
+  return base*holdSens().pourK;
+}
 function applyPour(){
   if(!S.pouring) return;
   var c=S.cups.filter(function(x){return x.id===S.pouring.cupId;})[0]||selCup();
@@ -6658,7 +7041,7 @@ function unloadCrate(via){
 }
 function finishTutorial(){
   if(S.tut.done) return;
-  S.tut.done=true; S.phase="ended"; S.pouring=null;
+  S.tut.done=true; S.phase="ended"; S.pouring=null; syncWakeLock();
   $("tutGuide").classList.add("hidden");
   document.querySelectorAll(".tutHl").forEach(function(el){ el.classList.remove("tutHl"); });
   var ch=TUT_CHAPTERS[S.tut.chapter]||TUT_CHAPTERS.all;
@@ -6894,7 +7277,7 @@ function hideCountdown(){
   $("countdown").classList.remove("go");
 }
 function beginPlay(showGo){
-  S.phase="playing";
+  S.phase="playing"; syncWakeLock();
   if(showGo){
     showCountdown("スタート",true);
     beep(990,.22,"sine",.14);
@@ -6934,7 +7317,7 @@ function startGame(mode,opts){
   resetWasherVisual(); /* 汚れ物の山は初期状態へ、綺麗なコップの棚は0個・破片なしへ */
   hideCountdown();
   var withCountdown=mode!=="tutorial"&&!(opts&&opts.skipCountdown);
-  S.phase=withCountdown?"countdown":"playing";
+  S.phase=withCountdown?"countdown":"playing"; syncWakeLock();
   S.pos=isWasherman()?"washer":"drink";
   if(mpGame) MP.myPos=S.pos;
   document.body.classList.toggle("washerman",isWasherman());
@@ -9273,7 +9656,7 @@ function endGame(){
   rawLogEvent("gameEnd",{score:S.score,served:S.served,misses:S.misses,
     maxCombo:S.maxCombo,regiLevel:S.regi.level,washed:S.wash.putAway,
     discards:S.stats.discards,left:S.stats.left,replayMode:!!S.replayMode});
-  S.phase="ended"; S.pouring=null; stopSteamSound(); stopBrewSound();
+  S.phase="ended"; S.pouring=null; stopSteamSound(); stopBrewSound(); syncWakeLock();
   var mpGame=(typeof MP!=="undefined"&&MP.active);
   if(mpGame&&!MP.ended){
     MP.ended=true; MP.state="ended";
@@ -9387,18 +9770,18 @@ $("pauseBtn").addEventListener("click",function(){
     $("pauseOverlay").classList.remove("hidden");
     return;
   }
-  if(S.phase==="playing"){ finalizePourForAction(null); logOp("pause"); S.phase="paused"; stopSteamSound(); stopBrewSound(); $("pauseOverlay").classList.remove("hidden"); }
+  if(S.phase==="playing"){ finalizePourForAction(null); logOp("pause"); S.phase="paused"; stopSteamSound(); stopBrewSound(); syncWakeLock(); $("pauseOverlay").classList.remove("hidden"); }
 });
 $("resumeBtn").addEventListener("click",function(){
   if(typeof MP!=="undefined"&&MP.active){ sndTap(); $("pauseOverlay").classList.add("hidden"); return; }
-  if(S.phase==="paused"){ logOp("resume"); S.phase="playing"; if(S.steam.beakerId) startSteamSound(); $("pauseOverlay").classList.add("hidden"); }
+  if(S.phase==="paused"){ logOp("resume"); S.phase="playing"; syncWakeLock(); if(S.steam.beakerId) startSteamSound(); $("pauseOverlay").classList.add("hidden"); }
 });
 $("quitBtn").addEventListener("click",function(){
   if(typeof MP!=="undefined"&&MP.channel){ sndTap(); $("pauseOverlay").classList.add("hidden"); mpBackToLobby(); return; }
   startGame(S.mode);
 });
 $("pauseMenuBtn").addEventListener("click",function(){
-  sndTap(); S.phase="ready"; S.pouring=null;
+  sndTap(); S.phase="ready"; S.pouring=null; syncWakeLock();
   $("pauseOverlay").classList.add("hidden");
   if(typeof MP!=="undefined"&&MP.channel) mpLeave();
   showMenu();
@@ -9872,7 +10255,7 @@ function showScreen(id){
   if(id==="onlineScreen"&&typeof srvStatusStart==="function") srvStatusStart();
 }
 function showMenu(){
-  hideCountdown();
+  hideCountdown(); syncWakeLock();
   document.body.classList.remove("washerman");
   showScreen("menuScreen");
   /* SSS達成直後など、メニューに戻るたび309秒の解放状態を反映する */
@@ -12102,6 +12485,7 @@ function onlinePresenceStart(){
 }
 function onlineTrack(){
   if(!ONLINE.channel) return;
+  if(HIDE_ME.on){ onlineUntrack(); return; } /* プライバシーON: presenceを出さない */
   var meta=onlineMyMeta();
   if(meta) ONLINE.channel.track(meta);
 }
@@ -12163,8 +12547,9 @@ function onlineListRender(){
         online:false,lastSeen:r.lastSeen||0};
     }
   });
-  /* 自分がログイン中なら必ず載せる(Presence反映前でも) */
-  var me=onlineMyMeta();
+  /* 自分がログイン中なら必ず載せる(Presence反映前でも)。プライバシーONでは載せない */
+  if(HIDE_ME.on&&ACCT.user) delete map[ACCT.user.id];
+  var me=HIDE_ME.on?null:onlineMyMeta();
   if(me){
     if(!map[me.id])
       map[me.id]={id:me.id,name:me.name,short:me.short,rate:me.rate,
@@ -12262,7 +12647,7 @@ function onlineFetchRows(){
    自己ベストの大きい方を書く。テーブルや列が無い間は失敗するが、
    表示はPresenceだけで続く */
 function onlineTouch(force,keepalive){
-  if(!ACCT.user) return;
+  if(!ACCT.user||HIDE_ME.on) return; /* プライバシーON: last_seen等を更新しない */
   var now=Date.now();
   if(!force&&now-ONLINE.lastTouch<60000) return;
   ONLINE.lastTouch=now;
@@ -13972,6 +14357,15 @@ var NEWS=[{
 },{
   cat:"minor",
   tag:"修正",
+  date:"2026-12-25",
+  title:"軽微な修正を行いました",
+  sub:"設定のカテゴリ分けと新しい設定",
+  body:'<ul>'
+    +'<li>設定をカテゴリ分けし、FPS表示・ダークモード・振動などの設定を追加しました。</li>'
+    +'</ul>'
+},{
+  cat:"minor",
+  tag:"修正",
   date:"2026-12-24",
   title:"軽微な修正を行いました",
   sub:"協力プレイの受け渡しとオンライン画面",
@@ -14280,6 +14674,26 @@ function syncSettingsUI(){
   t.textContent=SOUND.on?"ON":"OFF";
   t.classList.toggle("on",SOUND.on);
   $("volumeRange").value=Math.round(SOUND.volume*100);
+  $("bgmRange").value=Math.round(SOUND.bgmVolume*100);
+  $("infoVersion").textContent=$("versionTag").textContent;
+  [["fpsToggle",FPS_SHOW.on],["vibrateToggle",VIBRATE.on],
+   ["reduceFxToggle",REDUCE_FX.on],["darkToggle",DARK_MODE.on],
+   ["wakeToggle",WAKE_SET.on],["bigTapToggle",BIG_TAP.on],
+   ["pushToggle",PUSH_SET.on],["hideMeToggle",HIDE_ME.on]].forEach(function(pair){
+    var el=$(pair[0]); el.textContent=pair[1]?"ON":"OFF"; el.classList.toggle("on",pair[1]);
+  });
+  document.querySelectorAll("[data-hold-sens]").forEach(function(el){
+    var on=el.getAttribute("data-hold-sens")===HOLD_SENS.level;
+    el.classList.toggle("on",on); el.setAttribute("aria-pressed",on?"true":"false");
+  });
+  document.querySelectorAll("[data-text-size]").forEach(function(el){
+    var on=el.getAttribute("data-text-size")===TEXT_SIZE.level;
+    el.classList.toggle("on",on); el.setAttribute("aria-pressed",on?"true":"false");
+  });
+  document.querySelectorAll("[data-size-color]").forEach(function(el){
+    var on=el.getAttribute("data-size-color")===SIZE_COLOR.level;
+    el.classList.toggle("on",on); el.setAttribute("aria-pressed",on?"true":"false");
+  });
   if(typeof syncRankNameSetting==="function") syncRankNameSetting();
   var gt=$("guideToggle");
   gt.textContent=GUIDE.on?"ON":"OFF";
@@ -14295,7 +14709,9 @@ function syncSettingsUI(){
   $("debugShortNote").classList.toggle("hidden",!DEBUG_HITS.on);
 }
 $("settingsBtn").addEventListener("click",function(){
-  sndTap(); $("settingsNote").textContent=""; syncSettingsUI(); showScreen("settingsScreen");
+  sndTap(); $("settingsNote").textContent=""; syncSettingsUI();
+  showSetCategory("home");
+  showScreen("settingsScreen");
 });
 $("settingsBackBtn").addEventListener("click",function(){ sndTap(); showMenu(); });
 $("readerBtn").addEventListener("click",function(){
@@ -14304,7 +14720,7 @@ $("readerBtn").addEventListener("click",function(){
   if(window.rdRefresh) setTimeout(window.rdRefresh,60);
 });
 $("rdBackBtn").addEventListener("click",function(){
-  sndTap(); syncSettingsUI(); showScreen("settingsScreen");
+  sndTap(); syncSettingsUI(); showSetCategory("general"); showScreen("settingsScreen");
 });
 syncDebugUI();
 $("soundToggle").addEventListener("click",function(){
@@ -14312,6 +14728,82 @@ $("soundToggle").addEventListener("click",function(){
 });
 $("guideToggle").addEventListener("click",function(){
   GUIDE.on=!GUIDE.on; saveGuide(); syncSettingsUI(); sndTap(); renderScene(0);
+});
+/* 設定カテゴリ(iPhone風リスト→各カテゴリ)。開くたび一覧から */
+var SET_CAT_TITLES={general:"一般",display:"表示",sound:"音",control:"操作",notify:"通知",privacy:"プライバシー",info:"情報"};
+function showSetCategory(cat){
+  document.querySelectorAll("[data-set-panel]").forEach(function(panel){
+    panel.classList.toggle("hidden",panel.getAttribute("data-set-panel")!==cat);
+  });
+  $("settingsNav").classList.toggle("hidden",cat==="home");
+  if(SET_CAT_TITLES[cat]) $("setNavTitle").textContent=SET_CAT_TITLES[cat];
+}
+document.querySelectorAll("[data-set-cat]").forEach(function(el){
+  el.addEventListener("click",function(){
+    showSetCategory(el.getAttribute("data-set-cat")); sndTap();
+  });
+});
+$("setBackBtn").addEventListener("click",function(){ showSetCategory("home"); sndTap(); });
+function bindSettingToggle(id,obj,key,after){
+  $(id).addEventListener("click",function(){
+    obj.on=!obj.on; LS.set(key,obj.on?"1":"0");
+    if(after) after();
+    syncSettingsUI(); sndTap();
+  });
+}
+bindSettingToggle("fpsToggle",FPS_SHOW,"sasomaruko_fps",applyFpsMeter);
+bindSettingToggle("vibrateToggle",VIBRATE,"sasomaruko_vibrate",function(){ if(VIBRATE.on) buzz(25); });
+bindSettingToggle("reduceFxToggle",REDUCE_FX,"sasomaruko_reduce_fx",applyDisplaySettings);
+bindSettingToggle("darkToggle",DARK_MODE,"sasomaruko_dark",applyDisplaySettings);
+bindSettingToggle("wakeToggle",WAKE_SET,"sasomaruko_wake",syncWakeLock);
+bindSettingToggle("bigTapToggle",BIG_TAP,"sasomaruko_big_tap",function(){
+  applyDisplaySettings(); renderScene(0); /* 判定サイズが変わるので投影キャッシュを作り直す */
+});
+bindSettingToggle("pushToggle",PUSH_SET,"sasomaruko_push",null);
+bindSettingToggle("hideMeToggle",HIDE_ME,"sasomaruko_hide_me",function(){
+  if(HIDE_ME.on){ if(typeof onlineUntrack==="function") onlineUntrack(); }
+  else if(typeof onlineTrack==="function"){ onlineTrack(); onlineTouch(true); }
+  if(typeof onlineListRender==="function") onlineListRender();
+});
+$("copyLinkBtn").addEventListener("click",function(){
+  var url="https://sanmaruko.github.io/sanmaruko-simulator/";
+  function done(){ $("settingsNote").textContent="外部リンクをコピーしました"; }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(done,function(){ $("settingsNote").textContent=url; });
+  }else{
+    var ta=document.createElement("textarea"); ta.value=url;
+    ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }
+    catch(e){ $("settingsNote").textContent=url; }
+    ta.remove();
+  }
+  sndTap();
+});
+document.querySelectorAll("[data-hold-sens]").forEach(function(el){
+  el.addEventListener("click",function(){
+    HOLD_SENS.level=el.getAttribute("data-hold-sens");
+    LS.set("sasomaruko_hold_sens",HOLD_SENS.level);
+    syncSettingsUI(); sndTap();
+  });
+});
+document.querySelectorAll("[data-text-size]").forEach(function(el){
+  el.addEventListener("click",function(){
+    TEXT_SIZE.level=el.getAttribute("data-text-size");
+    LS.set("sasomaruko_text_size",TEXT_SIZE.level);
+    applyDisplaySettings(); syncSettingsUI(); sndTap();
+  });
+});
+document.querySelectorAll("[data-size-color]").forEach(function(el){
+  el.addEventListener("click",function(){
+    SIZE_COLOR.level=el.getAttribute("data-size-color");
+    LS.set("sasomaruko_size_color",SIZE_COLOR.level);
+    applyDisplaySettings(); syncSettingsUI(); sndTap();
+  });
+});
+$("bgmRange").addEventListener("input",function(){
+  SOUND.bgmVolume=(+this.value)/100; saveSound();
+  bgmStart(); bgmApplyVolume();
 });
 document.querySelectorAll("[data-quality]").forEach(function(el){
   el.addEventListener("click",function(){
