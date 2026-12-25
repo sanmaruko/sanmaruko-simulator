@@ -13,7 +13,9 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261225-2357";
+var BUILD_ID="20261226-0002";
+/* バージョン表示: GitHub版(github.ioホスト)は「v1.5.0 g」、それ以外(Muse版)は「v1.5.0 m」 */
+var VERSION_TAG="v1.5.0 "+((function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})()?"g":"m");
 /* iOSホーム画面アプリ化時のキャッシュ対策（github.ioホスト時のみ自動確認）:
    同一URLへ ?v=タイムスタンプ 付きで no-store fetch し、返ってきたHTML内の
    BUILD_IDが今より新しければ強制更新ポップアップを出す。×ボタンなし・
@@ -1404,7 +1406,8 @@ body.darkMode .rsNameRow{color:#dbe6ef}
         <div class="rankRefreshNote" id="rankRefreshNote"></div>
         <div class="rankMore">タップで一覧を見る ›</div>
       </div>
-      <div class="versionTag" id="versionTag">v1.5.0</div>
+      <div class="versionTag" id="versionTag">v1.5.0 m</div>
+      <script>document.getElementById("versionTag").textContent=VERSION_TAG;</script>
     </div>
   </div>
 
@@ -1621,7 +1624,8 @@ body.darkMode .rsNameRow{color:#dbe6ef}
           <div class="setNote" style="text-align:left;margin-top:2px">ONにすると、オンライン中・最終ログインの更新を止めます。すでに保存された最終ログインは残ります。</div>
         </div>
         <div data-set-panel="info" class="hidden">
-          <div class="setRow"><span>バージョン</span><span id="infoVersion">v1.5.0</span></div>
+          <div class="setRow"><span>バージョン</span><span id="infoVersion">v1.5.0 m</span></div>
+          <script>document.getElementById("infoVersion").textContent=VERSION_TAG;</script>
           <a class="setBtn" href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer">外部リンクを開く</a>
           <button class="setBtn" id="copyLinkBtn">外部リンクをコピー</button>
         </div>
@@ -14775,7 +14779,7 @@ function syncDebugUI(){
   $("debugRows").classList.toggle("hidden",!DEBUG_UNLOCKED);
   if(typeof renderCpuCard==="function") renderCpuCard();
   $("settingsTitle").textContent=DEBUG_UNLOCKED?"設定（デバッグ版）":"設定";
-  $("versionTag").textContent=DEBUG_UNLOCKED?"v1.5.0 debug":"v1.5.0";
+  $("versionTag").textContent=DEBUG_UNLOCKED?VERSION_TAG+" debug":VERSION_TAG;
 }
 function syncSettingsUI(){
   var t=$("soundToggle");
