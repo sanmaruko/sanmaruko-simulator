@@ -3,6 +3,86 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>
+/* ============================================================
+   BUILD_ID: このファイルのビルド日時（YYYYMMDD-HHMM、日本時間）。
+   【重要】今後のビルドごとに、必ずこの BUILD_ID を新しい日時に
+   更新すること。更新し忘れると、ホーム画面アプリ化した端末に
+   「新しいバージョンがあります」バナーが出なくなる。
+   ============================================================ */
+var BUILD_ID="20261225-2317";
+/* iOSホーム画面アプリ化時のキャッシュ対策（github.ioホスト時のみ）:
+   起動時に同一URLへ ?v=タイムスタンプ 付きで no-store fetch し、
+   返ってきたHTML内のBUILD_IDが今より新しければ更新バナーを出す。
+   Muse内など他のホストでは何もしない。 */
+(function(){
+  try{
+    var host=location.hostname||"";
+    if(host!=="github.io" && !/\.github\.io$/.test(host)) return;
+  }catch(e){ return; }
+  var lastCheck=0, dismissedFor="";
+  /* 同一ページのURLに ?v= を付けた相対URLを作る（他のパラメータは保持） */
+  function urlWithV(v){
+    var q=new URLSearchParams(location.search);
+    q.set("v",String(v));
+    return location.pathname+"?"+q.toString();
+  }
+  function showBanner(remoteId){
+    if(dismissedFor===remoteId) return;
+    if(document.getElementById("updateBanner")) return;
+    var bar=document.createElement("div");
+    bar.id="updateBanner";
+    bar.setAttribute("role","alert");
+    var msg=document.createElement("span");
+    msg.className="ubMsg";
+    msg.textContent="新しいバージョンがあります";
+    var btn=document.createElement("button");
+    btn.type="button"; btn.className="ubBtn"; btn.textContent="更新";
+    btn.addEventListener("click",function(){
+      try{
+        location.replace(urlWithV(remoteId)+location.hash);
+      }catch(e){ location.reload(); }
+    });
+    var close=document.createElement("button");
+    close.type="button"; close.className="ubClose"; close.textContent="×";
+    close.setAttribute("aria-label","閉じる");
+    close.addEventListener("click",function(){
+      dismissedFor=remoteId;
+      if(bar.parentNode) bar.parentNode.removeChild(bar);
+    });
+    bar.appendChild(msg); bar.appendChild(btn); bar.appendChild(close);
+    document.body.appendChild(bar);
+  }
+  function checkUpdate(){
+    var now=Date.now();
+    if(now-lastCheck<60000) return;
+    lastCheck=now;
+    try{
+      fetch(urlWithV(now),{cache:"no-store",credentials:"same-origin"})
+        .then(function(r){ return r.ok?r.text():""; })
+        .then(function(html){
+          if(!html) return;
+          var m=html.match(/BUILD_ID\s*=\s*"([^"]+)"/);
+          if(m && m[1] > BUILD_ID) showBanner(m[1]);
+        })
+        .catch(function(){});
+    }catch(e){}
+  }
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",checkUpdate);
+  }else{
+    checkUpdate();
+  }
+  /* ホーム画面アプリはバックグラウンドから復帰しても再読込されない
+     ことがあるので、前面に戻った時にも（1分以上空いていれば）確認する */
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="visible") checkUpdate();
+  });
+})();
+</script>
 <meta name="color-scheme" content="light">
 <link rel="apple-touch-icon" sizes="512x512" href="icon.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon.png">
@@ -732,6 +812,14 @@ body.qualityLow #menuScreen .modeBtn,body.qualityLow #menuScreen #settingsBtn,bo
 /* 案内トーストは真ん中に出さず、ステージ左上に小さく表示する */
 #toast{position:absolute;left:8px;top:8px;transform:translateY(-6px);z-index:15;background:rgba(18,34,48,.88);color:#fff;font-weight:800;font-size:11.5px;line-height:1.35;border-radius:12px;padding:5px 10px;opacity:0;pointer-events:none;transition:.25s;max-width:54%;text-align:left}
 #toast.show{opacity:1;transform:none}
+/* 新バージョン更新バナー（github.io・ホーム画面アプリのキャッシュ対策） */
+#updateBanner{position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top,0px));z-index:60;width:min(94vw,520px);display:flex;align-items:center;gap:10px;background:linear-gradient(#ffb04a,#f08c1e);color:#fff;font-weight:800;font-size:14px;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:ubIn .35s ease-out}
+@keyframes ubIn{from{opacity:0;transform:translate(-50%,-12px)}}
+@media (prefers-reduced-motion:reduce){#updateBanner{animation:none}}
+#updateBanner .ubMsg{flex:1;line-height:1.3}
+#updateBanner .ubBtn{flex:0 0 auto;font-family:inherit;font-size:14px;font-weight:800;color:#c96f0d;background:#fff;border:none;border-radius:999px;padding:8px 20px;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+#updateBanner .ubBtn:active{transform:translateY(1px)}
+#updateBanner .ubClose{flex:0 0 auto;font-family:inherit;font-size:16px;font-weight:800;color:rgba(255,255,255,.9);background:none;border:none;padding:4px 6px;cursor:pointer;line-height:1}
 .scorePop{position:absolute;z-index:14;font-weight:800;font-size:22px;pointer-events:none;animation:floatUp 1.1s ease-out forwards;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 @keyframes floatUp{to{transform:translateY(-64px);opacity:0}}
 #regiPop{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:16;background:linear-gradient(#ffb04a,#f08c1e);color:#fff;font-weight:800;font-size:21px;letter-spacing:1px;border-radius:999px;padding:10px 22px;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;white-space:nowrap}
@@ -14362,6 +14450,7 @@ var NEWS=[{
   sub:"設定のカテゴリ分けと新しい設定",
   body:'<ul>'
     +'<li>設定をカテゴリ分けし、FPS表示・ダークモード・振動などの設定を追加しました。</li>'
+    +'<li>ホーム画面に追加して使っている時も、新しいバージョンが出たら画面の上に「更新」ボタンでお知らせするようになりました。</li>'
     +'</ul>'
 },{
   cat:"minor",
