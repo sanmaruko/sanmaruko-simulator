@@ -13,11 +13,11 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261226-0052";
-/* バージョン表示: GitHub版(github.ioホスト)は「v1.5.13 g」、それ以外(Muse版)は「v1.5.13 m」
-   【運用】軽微アップデートごとに末尾数字+1（例 v1.5.13→v1.5.14→…。末尾は二桁以上も可）。
+var BUILD_ID="20261226-0109";
+/* バージョン表示: GitHub版(github.ioホスト)は「v1.5.14 g」、それ以外(Muse版)は「v1.5.14 m」
+   【運用】軽微アップデートごとに末尾数字+1（例 v1.5.14→v1.5.15→…。末尾は二桁以上も可）。
    大きめの機能追加は真ん中の数字+1して末尾を0に戻す。 */
-var VERSION_TAG="v1.5.13 "+((function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})()?"g":"m");
+var VERSION_TAG="v1.5.14 "+((function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})()?"g":"m");
 /* iOSホーム画面アプリ化時のキャッシュ対策（github.ioホスト時のみ自動確認）:
    同一URLへ ?v=タイムスタンプ 付きで no-store fetch し、返ってきたHTML内の
    BUILD_IDが今より新しければ強制更新ポップアップを出す。×ボタンなし・
@@ -516,9 +516,37 @@ body.washerman #actions{padding-bottom:calc(8px + max(env(safe-area-inset-bottom
 .tenkey button:active{background:rgba(255,215,94,.35)}
 .tenkey button.del{font-size:15px;background:rgba(255,255,255,.05)}
 .tenkey .spacer{visibility:hidden}
-#rankNameScreen .rankLead{margin:2px 0 4px;font-size:13.5px;line-height:1.7;font-weight:600;color:rgba(255,255,255,.85);text-align:center}
-#rankNameScreen .rankDigits{margin:16px 0 22px}
-#rankNameScreen .rankDigits i{width:58px;height:66px;font-size:36px}
+/* ランキング名(記録用2桁): パスワード画面の暗い青灰と混ざらないよう、
+   明るいクリーム地に茶色文字・大きな2桁カードで「名前を決める画面」にする */
+#rankNameScreen{background:linear-gradient(#fff8e6,#ffe9b8 58%,#ffd98a);color:#4a2f12}
+#rankNameScreen .rankBadge{align-self:center;background:#f08c1e;color:#fff;font-size:12.5px;font-weight:800;letter-spacing:2px;border-radius:999px;padding:5px 16px;margin-bottom:12px;box-shadow:0 3px 0 #c96f0d}
+#rankNameScreen h2{font-size:clamp(22px,6.4vw,27px);line-height:1.35;letter-spacing:.5px;color:#3d2708;text-align:center;margin:0 0 8px;white-space:nowrap}
+#rankNameScreen .rankLead{margin:0;font-size:15px;line-height:1.75;font-weight:700;color:#6b4a1c;text-align:center}
+#rankNameScreen .rankNameLabel{margin-top:20px;font-size:12px;font-weight:800;letter-spacing:3px;color:#a9762a}
+#rankNameScreen .rankDigits{gap:14px;margin:8px 0 24px}
+#rankNameScreen .rankDigits i{width:86px;height:98px;border:3px solid #e08a1e;border-radius:20px;background:#fffdf4;color:#2f1d05;font-size:58px;box-shadow:0 6px 0 #e5b15c}
+#rankNameScreen .rankDigits i.empty{border-style:dashed;border-color:#d9a94f;background:rgba(255,253,244,.55);color:#d9bd83;box-shadow:none}
+#rankNameScreen .tenkey button{border:2px solid #e3b96e;background:#fffdf4;color:#4a2f12;box-shadow:0 4px 0 #dfae55}
+#rankNameScreen .tenkey button:active{background:#ffd75e;border-color:#e8b64c;box-shadow:0 1px 0 #dfae55}
+#rankNameScreen .tenkey button.del{background:#f7ead0;font-size:15px}
+.rankGateActions{display:flex;gap:10px;width:252px;margin-top:18px}
+#rankGateDecideBtn{flex:1.4;min-height:54px;border:none;border-radius:16px;background:linear-gradient(#ffb04a,#f08c1e);color:#fff;font-family:inherit;font-size:18px;font-weight:800;letter-spacing:3px;cursor:pointer;box-shadow:0 5px 0 #c96f0d}
+#rankGateDecideBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #c96f0d}
+#rankGateDecideBtn:disabled{background:#e3d3ae;color:#b39a63;box-shadow:none;cursor:not-allowed;transform:none}
+#rankGateCancelBtn{flex:1;min-height:54px;padding:0 12px;border-radius:16px;border:2px solid #c98f3d;background:transparent;color:#7a5218;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer}
+#rankGateCancelBtn:active{background:rgba(240,140,30,.16)}
+#rankNameOpenBtn{width:100%;min-height:52px;border:none;border-radius:14px;background:linear-gradient(#ffb04a,#f08c1e);color:#fff;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #c96f0d}
+#rankNameOpenBtn:active{transform:translateY(2px);box-shadow:0 2px 0 #c96f0d}
+@media (max-height:700px){
+  #rankNameScreen .rankBadge{margin-bottom:8px}
+  #rankNameScreen .rankLead{font-size:14px;line-height:1.65}
+  #rankNameScreen .rankNameLabel{margin-top:14px}
+  #rankNameScreen .rankDigits{margin:6px 0 18px}
+  #rankNameScreen .rankDigits i{width:72px;height:82px;font-size:48px}
+  #rankNameScreen .tenkey button{height:52px}
+  .rankGateActions{margin-top:14px}
+  #rankGateDecideBtn,#rankGateCancelBtn{min-height:48px}
+}
 /* 同意画面: 3項目すべてチェックで「同意します」が押せる */
 #consentScreen .inner{align-items:stretch}
 #consentScreen h2{text-align:center;font-size:22px;letter-spacing:4px;margin-bottom:14px}
@@ -796,7 +824,6 @@ html.lite #menuScreen .modeBtn.locked{background:rgba(8,6,4,.62)}
 .rsNameRow{display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;font-weight:800;color:#6b5a2e}
 #rankNameEditBtn,#rankResendBtn{border:1px dashed #97865a;background:#fffdf4;color:#6b5a33;font-family:inherit;font-size:12px;font-weight:800;border-radius:999px;padding:7px 14px;cursor:pointer}
 #rankNameSetting{flex:1;text-align:right;font-weight:800;color:#6b5a2e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#rankNameSetRow{gap:8px}
 .rankDigits{display:flex;gap:10px;justify-content:center;margin:2px 0 10px}
 .rankDigits i{width:52px;height:60px;border:2px solid #c9b98a;border-radius:12px;background:#fffdf4;font-style:normal;font-size:32px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#1c2b38}
 .rankDigits i.empty{color:#d8cba3}
@@ -824,13 +851,6 @@ body.qualityLow #menuScreen .modeBtn,body.qualityLow #menuScreen #settingsBtn,bo
 #settingsScreen .inner{flex:1;min-height:0;justify-content:flex-start}
 #settingsScreen h2{margin-bottom:8px!important;font-size:19px}
 #settingsNote:empty{display:none}
-/* ランキング名テンキーを開いている間は他の大きなボタンを隠して収める */
-#settingsScreen.rankOpen #cpuCoopBtn,#settingsScreen.rankOpen #readerBtn,
-#settingsScreen.rankOpen #pwResetBtn,#settingsScreen.rankOpen #warnAgainBtn{display:none}
-#rankNameSetRow .rankDigits{margin:2px 0 6px}
-#rankNameSetRow .rankDigits i{width:44px;height:48px;font-size:26px}
-#rankNameSetRow .rankTenkey{gap:5px}
-#rankNameSetRow .rankTenkey button{height:38px;font-size:17px}
 @media (max-height:720px){
   #settingsScreen{padding-top:10px}
   .setCard{padding:9px 12px}
@@ -1256,6 +1276,20 @@ body.darkMode .segBtn small{color:#a8b8c4}
 body.darkMode .segBtn.sel small{color:rgba(74,56,0,.65)}
 body.darkMode #rankNameEditBtn,body.darkMode #rankResendBtn{background:#2a3644;color:#dbe6ef;border-color:#54687a}
 body.darkMode .rsNameRow{color:#dbe6ef}
+/* ランキング名画面は明るい専用配色のため、ダークモード時は暖色の暗い配色に切り替える
+   (パスワード画面の青灰とは色味で区別したまま) */
+body.darkMode #rankNameScreen{background:linear-gradient(#2b1f11,#171008 70%);color:#f3e5c8}
+body.darkMode #rankNameScreen h2{color:#ffe9bd}
+body.darkMode #rankNameScreen .rankLead{color:#d8bd8a}
+body.darkMode #rankNameScreen .rankNameLabel{color:#c49a52}
+body.darkMode #rankNameScreen .rankDigits i{background:#241809;color:#ffe9bd;border-color:#e08a1e;box-shadow:0 6px 0 #6b4510}
+body.darkMode #rankNameScreen .rankDigits i.empty{border-color:#7a5c2a;background:rgba(36,24,9,.55);color:#7a5c2a;box-shadow:none}
+body.darkMode #rankNameScreen .tenkey button{background:#2e2110;color:#f3e5c8;border-color:#7a5c2a;box-shadow:0 4px 0 #4a3512}
+body.darkMode #rankNameScreen .tenkey button:active{background:#f08c1e;border-color:#e8b64c;color:#fff;box-shadow:0 1px 0 #4a3512}
+body.darkMode #rankNameScreen .tenkey button.del{background:#211708}
+body.darkMode #rankGateDecideBtn:disabled{background:#3a2c17;color:#8a6f3e}
+body.darkMode #rankGateCancelBtn{border-color:#8a6a34;color:#d8bd8a}
+body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
 </style>
 </head>
 <body>
@@ -1330,14 +1364,20 @@ body.darkMode .rsNameRow{color:#dbe6ef}
 
   <div class="screen hidden" id="rankNameScreen">
     <div class="inner">
-      <h2>ランキング名を入力</h2>
-      <p class="rankLead">数字2桁の番号を入れてね。<br>ランキングと協力プレイの担当表示に使います</p>
+      <div class="rankBadge">記録用</div>
+      <h2>ランキングの名前を決めよう</h2>
+      <p class="rankLead">社員番号の下2桁を入れてください。記録に残る名前です<br>（あとで設定から変えられます）</p>
+      <div class="rankNameLabel">あなたの名前</div>
       <div class="rankDigits" id="rankGateDigits" aria-label="ランキング名（数字2桁）"><i class="empty">–</i><i class="empty">–</i></div>
       <div class="tenkey" id="rankGateTenkey">
-        <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
-        <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
-        <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
-        <button data-key="del" class="del">消去</button><button data-key="0">0</button><span class="spacer"></span>
+        <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
+        <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
+        <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
+        <button type="button" data-key="del" class="del">消去</button><button type="button" data-key="0">0</button><span class="spacer"></span>
+      </div>
+      <div class="rankGateActions">
+        <button type="button" id="rankGateCancelBtn" class="hidden">やめる</button>
+        <button type="button" id="rankGateDecideBtn" disabled>決定</button>
       </div>
     </div>
   </div>
@@ -1421,7 +1461,7 @@ body.darkMode .rsNameRow{color:#dbe6ef}
         <div class="rankRefreshNote" id="rankRefreshNote"></div>
         <div class="rankMore">タップで一覧を見る ›</div>
       </div>
-      <div class="versionTag" id="versionTag">v1.5.13 m</div>
+      <div class="versionTag" id="versionTag">v1.5.14 m</div>
       <script>document.getElementById("versionTag").textContent=VERSION_TAG;</script>
     </div>
   </div>
@@ -1586,16 +1626,6 @@ body.darkMode .rsNameRow{color:#dbe6ef}
           <div class="setRow"><span>画面スリープ防止</span><button class="toggleBtn on" id="wakeToggle">ON</button></div>
           <div class="setNote" style="text-align:left;margin-top:0">プレイ中だけ画面が暗くならないようにします。</div>
           <div class="setRow"><span>ランキング名</span><span id="rankNameSetting">未設定</span><button class="toggleBtn" id="rankNameChangeBtn">変更</button></div>
-          <div class="hidden" id="rankNameSetRow">
-            <div class="setNote" style="margin:2px 0 8px">数字2桁を入れると保存されます</div>
-            <div class="rankDigits" id="rankSetDigits" aria-label="ランキング名（数字2桁）"><i class="empty">–</i><i class="empty">–</i></div>
-            <div class="rankTenkey" data-ranktenkey="settings">
-              <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
-              <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
-              <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
-              <button type="button" data-key="del" class="del">消去</button><button type="button" data-key="0">0</button><span class="spacer"></span>
-            </div>
-          </div>
           <div class="setBtnRow">
             <button class="setBtn" id="pwResetBtn">パスワード記録のリセット</button>
             <button class="setBtn" id="warnAgainBtn">免責文の再表示</button>
@@ -1639,7 +1669,7 @@ body.darkMode .rsNameRow{color:#dbe6ef}
           <div class="setNote" style="text-align:left;margin-top:2px">ONにすると、オンライン中・最終ログインの更新を止めます。すでに保存された最終ログインは残ります。</div>
         </div>
         <div data-set-panel="info" class="hidden">
-          <div class="setRow"><span>バージョン</span><span id="infoVersion">v1.5.13 m</span></div>
+          <div class="setRow"><span>バージョン</span><span id="infoVersion">v1.5.14 m</span></div>
           <script>document.getElementById("infoVersion").textContent=VERSION_TAG;</script>
           <a class="setBtn" href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer">外部リンクを開く</a>
           <button class="setBtn" id="copyLinkBtn">外部リンクをコピー</button>
@@ -1754,15 +1784,9 @@ body.darkMode .rsNameRow{color:#dbe6ef}
         <div><div class="rl" id="rComboLbl">最大コンボ</div><div class="rv" id="rCombo">0</div></div>
       </div>
       <div id="rankSubmit" class="hidden">
-        <div class="rsLead" id="rankSubmitLead">共有ランキングに名前を入れて送信</div>
+        <div class="rsLead" id="rankSubmitLead">ランキングの名前を決めよう</div>
         <div id="rankNameEditRow">
-          <div class="rankDigits" id="rankDigits" aria-label="ランキング名（数字2桁）"><i class="empty">–</i><i class="empty">–</i></div>
-          <div class="rankTenkey" data-ranktenkey="result">
-            <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
-            <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
-            <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
-            <button type="button" data-key="del" class="del">消去</button><button type="button" data-key="0">0</button><span class="spacer"></span>
-          </div>
+          <button type="button" id="rankNameOpenBtn">ランキング名を決める</button>
         </div>
         <div class="rsNameRow hidden" id="rankNameRow">
           <span id="rankNameNow"></span>
@@ -10497,7 +10521,7 @@ $("tenkey").addEventListener("click",function(e){
 
 /* ランキング名(数字2桁)が未入力なら、起動のたびにテンキーで入力させる。
    入力済みなら出さない。協力プレイの担当表示にもこの2桁を使う */
-var rankGateInput="";
+var rankGateInput="", rankGateReturn="menu", rankGateLock=false;
 function paintRankGate(){
   var box=$("rankGateDigits"); if(!box) return;
   for(var i=0;i<2;i++){
@@ -10505,22 +10529,56 @@ function paintRankGate(){
     cell.textContent=rankGateInput.charAt(i)||"–";
     cell.classList.toggle("empty",!rankGateInput.charAt(i));
   }
+  /* 2桁揃うまで決定ボタンは押せない */
+  var decide=$("rankGateDecideBtn");
+  if(decide) decide.disabled=rankGateLock||rankGateInput.length<2;
+}
+/* ランキング名の入力は、起動時も設定・リザルトからの変更時もこの画面に統一する。
+   returnTo: "menu"(起動時・やめるボタンなし) / "settings" / "result" */
+function openRankNameScreen(returnTo){
+  rankGateReturn=returnTo||"menu";
+  rankGateInput=""; rankGateLock=false; paintRankGate();
+  $("rankGateCancelBtn").classList.toggle("hidden",rankGateReturn==="menu");
+  showScreen("rankNameScreen");
+}
+function closeRankNameScreen(name){
+  var ret=rankGateReturn;
+  rankGateInput=""; rankGateLock=false;
+  if(ret==="settings"){
+    showScreen("settingsScreen");
+    if(name&&typeof rankNameEntered==="function") rankNameEntered("settings",name);
+  }else if(ret==="result"){
+    /* リザルトはオーバーレイのまま裏に残っているので、この画面だけ閉じる */
+    $("rankNameScreen").classList.add("hidden");
+    if(name&&typeof rankNameEntered==="function") rankNameEntered("result",name);
+  }else{
+    showMenu();
+  }
 }
 function enterAfterPw(){
   if(savedRankName()){ showMenu(); return; }
-  rankGateInput=""; paintRankGate(); showScreen("rankNameScreen");
+  openRankNameScreen("menu");
 }
 $("rankGateTenkey").addEventListener("click",function(e){
   var btn=e.target.closest?e.target.closest("button[data-key]"):null;
-  if(!btn) return;
+  if(!btn||rankGateLock) return;
   var k=btn.getAttribute("data-key");
   if(k==="del"){ rankGateInput=rankGateInput.slice(0,-1); sndTap(); paintRankGate(); return; }
   if(rankGateInput.length>=2) return;
+  /* 2桁入力しても自動では進まない。決定ボタンを押して進む */
   rankGateInput+=k; sndTap(); paintRankGate();
-  if(rankGateInput.length<2) return;
-  LS.set("sasomaruko_rank_name",rankGateInput);
+});
+$("rankGateDecideBtn").addEventListener("click",function(){
+  if(rankGateLock||rankGateInput.length<2) return;
+  rankGateLock=true; paintRankGate(); sndTap();
+  var name=rankGateInput;
+  LS.set("sasomaruko_rank_name",name);
   if(typeof syncRankNameSetting==="function") syncRankNameSetting();
-  setTimeout(function(){ rankGateInput=""; showMenu(); },250);
+  closeRankNameScreen(name);
+});
+$("rankGateCancelBtn").addEventListener("click",function(){
+  if(rankGateLock) return;
+  sndTap(); closeRankNameScreen("");
 });
 
 /* ランキング: モードごとに分けて記録し、上位3位を日付付きで表示。
@@ -10921,23 +10979,11 @@ function showRankAutoUI(name){
   $("rankNameNow").textContent="名前："+name;
   $("rankResendBtn").classList.add("hidden");
 }
-/* 名前(数字2桁)テンキー入力。2桁そろったら保存して次へ進む */
-var rankEntry={result:"",settings:""};
-function paintRankDigits(ctx){
-  var box=$(ctx==="settings"?"rankSetDigits":"rankDigits");
-  if(!box) return;
-  var v=rankEntry[ctx];
-  for(var i=0;i<2;i++){
-    var cell=box.children[i];
-    cell.textContent=v.charAt(i)||"–";
-    cell.classList.toggle("empty",!v.charAt(i));
-  }
-}
+/* 名前が未設定のリザルトでは、専用画面を開くボタンを出す */
 function showRankManualUI(lead){
   $("rankSubmitLead").textContent=lead;
   $("rankNameEditRow").classList.remove("hidden");
   $("rankNameRow").classList.add("hidden");
-  rankEntry.result=""; paintRankDigits("result");
 }
 /* 現在の上位記録に対して、このスコアが何位に入るか。
    同点は先に記録された方が上(orderのcreated_at昇順)なので、
@@ -11013,14 +11059,12 @@ function setupRankSubmit(){
     showRankAutoUI(name);
     submitRank(name); /* 結果後に自動送信 */
   }else{
-    showRankManualUI("ランキング名（数字2桁）を入れてね。次回から自動送信");
+    showRankManualUI("ランキングの名前を決めよう");
   }
 }
 function rankNameEntered(ctx,name){
   LS.set("sasomaruko_rank_name",name);
   if(ctx==="settings"){
-    $("rankNameSetRow").classList.add("hidden");
-    $("settingsScreen").classList.remove("rankOpen");
     syncRankNameSetting();
     $("settingsNote").textContent="ランキング名を「"+name+"」に保存しました";
     return;
@@ -11033,35 +11077,16 @@ function rankNameEntered(ctx,name){
     rankSubmitStatus("名前を変更したよ。次の結果からこの名前で自動送信します","ok");
   }
 }
-document.querySelectorAll("[data-ranktenkey]").forEach(function(pad){
-  var ctx=pad.getAttribute("data-ranktenkey");
-  pad.querySelectorAll("button[data-key]").forEach(function(btn){
-    btn.addEventListener("click",function(){
-      var key=btn.getAttribute("data-key");
-      if(key==="del") rankEntry[ctx]=rankEntry[ctx].slice(0,-1);
-      else if(rankEntry[ctx].length<2) rankEntry[ctx]+=key;
-      else return;
-      sndTap();
-      paintRankDigits(ctx);
-      if(rankEntry[ctx].length===2){
-        var name=rankEntry[ctx];
-        rankEntry[ctx]="";
-        rankNameEntered(ctx,name);
-      }
-    });
-  });
-});
 $("rankResendBtn").addEventListener("click",function(){
   sndTap();
   var name=savedRankName();
   if(name){ $("rankResendBtn").classList.add("hidden"); submitRank(name); }
 });
 $("rankNameEditBtn").addEventListener("click",function(){
-  sndTap();
-  var canSend=pendingRank&&!pendingRank.submitted&&!pendingRank.submitting;
-  showRankManualUI(canSend?"ランキング名（数字2桁）を入れてね"
-    :"新しい名前（数字2桁）を入れてね。次の結果から使われます");
-  rankSubmitStatus("","");
+  sndTap(); openRankNameScreen("result");
+});
+$("rankNameOpenBtn").addEventListener("click",function(){
+  sndTap(); openRankNameScreen("result");
 });
 /* 設定画面からもランキング名を変更できる */
 function syncRankNameSetting(){
@@ -11069,12 +11094,7 @@ function syncRankNameSetting(){
   el.textContent=savedRankName()||"未設定";
 }
 $("rankNameChangeBtn").addEventListener("click",function(){
-  sndTap();
-  var row=$("rankNameSetRow");
-  row.classList.toggle("hidden");
-  $("settingsScreen").classList.toggle("rankOpen",
-    !row.classList.contains("hidden"));
-  rankEntry.settings=""; paintRankDigits("settings");
+  sndTap(); openRankNameScreen("settings");
 });
 
 /* ================= アカウント+オンライン協力 =================
@@ -14758,7 +14778,7 @@ acctInit();
    収まらない分は末尾が…になるので、できるだけ短く作ること。
    2026-12-26 本人指示) / body:プレイヤー向けの
    変更点だけを箇条書き(内部的な変更は書かない)。本文の最後にその更新の
-   バージョンを付ける(例: +'<p>v1.5.13</p>'。軽微アップデートごとに末尾+1)。
+   バージョンを付ける(例: +'<p>v1.5.14</p>'。軽微アップデートごとに末尾+1)。
    軽微な修正のお知らせは
    サムネイルなし(img/altを付けない。2026-12-23 本人指示)。
    並びは新しい順なので、
@@ -14897,6 +14917,17 @@ var NEWS=[{
     +'<li>パン類</li></ul>'
     +'<p>これらは今後のアップデートで追加を予定しています。<br>引き続き、サソマルコシミュレーターをよろしくお願いいたします。</p>'
     +'<p>v1.0.0</p>'
+},{
+  cat:"minor",
+  tag:"修正",
+  date:"2026-12-26",
+  title:"軽微な修正を行いました",
+  sub:"v1.5.14 ランキング名の入力画面",
+  body:'<ul>'
+    +'<li>ランキング名（数字2桁）の入力画面を、パスワードの入力画面と見分けやすい見た目にしました。</li>'
+    +'<li>設定やリザルトからランキング名を変更する時も、同じ画面で入力できるようになりました。</li>'
+    +'</ul>'
+    +'<p>v1.5.14</p>'
 },{
   cat:"minor",
   tag:"修正",
