@@ -13,11 +13,11 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261226-0109";
-/* バージョン表示: GitHub版(github.ioホスト)は「v1.5.14 g」、それ以外(Muse版)は「v1.5.14 m」
-   【運用】軽微アップデートごとに末尾数字+1（例 v1.5.14→v1.5.15→…。末尾は二桁以上も可）。
+var BUILD_ID="20261226-0125";
+/* バージョン表示: GitHub版(github.ioホスト)は「v1.5.15 g」、それ以外(Muse版)は「v1.5.15 m」
+   【運用】軽微アップデートごとに末尾数字+1（例 v1.5.15→v1.5.16→…。末尾は二桁以上も可）。
    大きめの機能追加は真ん中の数字+1して末尾を0に戻す。 */
-var VERSION_TAG="v1.5.14 "+((function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})()?"g":"m");
+var VERSION_TAG="v1.5.15 "+((function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})()?"g":"m");
 /* iOSホーム画面アプリ化時のキャッシュ対策（github.ioホスト時のみ自動確認）:
    同一URLへ ?v=タイムスタンプ 付きで no-store fetch し、返ってきたHTML内の
    BUILD_IDが今より新しければ強制更新ポップアップを出す。×ボタンなし・
@@ -911,6 +911,8 @@ body.darkMode #updateModal .umTitle{color:#e8eef4}
 body.reduceFx #updateModal,body.reduceFx #updateModal .umCard{animation:none}
 .scorePop{position:absolute;z-index:14;font-weight:800;font-size:22px;pointer-events:none;animation:floatUp 1.1s ease-out forwards;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 @keyframes floatUp{to{transform:translateY(-64px);opacity:0}}
+.scorePop.servePop{transform:translateX(-50%);animation:floatUpC .95s ease-out forwards}
+@keyframes floatUpC{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-64px);opacity:0}}
 #regiPop{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:16;background:linear-gradient(#ffb04a,#f08c1e);color:#fff;font-weight:800;font-size:21px;letter-spacing:1px;border-radius:999px;padding:10px 22px;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;white-space:nowrap}
 #regiPop.show{animation:regiPopAnim 1.5s ease-out forwards}
 @keyframes regiPopAnim{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}28%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
@@ -1461,7 +1463,7 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
         <div class="rankRefreshNote" id="rankRefreshNote"></div>
         <div class="rankMore">タップで一覧を見る ›</div>
       </div>
-      <div class="versionTag" id="versionTag">v1.5.14 m</div>
+      <div class="versionTag" id="versionTag">v1.5.15 m</div>
       <script>document.getElementById("versionTag").textContent=VERSION_TAG;</script>
     </div>
   </div>
@@ -1669,7 +1671,7 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
           <div class="setNote" style="text-align:left;margin-top:2px">ONにすると、オンライン中・最終ログインの更新を止めます。すでに保存された最終ログインは残ります。</div>
         </div>
         <div data-set-panel="info" class="hidden">
-          <div class="setRow"><span>バージョン</span><span id="infoVersion">v1.5.14 m</span></div>
+          <div class="setRow"><span>バージョン</span><span id="infoVersion">v1.5.15 m</span></div>
           <script>document.getElementById("infoVersion").textContent=VERSION_TAG;</script>
           <a class="setBtn" href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer">外部リンクを開く</a>
           <button class="setBtn" id="copyLinkBtn">外部リンクをコピー</button>
@@ -2562,12 +2564,12 @@ function toast(msg){
   var t=$("toast"); t.textContent=msg; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},1900);
 }
-function scorePop(text,color){
+function scorePop(text,color,pos){
   /* 提供成功(+)/ミス減点(−)の振動はここで一括(リプレイ中はbuzz側で除外) */
   if(text.charAt(0)==="+") buzz(25);
   else if(text.charAt(0)==="−") buzz([40,50,40]);
-  var d=document.createElement("div"); d.className="scorePop"; d.textContent=text; d.style.color=color||"#3f9e4d";
-  d.style.left=(38+Math.random()*24)+"%"; d.style.top="34%";
+  var d=document.createElement("div"); d.className="scorePop"+(pos?" servePop":""); d.textContent=text; d.style.color=color||"#3f9e4d";
+  d.style.left=(pos?pos.x:(38+Math.random()*24))+"%"; d.style.top=(pos?pos.y:34)+"%";
   $("stage").appendChild(d); setTimeout(function(){d.remove();},1150);
 }
 
@@ -2649,7 +2651,7 @@ function regiScoreUps(){
    頂点配分: 近くで触る物(ピッチャー/コップ/ミキサージャグ/ホッパー/ノズル/氷/札)は
    分割数を上げ、壁・床・カウンター躯体・奥の機器は箱+テクスチャで少なく。 */
 var GL={ready:false,anchors:{},cupGroups:{},pitcherSlots:[],fridgePitchers:{},
-  customers:[],look:null,camAnim:null,flying:null,iceLid:null,lidOpen:0,staff:null,stream:null,w:0,h:0,washer:null,
+  customers:[],look:null,camAnim:null,flying:null,serveFx:[],iceLid:null,lidOpen:0,staff:null,stream:null,w:0,h:0,washer:null,
   hand:null,handPose:{x:-0.12,y:-0.24,z:-0.52},pourFx:null,iceFx:null,scoop:null,scoopIce:null,scoopIceN:0,
   iceFallMesh:null,iceFallData:[],splash:null,lastSel:null,handDip:0,
   tapLevers:{},iceCamZ:-1.35,iceCamTargetZ:-1.35};
@@ -4672,6 +4674,64 @@ function setAnchorFromHand(name,dx,dy,dz){
   a.set(hp.x+(dx||0),hp.y+(dy||0),hp.z+(dz||0));
   GL.camera.localToWorld(a);
 }
+/* 提供モーション: 提供したカップをトレーに乗せて客側へ滑らせる(約0.4秒)。
+   カップは提供判定の時点で手元から外れているので連続提供は妨げず、
+   複数同時でもそれぞれ独立に動く。エフェクト軽減時とレジ前以外では出さない */
+function startServeFx(cup){
+  if(!GL.ready||REDUCE_FX.on||!cup||S.pos!=="register") return null;
+  var g=GL.cupGroups[cup.id];
+  if(!g) return null;
+  delete GL.cupGroups[cup.id]; /* sync3Dの掃除で消されないよう引き取る */
+  GL.scene.attach(g); /* 今の見た目の位置・大きさのままシーン直下へ */
+  var from=g.position.clone();
+  var dir=new THREE.Vector3();
+  GL.camera.getWorldDirection(dir); dir.y=0;
+  if(dir.lengthSq()<0.001) dir.set(1,0,0);
+  dir.normalize(); /* レジ前では+x=客側 */
+  var tray=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.016,0.24),stdMat(0x8a5f3d,0.8,0));
+  tray.castShadow=true; tray.receiveShadow=true;
+  tray.position.set(from.x,from.y-0.009,from.z);
+  tray.rotation.y=Math.atan2(dir.x,dir.z);
+  GL.scene.add(tray);
+  var toScale=cup.vessel==="mug"?[1.35,1.35,1.35]
+    :(cup.size==="L"?[1.50,1.98,1.50]:[1.56,1.52,1.56]); /* カウンター上の大きさへ寄せる */
+  var fx={g:g,tray:tray,from:from,dir:dir,t0:performance.now(),
+    fromScale:g.scale.clone(),
+    toScale:new THREE.Vector3(toScale[0],toScale[1],toScale[2]),
+    fromQuat:g.quaternion.clone(),
+    toQuat:new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(0,Math.atan2(dir.x,dir.z)+Math.PI,0))}; /* 滑る間に直立へ */
+  GL.serveFx.push(fx);
+  return fx;
+}
+function serveFxPopPos(fx){ /* スコア表示を滑っていくカップの近くへ */
+  if(!fx||!GL.camera) return null;
+  var v=fx.from.clone().addScaledVector(fx.dir,0.34);
+  v.y+=0.20; v.project(GL.camera);
+  if(v.z>1||v.z<-1) return null;
+  return {x:Math.max(10,Math.min(88,(v.x*0.5+0.5)*100)),
+          y:Math.max(14,Math.min(68,(-v.y*0.5+0.5)*100))};
+}
+function updateServeFx(now){
+  for(var i=GL.serveFx.length-1;i>=0;i--){
+    var fx=GL.serveFx[i];
+    var k=Math.min(1,(now-fx.t0)/420);
+    var e=1-Math.pow(1-k,3); /* easeOut: 最初速く、客側で止まる */
+    var p=fx.from.clone().addScaledVector(fx.dir,0.55*e);
+    p.y=fx.from.y+(0.968-fx.from.y)*e+Math.sin(e*Math.PI)*0.025;
+    fx.g.position.copy(p);
+    fx.g.scale.lerpVectors(fx.fromScale,fx.toScale,e);
+    fx.g.quaternion.slerpQuaternions(fx.fromQuat,fx.toQuat,e);
+    fx.tray.position.set(p.x,p.y-0.009,p.z);
+    var ts=0.55+0.45*Math.min(1,k*3); /* トレーは滑り出しで現れる */
+    fx.tray.scale.set(ts,1,ts);
+    if(k>=1){
+      GL.scene.remove(fx.g); GL.scene.remove(fx.tray);
+      fx.tray.geometry.dispose(); fx.tray.material.dispose();
+      GL.serveFx.splice(i,1);
+    }
+  }
+}
 function sync3D(){
   if(!GL.ready) return;
   var i,c,g,now=performance.now(),t=now/1000;
@@ -4946,6 +5006,7 @@ function sync3D(){
       delete GL.cupGroups[id];
     }
   }
+  updateServeFx(now);
   var sc2=selCup();
   if(GL.drinkBeakers){
     var ownedBeakers=(typeof MP!=="undefined"&&MP.active&&MP.coopMode==="real")
@@ -6676,7 +6737,6 @@ function serveCup(id){
   if(idx>=0){
     var servedOrder=S.orders.splice(idx,1)[0];
     if(MP.claims) delete MP.claims[servedOrder.id]; /* 提供されたら担当は消える */
-    mpStat(fromId).served++;
     var lineBonus=Math.max(0,Math.round(50-Math.abs(c.fill-100)*2.2));
     S.combo++; S.maxCombo=Math.max(S.maxCombo,S.combo);
     if(S.combo>8&&!S.handBoost){
@@ -6691,7 +6751,8 @@ function serveCup(id){
     S.stats.serveAgeSum+=servedOrder.age; S.stats.serveAgeN++;
     if(S.stats.fastest===null||servedOrder.age<S.stats.fastest) S.stats.fastest=servedOrder.age;
     S.stats.drinkCounts[c.content]=(S.stats.drinkCounts[c.content]||0)+1;
-    scorePop("+"+pts+(lineBonus>=44?" 満タンラインぴったり!":""));
+    var sfx=startServeFx(c);
+    scorePop("+"+pts+(lineBonus>=44?" 満タンラインぴったり!":""),null,serveFxPopPos(sfx));
     toast(MENUS[c.content].name+" 提供！ +"+pts);
     sndServe();
     if(isTutorial()){
@@ -6728,7 +6789,7 @@ function serveCup(id){
   }else{
     S.score-=150; S.combo=0; S.misses++; S.regi.fastStreak=0;
     logOp("serve",{slot:serveSlot,ok:false,menu:c.content,size:c.size});
-    scorePop("−150","#e05252"); toast("間違えて提供しちゃった（−150）"); sndBad();
+    scorePop("−150","#e05252",serveFxPopPos(startServeFx(c))); toast("間違えて提供しちゃった（−150）"); sndBad();
   }
   renderAll();
 }
@@ -13966,6 +14027,8 @@ function mpHostServe(p,fromId){
     }
     var pts=100+lineBonus+(S.combo>=2?(S.combo-1)*10:0);
     S.score+=pts; S.served++;
+    mpStat(fromId).served++;
+    if(MP.claims) delete MP.claims[servedOrder.id]; /* 提供されたら担当は消える */
     S.stats.serveAgeSum+=servedOrder.age; S.stats.serveAgeN++;
     if(S.stats.fastest===null||servedOrder.age<S.stats.fastest) S.stats.fastest=servedOrder.age;
     S.stats.drinkCounts[p.menu]=(S.stats.drinkCounts[p.menu]||0)+1;
@@ -14023,12 +14086,13 @@ function mpServeResult(res){
   S.wash.dirty++;
   mpWashDelta(1,0);
   if(S.selCup===c.id) S.selCup=handCups().length?handCups()[0].id:null;
+  var sfx=startServeFx(c);
   if(res.ok){
-    scorePop("+"+res.pts+(res.lineBonus>=44?" 満タンラインぴったり!":""));
+    scorePop("+"+res.pts+(res.lineBonus>=44?" 満タンラインぴったり!":""),null,serveFxPopPos(sfx));
     toast(MENUS[res.menu].name+" 提供！ +"+res.pts);
     sndServe();
   }else{
-    scorePop("−150","#e05252");
+    scorePop("−150","#e05252",serveFxPopPos(sfx));
     toast("間違えて提供しちゃった（−150）");
     sndBad();
   }
@@ -14778,7 +14842,7 @@ acctInit();
    収まらない分は末尾が…になるので、できるだけ短く作ること。
    2026-12-26 本人指示) / body:プレイヤー向けの
    変更点だけを箇条書き(内部的な変更は書かない)。本文の最後にその更新の
-   バージョンを付ける(例: +'<p>v1.5.14</p>'。軽微アップデートごとに末尾+1)。
+   バージョンを付ける(例: +'<p>v1.5.15</p>'。軽微アップデートごとに末尾+1)。
    軽微な修正のお知らせは
    サムネイルなし(img/altを付けない。2026-12-23 本人指示)。
    並びは新しい順なので、
@@ -14917,6 +14981,17 @@ var NEWS=[{
     +'<li>パン類</li></ul>'
     +'<p>これらは今後のアップデートで追加を予定しています。<br>引き続き、サソマルコシミュレーターをよろしくお願いいたします。</p>'
     +'<p>v1.0.0</p>'
+},{
+  cat:"minor",
+  tag:"修正",
+  date:"2026-12-26",
+  title:"軽微な修正を行いました",
+  sub:"v1.5.15 提供の効果音とモーション",
+  body:'<ul>'
+    +'<li>提供した時の効果音が鳴らなくなっていたのを直しました。</li>'
+    +'<li>提供したカップがトレーに乗って客側へ滑っていくモーションを追加しました。</li>'
+    +'</ul>'
+    +'<p>v1.5.15</p>'
 },{
   cat:"minor",
   tag:"修正",
