@@ -13,7 +13,7 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261226-0030";
+var BUILD_ID="20261226-0052";
 /* バージョン表示: GitHub版(github.ioホスト)は「v1.5.13 g」、それ以外(Muse版)は「v1.5.13 m」
    【運用】軽微アップデートごとに末尾数字+1（例 v1.5.13→v1.5.14→…。末尾は二桁以上も可）。
    大きめの機能追加は真ん中の数字+1して末尾を0に戻す。 */
@@ -1632,7 +1632,7 @@ body.darkMode .rsNameRow{color:#dbe6ef}
         </div>
         <div data-set-panel="notify" class="hidden">
           <div class="setRow"><span>プッシュ通知</span><button class="toggleBtn" id="pushToggle">OFF</button></div>
-          <div class="setNote" id="pushNote" style="text-align:left;margin-top:2px">ホーム画面に追加したGitHub版で使えます。誰かがオンラインになった時と、グルチャの新着を通知します。</div>
+          <div class="setNote" id="pushNote" style="text-align:left;margin-top:2px">ホーム画面に追加したGitHub版で使えます。誰かがオンラインになった時、グルチャの新着、大きなアップデートを通知します。</div>
         </div>
         <div data-set-panel="privacy" class="hidden">
           <div class="setRow"><span style="font-size:13.5px">オンラインリストに自分を表示しない</span><button class="toggleBtn" id="hideMeToggle">OFF</button></div>
@@ -13151,7 +13151,10 @@ $("chatInput").addEventListener("keydown",function(e){
    OFFで購読解除＋行削除。送信はサーバー2の Edge Function push-send:
    ①ログインしてオンラインになった時、その日最初だけ
      (localStorageの日付＋push_log へ insert、競合したら送らない)
-   ②グルチャ送信成功時 */
+   ②グルチャ送信成功時
+   ③大型アップデート(v1.6.0やv2.0.0など末尾が0の版。軽微版は対象外)の
+     初回起動時。その版で最初に開いた端末が全員分を送り、サーバー側でも
+     バージョンごとに重複防止する */
 var PUSH_VAPID_PUBLIC_KEY="BBRe1MAaBpb273pUWXpsk17SO0TvHbhvAhV6QNmCAhrK4Oxlg7BP7XAv8V_BjX537_TwfPDAaXgN9P-BS1h9dwc";
 var PUSH_SEND_URL=BACKEND2_URL+"/functions/v1/push-send";
 var pushBusy=false, pushRefreshedKey="";
@@ -13184,9 +13187,9 @@ function pushSyncNote(){
   }else if(Notification.permission==="denied"){
     pushNote("通知がブロックされています。端末の設定から許可してください。");
   }else if(PUSH_SET.on){
-    pushNote("通知ON：誰かがオンラインになった時と、グルチャの新着をお知らせします。");
+    pushNote("通知ON：誰かがオンラインになった時、グルチャの新着、大きなアップデートをお知らせします。");
   }else{
-    pushNote("誰かがオンラインになった時と、グルチャの新着を通知します。");
+    pushNote("誰かがオンラインになった時、グルチャの新着、大きなアップデートを通知します。");
   }
 }
 function pushVapidKeyBytes(){
@@ -13400,6 +13403,44 @@ function pushOnOnline(){
 }
 function pushNotifyChat(fromUserId,fromName,body){
   pushSend({type:"chat",from_user_id:fromUserId,from_name:fromName,body:body});
+}
+/* 大型アップデート通知: 現在のバージョンが末尾0(v1.6.0・v2.0.0等)の時だけ、
+   起動時に一度だけ push-send へ送る。軽微版(末尾が0以外)では送らない。
+   送信済みバージョンは端末に記録し、サーバー側でも同じバージョンの
+   重複送信を防ぐ。購読者はGitHub版のホーム画面ユーザーなので、
+   きっかけもGitHub版で開いた時だけにする(Muse版が先に新しくなっても
+   まだ公開されていない版の通知が飛ばないように) */
+function pushNotifyRelease(){
+  if(!pushIsGithub()) return;
+  var m=String(typeof VERSION_TAG!=="undefined"?VERSION_TAG:"")
+    .match(/^v(\d+)\.(\d+)\.(\d+)/);
+  if(!m||+m[3]!==0) return; /* 軽微版は対象外 */
+  var version="v"+m[1]+"."+m[2]+".0";
+  if(LS.get("sasomaruko_push_release_sent")===version) return;
+  /* その版の重要なお知らせのタイトル。無ければ最新の重要なお知らせ */
+  var title="";
+  if(typeof NEWS!=="undefined"){
+    var hit=NEWS.filter(function(n){
+      return (n.cat||"important")==="important"
+        && n.title.indexOf(version)===0;
+    })[0]||NEWS.filter(function(n){
+      return (n.cat||"important")==="important"&&!n.pinned;
+    })[0];
+    if(hit) title=hit.title;
+  }
+  try{
+    extFetch(PUSH_SEND_URL,{
+      method:"POST",
+      headers:chatHeaders({"Content-Type":"application/json"}),
+      body:JSON.stringify({type:"release",version:version,title:title}),
+      keepalive:true
+    }).then(function(res){
+      /* 送れた時(重複で弾かれた時も含む)だけ記録。通信失敗時は
+         次回起動で再試行する */
+      if(res.ok||res.status===409)
+        LS.set("sasomaruko_push_release_sent",version);
+    },function(){});
+  }catch(e){}
 }
 /* 開いている間は5分ごとに最終ログインを更新し、閉じる時にも残す */
 ONLINE.touchTimer=setInterval(function(){ onlineTouch(false); },300000);
@@ -15470,6 +15511,8 @@ showDisclaimer(function(){
   else { consentReset(); showScreen("consentScreen"); }
 });
 
+/* 大型アップデート(vX.Y.0)なら、初回起動時にリリース通知を送る */
+pushNotifyRelease();
 renderAll();
 setTimeout(function(){ init3D(); renderAll(); },30);
 </script>
