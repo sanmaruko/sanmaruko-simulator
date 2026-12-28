@@ -13,7 +13,7 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261228-2319";
+var BUILD_ID="20261228-2340";
 /* バージョン表示: GitHub版(github.ioホスト)は「v1.6.3 g」、それ以外は「v1.6.3 m」。
    Muse本番はv1.6.1 mが最終版で、この版はGitHub版のみへ反映する
    【運用】軽微アップデートごとに末尾数字+1（例 v1.6.0→v1.6.1→…。末尾は二桁以上も可）。
@@ -3693,7 +3693,30 @@ body.counting #pauseBtn{position:relative;z-index:31}
 /* ---------- デバッグ: リプレイコード読み取り ---------- */
 #debugRows .setRow:first-child{border-top:1px dashed #ddd2ae;padding-top:7px}
 /* デバッグのボタンは2列にして、設定画面がスクロールなしで収まる高さに保つ */
-#debugRows .setBtnRow .setBtn{font-size:11.5px;letter-spacing:-.3px;min-height:34px;margin-top:6px}
+#debugRows .setBtnRow{gap:6px}
+#debugRows .setBtnRow .setBtn{font-size:11.5px;letter-spacing:-.3px;min-height:29px;margin-top:3px}
+/* デバッグ: 運営メッセージ送信ダイアログ(入力→確認→結果) */
+#adminMsgPopup{position:fixed;inset:0;z-index:85;padding:18px 18px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#adminMsgPopup .adminMsgCard{text-align:left;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#adminMsgPopup h1{text-align:center}
+.adminMsgLead{margin:4px 0 14px;font-size:13px;font-weight:700;line-height:1.6;color:#97865a;text-align:center}
+.adminMsgLabel{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:800;color:#6b5a2e;margin:10px 2px 5px}
+.adminMsgLabel .adminMsgCount{font-size:11px;color:#97865a;font-variant-numeric:tabular-nums}
+#adminMsgPopup .onInput{font-size:16px;margin-bottom:0}
+#adminMsgBody{min-height:88px}
+.adminMsgPreview{background:#f4ecd9;border-radius:12px;padding:12px 14px;margin:4px 0 10px;word-break:break-word}
+.adminMsgPreview .ampTitle{font-size:16px;font-weight:800;line-height:1.45}
+.adminMsgPreview .ampBody{font-size:14px;font-weight:700;line-height:1.6;margin-top:5px;white-space:pre-wrap}
+.adminMsgWarn{font-size:12.5px;font-weight:800;line-height:1.6;color:#c2543a;text-align:center;margin:0 0 12px}
+.adminMsgStatus{font-size:13px;font-weight:800;line-height:1.6;text-align:center;margin-top:10px;min-height:20px;color:#97865a;word-break:break-word}
+.adminMsgStatus.ok{color:#1e7d46}
+.adminMsgStatus.bad{color:#b3261e}
+.adminMsgDoneText{font-size:17px;font-weight:800;line-height:1.65;text-align:center;margin:10px 0 16px;word-break:break-word}
+body.darkMode .adminMsgLead,body.darkMode .adminMsgLabel .adminMsgCount,body.darkMode .adminMsgStatus{color:#a8b8c4}
+body.darkMode .adminMsgLabel{color:#ffd75e}
+body.darkMode .adminMsgPreview{background:#27333f;color:#e8eef4}
+body.darkMode .adminMsgStatus.ok{color:#7bd88f}
+body.darkMode .adminMsgStatus.bad{color:#ff9d94}
 #readerScreen{justify-content:flex-start;overflow-y:auto;padding-top:18px}
 #readerScreen .inner{max-width:520px;align-items:stretch}
 #readerScreen h2{text-align:center;font-size:22px;letter-spacing:3px;margin-bottom:6px}
@@ -4583,6 +4606,7 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
               <button class="setBtn" id="loadingReplayBtn">読み込み画面（再現）</button>
               <button class="setBtn" id="fxSetupReplayBtn">描画設定の初回画面（再表示）</button>
               <button class="setBtn" id="firstLaunchBtn">初回起動</button>
+              <button class="setBtn" id="adminMsgBtn">運営メッセージ</button>
             </div>
           </div>
         </div>
@@ -4825,6 +4849,40 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
       <div class="onBtnRow">
         <button class="onBtn sub" id="pushPromptLaterBtn" type="button">後で</button>
         <button class="onBtn" id="pushPromptOnBtn" type="button">通知ON</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="adminMsgPopup" role="dialog" aria-modal="true" aria-label="運営メッセージ">
+    <div class="card adminMsgCard">
+      <h1>運営メッセージ</h1>
+      <p class="adminMsgLead">通知ONの全員にプッシュ通知を送ります。</p>
+      <div id="adminMsgEdit">
+        <label class="adminMsgLabel" for="adminMsgTitle"><span>タイトル</span><span class="adminMsgCount" id="adminMsgTitleCount">0 / 60</span></label>
+        <input class="onInput" id="adminMsgTitle" type="text" maxlength="60" placeholder="例：お知らせ" autocomplete="off">
+        <label class="adminMsgLabel" for="adminMsgBody"><span>本文</span><span class="adminMsgCount" id="adminMsgBodyCount">0 / 200</span></label>
+        <textarea class="onInput" id="adminMsgBody" maxlength="200" placeholder="通知の本文を入力" autocomplete="off"></textarea>
+        <div class="adminMsgStatus" id="adminMsgEditStatus" aria-live="polite"></div>
+        <div class="onBtnRow">
+          <button class="onBtn sub" id="adminMsgCloseBtn" type="button">閉じる</button>
+          <button class="onBtn" id="adminMsgConfirmBtn" type="button">確認する</button>
+        </div>
+      </div>
+      <div id="adminMsgConfirm" class="hidden">
+        <div class="adminMsgPreview">
+          <div class="ampTitle" id="adminMsgPreviewTitle"></div>
+          <div class="ampBody" id="adminMsgPreviewBody"></div>
+        </div>
+        <p class="adminMsgWarn">この内容で通知ONの全員に送信します。<br>送信後は取り消せません。</p>
+        <div class="onBtnRow">
+          <button class="onBtn sub" id="adminMsgBackBtn" type="button">戻る</button>
+          <button class="onBtn" id="adminMsgSendBtn" type="button">送信する</button>
+        </div>
+        <div class="adminMsgStatus" id="adminMsgSendStatus" aria-live="polite"></div>
+      </div>
+      <div id="adminMsgDone" class="hidden">
+        <div class="adminMsgDoneText" id="adminMsgDoneText"></div>
+        <button class="onBtn" id="adminMsgDoneCloseBtn" type="button">閉じる</button>
       </div>
     </div>
   </div>
@@ -26201,7 +26259,15 @@ $("chatInput").addEventListener("keydown",function(e){
      送信者除外に引っかからないようにする)
    ④大型アップデート(v1.6.0やv2.0.0など末尾が0の版。軽微版は対象外)の
      初回起動時。その版で最初に開いた端末が全員分を送り、サーバー側でも
-     バージョンごとに重複防止する */
+     バージョンごとに重複防止する
+   ⑤運営メッセージ(type:"admin"。デバッグ設定からタイトルと本文を
+     入力して、確認ダイアログを経て通知ONの全購読者へ送る。
+     from_user_idは"system"にして送信者本人も除外されないようにする。
+     サーバー側 push-send は type:"admin" の時、ヘッダー
+     x-sasomaruko-user-token のアクセストークンをサーバー1の
+     Authで検証し、運営アカウントの許可リストに一致した時だけ
+     title/body を全購読者へ送ること。トークンなし・不一致は拒否する
+     (anonキーだけでは送れないようにする)) */
 var PUSH_VAPID_PUBLIC_KEY="BBRe1MAaBpb273pUWXpsk17SO0TvHbhvAhV6QNmCAhrK4Oxlg7BP7XAv8V_BjX537_TwfPDAaXgN9P-BS1h9dwc";
 var PUSH_SEND_URL=BACKEND2_URL+"/functions/v1/push-send";
 var pushBusy=false, pushRefreshedKey="", pushWelcomeEndpoint="";
@@ -26413,11 +26479,13 @@ function pushRefreshSub(){
       .then(function(newSub){ return pushUpsertSub(newSub); });
   }).then(function(){},function(){});
 }
-function pushSend(payload){
+function pushSend(payload,extraHeaders){
   try{
+    var headers=chatHeaders({"Content-Type":"application/json"});
+    if(extraHeaders) for(var k in extraHeaders) headers[k]=extraHeaders[k];
     return extFetch(PUSH_SEND_URL,{
       method:"POST",
-      headers:chatHeaders({"Content-Type":"application/json"}),
+      headers:headers,
       body:JSON.stringify(payload),
       keepalive:true
     });
@@ -26511,6 +26579,161 @@ function pushNotifyRelease(){
     },function(){});
   }catch(e){}
 }
+/* デバッグ: 運営メッセージ。設定「一般」のデバッグ行から開き、
+   タイトルと本文を入力→確認ダイアログ→送信(type:"admin")。
+   通知ONの全購読者に届く。送信者本人も受け取れるよう
+   from_user_idは"system"にする(送信者除外に引っかからない)。
+   なりすまし防止のため、ログイン中のアクセストークンを
+   x-sasomaruko-user-token ヘッダーで送り、サーバー側で運営
+   アカウントか検証してから配信する(未ログインでは送れない)。
+   Muse版ではextFetchが通信自体を止めるので、送信結果にその旨が出る */
+var adminMsgBusy=false;
+function adminMsgShow(step){
+  $("adminMsgEdit").classList.toggle("hidden",step!=="edit");
+  $("adminMsgConfirm").classList.toggle("hidden",step!=="confirm");
+  $("adminMsgDone").classList.toggle("hidden",step!=="done");
+}
+function adminMsgStatus(id,text,kind){
+  var el=$(id); if(!el) return;
+  el.textContent=text||"";
+  el.className="adminMsgStatus"+(kind?" "+kind:"");
+}
+function adminMsgSyncCounts(){
+  $("adminMsgTitleCount").textContent=$("adminMsgTitle").value.length+" / 60";
+  $("adminMsgBodyCount").textContent=$("adminMsgBody").value.length+" / 200";
+}
+function adminMsgValues(){
+  return {
+    title:$("adminMsgTitle").value.trim().slice(0,60),
+    body:$("adminMsgBody").value.trim().slice(0,200)
+  };
+}
+function adminMsgOpen(){
+  if(!DEBUG_UNLOCKED||adminMsgBusy) return;
+  sndTap();
+  adminMsgShow("edit");
+  adminMsgSyncCounts();
+  adminMsgStatus("adminMsgEditStatus",
+    !ONLINE_ENABLED?"確認用（Muse版）では送信できません。GitHub版で送信できます。"
+    :!(typeof ACCT!=="undefined"&&ACCT.user)
+      ?"送信にはサソマルコアカウントへのログインが必要です。":"");
+  adminMsgStatus("adminMsgSendStatus","");
+  $("adminMsgPopup").classList.remove("hidden");
+  setTimeout(function(){ try{ $("adminMsgTitle").focus(); }catch(e){} },60);
+}
+function adminMsgClose(){
+  if(adminMsgBusy) return;
+  sndTap();
+  $("adminMsgPopup").classList.add("hidden");
+}
+$("adminMsgBtn").addEventListener("click",adminMsgOpen);
+$("adminMsgCloseBtn").addEventListener("click",adminMsgClose);
+$("adminMsgDoneCloseBtn").addEventListener("click",adminMsgClose);
+$("adminMsgPopup").addEventListener("click",function(e){
+  if(e.target===this) adminMsgClose();
+});
+$("adminMsgTitle").addEventListener("input",adminMsgSyncCounts);
+$("adminMsgBody").addEventListener("input",adminMsgSyncCounts);
+$("adminMsgConfirmBtn").addEventListener("click",function(){
+  if(!DEBUG_UNLOCKED||adminMsgBusy) return;
+  var v=adminMsgValues();
+  if(!v.title){
+    adminMsgStatus("adminMsgEditStatus","タイトルを入力してください。","bad");
+    sndBad(); $("adminMsgTitle").focus(); return;
+  }
+  if(!v.body){
+    adminMsgStatus("adminMsgEditStatus","本文を入力してください。","bad");
+    sndBad(); $("adminMsgBody").focus(); return;
+  }
+  adminMsgStatus("adminMsgEditStatus","");
+  adminMsgStatus("adminMsgSendStatus","");
+  $("adminMsgPreviewTitle").textContent=v.title;
+  $("adminMsgPreviewBody").textContent=v.body;
+  sndTap();
+  adminMsgShow("confirm");
+});
+$("adminMsgBackBtn").addEventListener("click",function(){
+  if(adminMsgBusy) return;
+  sndTap();
+  adminMsgShow("edit");
+});
+$("adminMsgSendBtn").addEventListener("click",function(){
+  if(!DEBUG_UNLOCKED||adminMsgBusy) return;
+  var v=adminMsgValues();
+  if(!v.title||!v.body){ adminMsgShow("edit"); return; }
+  var userToken=(typeof AUTH!=="undefined"&&AUTH.session
+    &&AUTH.session.access_token)||"";
+  if(!(typeof ACCT!=="undefined"&&ACCT.user)||!userToken){
+    adminMsgStatus("adminMsgSendStatus",
+      "送信にはサソマルコアカウントへのログインが必要です。","bad");
+    sndBad(); return;
+  }
+  adminMsgBusy=true;
+  var sendBtn=$("adminMsgSendBtn"), backBtn=$("adminMsgBackBtn");
+  sendBtn.disabled=true; backBtn.disabled=true;
+  sendBtn.textContent="送信中…";
+  adminMsgStatus("adminMsgSendStatus","送信しています…");
+  function finish(){
+    adminMsgBusy=false;
+    sendBtn.disabled=false; backBtn.disabled=false;
+    sendBtn.textContent="送信する";
+  }
+  function fail(text){
+    finish();
+    adminMsgStatus("adminMsgSendStatus",text,"bad");
+    sndBad();
+  }
+  pushSend({type:"admin",
+    from_user_id:"system",from_name:"サソマルコ運営",
+    sender_user_id:ACCT.user.id,
+    title:v.title,body:v.body,message:v.title+"\n"+v.body
+  },{"x-sasomaruko-user-token":userToken}).then(function(res){
+    return Promise.resolve(res&&res.text?res.text():"").then(function(text){
+      var data=null;
+      try{ data=JSON.parse(text); }catch(e){}
+      if(res&&res.ok){
+        finish();
+        var count=null;
+        if(data){
+          var keys=["sent","delivered","count","recipients","total","success"];
+          for(var i=0;i<keys.length;i++){
+            if(typeof data[keys[i]]==="number"){ count=data[keys[i]]; break; }
+          }
+        }
+        $("adminMsgDoneText").textContent="送信しました。"
+          +(count!=null?"（"+count+"件）":"");
+        $("adminMsgTitle").value="";
+        $("adminMsgBody").value="";
+        adminMsgSyncCounts();
+        sndTap();
+        adminMsgShow("done");
+      }else{
+        var detail=(data&&(data.error||data.message))||"";
+        fail("送信できませんでした。"
+          +((res&&res.status)?"（HTTP "+res.status+"）":"")
+          +(detail?" "+String(detail).slice(0,120):""));
+      }
+    },function(){
+      if(res&&res.ok){
+        finish();
+        $("adminMsgDoneText").textContent="送信しました。";
+        $("adminMsgTitle").value="";
+        $("adminMsgBody").value="";
+        adminMsgSyncCounts();
+        sndTap();
+        adminMsgShow("done");
+      }else{
+        fail("送信できませんでした。"
+          +((res&&res.status)?"（HTTP "+res.status+"）":""));
+      }
+    });
+  },function(err){
+    var m=String((err&&err.message)||err||"");
+    fail(m&&m.indexOf("Muse版")===0
+      ?"確認用（Muse版）では送信できません。GitHub版で送信できます。"
+      :"送信できませんでした。通信環境をご確認ください。");
+  });
+});
 /* 開いている間は5分ごとに最終ログインを更新し、閉じる時にも残す */
 ONLINE.touchTimer=setInterval(function(){ onlineTouch(false); },300000);
 window.addEventListener("pagehide",function(){ onlineTouch(true,true); });
