@@ -13,11 +13,16 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261228-0253";
-/* バージョン表示: GitHub版(github.ioホスト)は「v1.6.0 g」、それ以外(Muse版)は「v1.6.0 m」
+var BUILD_ID="20261228-1235";
+/* バージョン表示: GitHub版(github.ioホスト)は「v1.6.1 g」、それ以外(Muse版)は「v1.6.1 m」
    【運用】軽微アップデートごとに末尾数字+1（例 v1.6.0→v1.6.1→…。末尾は二桁以上も可）。
    大きめの機能追加は真ん中の数字+1して末尾を0に戻す。 */
-var VERSION_TAG="v1.6.0 "+((function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})()?"g":"m");
+var VERSION_TAG="v1.6.1 "+((function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})()?"g":"m");
+/* オンライン機能(共有ランキング・オンライン協力・グルチャ・オンライン
+   リスト・アカウント)はGitHub版(github.io)だけ。Muse版(それ以外の
+   ホスト)はオンラインもサービス終了で、サーバーへの通信自体を行わない。
+   開こうとしたら案内カード(showOnlineEndNotice)を出す */
+var ONLINE_ENABLED=(function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})();
 /* iOSホーム画面アプリ化時のキャッシュ対策（github.ioホスト時のみ自動確認）:
    同一URLへ ?v=タイムスタンプ 付きで no-store fetch し、返ってきたHTML内の
    BUILD_IDが今より新しければ強制更新ポップアップを出す。×ボタンなし・
@@ -2077,11 +2082,40 @@ try{
     document.documentElement.classList.add("lite");
   }
 }catch(e){}
+/* iPhoneの長押しルーペ(拡大鏡)・コールアウトをゲーム全体で出さない。
+   文字入力欄の中だけは選択・貼り付け等を邪魔しない */
+(function(){
+  function isTextField(t){
+    return t&&t.closest&&t.closest(
+      'input[type="text"],input[type="email"],input[type="password"],'+
+      'input[type="search"],textarea,[contenteditable]');
+  }
+  ["contextmenu","selectstart","dragstart"].forEach(function(type){
+    document.addEventListener(type,function(e){
+      if(!isTextField(e.target)) e.preventDefault();
+    },{capture:true});
+  });
+  document.addEventListener("gesturestart",function(e){ e.preventDefault(); });
+})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;-webkit-user-drag:none}
+html,body,#app,button,canvas,img,svg{-webkit-touch-callout:none}
+#app,#app *{user-select:none;-webkit-user-select:none}
+/* 文字入力だけは選択・入力を今まで通り使えるようにする */
+#app input[type="text"],#app input[type="email"],#app input[type="password"],
+#app input[type="search"],#app textarea,#app [contenteditable]{
+  user-select:text;-webkit-user-select:text;touch-action:auto}
+/* ゲーム操作面は長押し・スワイプでブラウザ側のジェスチャを出さない */
+#stage,#scene,#gl,#gl canvas,.hit,.hitArea,#tray,#actions,#tabs,.tab{
+  touch-action:none;-webkit-touch-callout:none}
+/* 一覧・お知らせ・チャット等のスクロールは縦スクロールだけ残す */
+#newsScroll,#chatRows,#onlineListRows,#srList,.accountWrap,
+#resultOverlay .card,.newsPopupCard,#tutChapterScreen,#readerScreen,#rdEvents{
+  touch-action:pan-y}
 html,body{height:100%;margin:0;overflow:hidden}
 body{
   font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
@@ -2339,6 +2373,8 @@ body.debugHits .hotBtn,body.debugHits .hpCup,body.debugHits .hpStart{
   font-size:10.5px;font-size:9cqh;line-height:1.2;letter-spacing:1px;
   padding:3px 22px;padding:2.6cqh 24px;cursor:pointer}
 .hpStart:active{background:#76b83e}
+.hpStart:disabled{background:#c9c9c6;color:#8a8a86;cursor:default}
+.hpStart:disabled:active{background:#c9c9c6}
 #scene.no3d #hotPanel{position:static;transform:none;margin:44px auto 0;min-height:300px}
 .tanks{display:flex;gap:14px;justify-content:center;margin-top:6px}
 .tank{width:118px;height:62%;min-height:150px;border:3px solid #75858f;border-radius:12px 12px 8px 8px;position:relative;background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.1))}
@@ -3028,6 +3064,10 @@ body.shaderCheck #scene{visibility:hidden}
 #onlineBtn{width:100%;max-width:320px;min-height:52px;margin-top:10px;border:2px solid rgba(255,255,255,.55);border-radius:16px;background:rgba(20,13,8,.42);color:#fff;font-family:inherit;font-size:17px;font-weight:800;letter-spacing:2px;cursor:pointer;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);box-shadow:0 4px 14px rgba(0,0,0,.35)}
 #onlineBtn small{display:block;font-size:10.5px;font-weight:700;color:rgba(255,240,214,.78);letter-spacing:0;margin-top:2px}
 #onlineBtn:active{transform:translateY(2px)}
+/* Muse版はオンライン協力がサービス終了のため灰色で押せない */
+#onlineBtn:disabled{background:rgba(90,90,90,.45);border-color:rgba(255,255,255,.25);color:rgba(255,255,255,.55);cursor:default}
+#onlineBtn:disabled small{color:rgba(255,255,255,.45)}
+#onlineBtn:disabled:active{transform:none}
 @media (max-height:780px){#onlineBtn{min-height:46px;font-size:15px;margin-top:8px}}
 @media (max-height:660px){#onlineBtn{min-height:42px;font-size:14px}#onlineBtn small{display:none}}
 /* 上段の戻る/アカウントボタンとタイトルが被らないよう上余白を確保し、
@@ -3062,6 +3102,13 @@ body.shaderCheck #scene{visibility:hidden}
 .linkNoticeCard .olnCopy{border:2px solid #c9a24a;background:#fffdf4;color:#6b4a00}
 .linkNoticeCard .olnCopy:active{background:#fff3c4}
 .onlineListCard .linkNoticeCard{max-width:none;margin:0 0 8px}
+/* Muse版でオンライン機能を開こうとした時の案内(新リンク案内カード流用) */
+#onlineEndOverlay{position:fixed;inset:0;z-index:80;padding:18px 18px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.onlineEndWrap{width:min(94%,400px);display:flex;flex-direction:column;align-items:center}
+.onlineEndCard{max-width:none;margin:0;padding:16px 14px 14px}
+.onlineEndCard .olnText{font-size:17px}
+.onlineEndCard .olnSub{font-size:13px;margin-top:6px}
+.onlineEndWrap .bigBtn{margin-top:12px}
 /* 案内カードを出した分、低い画面では各部を詰めてスクロールなしに収める */
 @media (max-height:760px){
   #onlineScreen.hasLinkNotice{padding-top:calc(50px + env(safe-area-inset-top,0px))}
@@ -3534,7 +3581,7 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
         <div class="rankRefreshNote" id="rankRefreshNote"></div>
         <div class="rankMore">タップで一覧を見る ›</div>
       </div>
-      <div class="versionTag" id="versionTag">v1.6.0 m</div>
+      <div class="versionTag" id="versionTag">v1.6.1 m</div>
       <script>document.getElementById("versionTag").textContent=VERSION_TAG;</script>
     </div>
   </div>
@@ -3755,7 +3802,7 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
           <div class="setNote" style="text-align:left;margin-top:2px">ONにすると、オンライン中・最終ログインの更新を止めます。すでに保存された最終ログインは残ります。</div>
         </div>
         <div data-set-panel="info" class="hidden">
-          <div class="setRow"><span>バージョン</span><span id="infoVersion">v1.6.0 m</span></div>
+          <div class="setRow"><span>バージョン</span><span id="infoVersion">v1.6.1 m</span></div>
           <script>document.getElementById("infoVersion").textContent=VERSION_TAG;</script>
           <a class="setBtn" href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer">外部リンクを開く</a>
           <button class="setBtn" id="copyLinkBtn">外部リンクをコピー</button>
@@ -3927,6 +3974,20 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
     <div class="newsPopupWrap">
       <div class="newsDetailCard newsPopupCard" id="newsPopupCard"></div>
       <button class="bigBtn" id="newsPopupCloseBtn">閉じる</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="onlineEndOverlay" role="dialog" aria-modal="true" aria-label="オンライン機能の終了のお知らせ">
+    <div class="onlineEndWrap">
+      <div class="linkNoticeCard onlineEndCard" role="note">
+        <div class="olnText">Muse版はオンラインもサービス終了です</div>
+        <div class="olnSub">共有ランキング・オンライン協力・グルチャ・アカウントは使えません。オンラインリストは更新されません。<br>GitHub版で遊んでください。</div>
+        <div class="olnBtns">
+          <a class="olnOpen" href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer">リンクを開く</a>
+          <button class="olnCopy" type="button">URLをコピー</button>
+        </div>
+      </div>
+      <button class="bigBtn" id="onlineEndCloseBtn" type="button">閉じる</button>
     </div>
   </div>
 
@@ -8648,7 +8709,7 @@ var MENUS = {
   /* foam: 氷を入れた時の表面の泡の量(0〜1)。アイスコーヒーは茶色い細かい泡が
      表面一面に立つので1.0。既存ドリンクはごく薄く(写真のアイスコーヒーとの差) */
   iceTea:    {name:"アイスティー",     tag:"#f2f2f2", liquid:"#7c3608", foam:0.18},
-  apple:     {name:"アップル",         tag:"#e88ca0", liquid:"#e8b93c", foam:0.08},
+  apple:     {name:"アップル",         tag:"#e88ca0", liquid:"#cf7d10", foam:0.08},
   iceMatcha: {name:"アイス抹茶ラテ",   tag:"#7dbb6a", liquid:"#6fae4e", milk:true, foam:0.12},
   iceHojicha:{name:"アイスほうじ茶",   tag:"#b08954", liquid:"#8a5426", foam:0.20},
   iceRoyal:  {name:"アイスロイヤル",   tag:"#d9c39a", liquid:"#c99a63", milk:true, foam:0.12},
@@ -8883,22 +8944,81 @@ function resetState(mode){
     rawLog:[], _rawSeq:0, _rawScoreState:null,
     /* ホットマシン: idle→cupselect→brewing(20秒/(x2)40秒)→done。
        lastHotAt=最後にホット注文が来た時刻(ホット同士25秒保証用) */
-    hot:{phase:"idle", menu:null, x2:false, cupSize:null, timer:0, total:0, mugIds:[]},
+    hot:{phase:"idle", menu:null, x2:false, cupSize:null, sizeFixed:false, timer:0, total:0, mugIds:[]},
     steam:{beakerId:null}, /* スチームはトグル式・抽出と別系統で並行可 */
     steamPour:null, /* マグ選択中にビーカーへ触ると、ビーカーが傾いてマグへ注ぐ演出。終わるとビーカーは自動で片付け */
     lastHotAt:-999,
     tut:{stage:"ice", chapter:"all", done:false, cleanIdx:0, cleanSpawned:false},
     /* 洗い物: 下げ台の汚れ物→カゴ(12個)→右へ滑らせてフードを閉め30秒洗浄→しまう。
-       チュートリアルは汚れ物を少なめにして一通り回せるようにする。
+       通常は初期の汚れ物16個+提供で戻る分+客席からの下げ物(15秒に1個)で、
+       3分で2.5回分くらい回せる供給にする。在庫は12個からで、洗わないと
+       途中で器が足りなくなる。チュートリアルは汚れ物を少なめにして一通り回せるようにする。
        ウォッシュマンは最初から山盛り(×99)で、0.05秒に1個の高速補充+
        下限保証(ensureWashermanDirty)で絶対に尽きない */
-    wash:{dirty:mode==="tutorial"?6:(mode==="washerman"?99:12), crate:0, cap:mode==="washerman"?30:12, stock:16, phase:"load", timer:30, anim:0, putAway:0, penaltyIn:10, cycles:0, taps:0, arriveIn:mode==="washerman"?0.05:0.6}
+    wash:{dirty:mode==="tutorial"?6:(mode==="washerman"?99:16), crate:0, cap:mode==="washerman"?30:12, stock:(mode==="tutorial"||mode==="washerman")?16:12, phase:"load", timer:30, anim:0, putAway:0, penaltyIn:10, cycles:0, taps:0, arriveIn:mode==="washerman"?0.05:12}
   };
 }
 resetState(selectedMode);
 function isTutorial(){ return S.mode==="tutorial"; }
 function isWasherman(){ return S.mode==="washerman"; }
 function washSeconds(){ return isWasherman()?2:(isTutorial()?8:30); } /* ウォッシュマンは洗浄2秒、チュートリアルは待ち時間を短縮 */
+/* ウォッシャー得点: カゴへ入れる+3点/個、しまう+10点/個(1回分12個で156点)。
+   ウォッシュマンはしまう+5点だけの専用基準(ランキング/ランク)なので据え置き */
+function washLoadPts(){ return isWasherman()?0:3; }
+function washUnloadPts(){ return isWasherman()?5:10; }
+/* コンボ節目ボーナス: 4の倍数に届くたび追加点(4:+70 / 8:+150 /
+   12:+300 / 16:+500 / 20:+750 / 24:+1050 / 28:+1400…)。節目の
+   番号k=コンボ/4として25*k*(k+1)点(最初の4コンボだけ70点に
+   底上げ)で、伸び幅自体が大きくなりながら上限なしで増え続ける */
+function comboMilestoneBonus(combo){
+  if(combo<4||combo%4!==0) return 0;
+  var k=combo/4;
+  return Math.max(70,25*k*(k+1));
+}
+/* 提供ボーナス(基本100点+ラインボーナス最大50点+コンボボーナスに上乗せ):
+   ラインぴったり(ラインボーナス44点以上)+30 / スチーム25秒±2秒+50 /
+   早さ=注文の残り時間の割合×50(切り捨て・最大50) / 作り置き活用+50 /
+   注文リスト空っぽ+100。空っぽは注文をさばいて0件になった提供でだけ
+   入るので、空のまま繰り返し入ることはない(次の注文をさばくまで無し)。
+   ノーミス+300はendGameでリザルト時に付く。チュートリアルは対象外 */
+function serveBonusList(o){
+  var list=[];
+  if(o.lineBonus>=44) list.push({label:"ラインぴったりボーナス",pts:30});
+  if(o.steamSec!=null&&o.steamSec>=23&&o.steamSec<=27)
+    list.push({label:"スチームぴったりボーナス",pts:50});
+  var speed=Math.floor(Math.max(0,o.patience-o.age)/o.patience*50);
+  if(speed>0) list.push({label:"早さボーナス",pts:speed});
+  if(o.premade) list.push({label:"作り置きボーナス",pts:50});
+  if(o.ordersLeft===0) list.push({label:"注文リスト空っぽボーナス",pts:100});
+  return list;
+}
+function bonusTotal(list){
+  return list.reduce(function(a,b){ return a+b.pts; },0);
+}
+/* ボーナスが入ったことが分かる小さな表示を、提供ポップの後にずらして出す */
+function showBonusPops(list,delay0){
+  (list||[]).forEach(function(b,i){
+    setTimeout(function(){
+      scorePop(b.label+" +"+b.pts,"#1f7a8c",40+i*6,true);
+    },(delay0||350)+i*380);
+  });
+}
+/* ドリンクが完成した時刻(readyAt)を刻むための判定。マシン内の完成マグも
+   「作り終わった」扱いにするため、cupReadyのinMachine除外だけ外す */
+function cupMadeReady(c){
+  if(!c||!c.content||c.content==="mixed"||c.brewing||c.steamPouring) return false;
+  if(c.vessel==="beaker") return false;
+  if(c.vessel==="mug") return c.fill>=55;
+  if(!c.iced||c.fill<55) return false;
+  if(c.content==="iceLatte"&&!lattePartsOk(c)) return false;
+  return true;
+}
+/* 作り置き活用: 注文が来る前に完成していたドリンクで提供できたか。
+   完成が注文到着より0.5秒以上前なら作り置き(同時刻の偶然は除く) */
+function cupPremade(c,order){
+  if(!c||c.readyAt==null||!order) return false;
+  return c.readyAt<=S.elapsed-(order.age||0)-0.5;
+}
 /* ウォッシュマンの汚れ物は絶対に尽きない: どれだけ連打で減らしても
    その場で×99まで即補充され、上限はギャグの×999で頭打ちにする */
 function ensureWashermanDirty(){
@@ -8931,11 +9051,55 @@ function scrollWatch(el,keyFn){
   },{passive:true});
 }
 function selCup(){ for(var i=0;i<S.cups.length;i++) if(S.cups[i].id===S.selCup) return S.cups[i]; return null; }
-/* 抽出中・完成後のマグはマシンの中。手元枠には数えず表示もしない。
+/* マシン設置中のマグ: 抽出前(抽出口の下/マシン手前で待機)・抽出中・
+   抽出完了後を問わずマシン側にあるもの。ホット画面で選択中の空マグは
+   抽出口の下に置かれた見た目なので設置中扱い。(x2)の2個も同じ。
+   スチーム注ぎ中のマグは終わると自動で手元へ戻るため、戻り先の
+   手元枠を確保する意味で手元に数えたままにする */
+function isMachineMug(c){
+  if(!c||c.vessel!=="mug"||c.steamPouring) return false;
+  if(c.inMachine) return true;
+  if(c.content||c.brewing) return false;
+  if(c.placedHot||c.sharedAt==="hotWait") return true;
+  if(brewPairMugs().indexOf(c)>=0) return true;
+  return S.pos==="hot"&&c.id===S.selCup
+    &&(S.hot.phase==="idle"||S.hot.phase==="cupselect");
+}
+/* スタートできるのは、選択サイズのマグが必要数(通常1個/(x2)2個)
+   マシンに設置されている時だけ。手元にあるだけでは押せない */
+function hotPlacedMugs(size){
+  return S.cups.filter(function(c){
+    return isMachineMug(c)&&!c.content&&!c.inMachine&&!c.brewing
+      &&(!size||c.size===size)&&(!c.mirror||c.sharedAt==="hotWait");
+  });
+}
+function hotStartReady(){
+  var h=S.hot;
+  return h.phase==="cupselect"
+    &&hotPlacedMugs(h.cupSize).length>=(h.x2?2:1);
+}
+/* 空マグをマシンに設置する。設置した時点で手元からは消え、
+   抽出完了後にタップ回収した時(スチーム注ぎ完了時)に手元へ戻る。
+   カップ選択画面で最初に置いたマグは、サイズ固定ボタン
+   (ゆず茶/紅茶)でなければ選択サイズをそのマグに合わせる */
+function placeMugOnMachine(c){
+  if(!c||c.vessel!=="mug"||c.content||c.inMachine||c.brewing
+     ||c.steamPouring||c.mirror) return c;
+  var others=hotPlacedMugs().filter(function(m){ return m!==c; }).length;
+  c.placedHot=true;
+  if(typeof MP!=="undefined"&&MP.active&&MP.coopMode==="real"&&!c.sharedAt)
+    mpShareHotWaitMug(c);
+  if(S.hot.phase==="cupselect"&&!S.hot.sizeFixed&&others===0)
+    S.hot.cupSize=c.size;
+  return c;
+}
+/* マシン設置中のマグは手元枠には数えず表示もしない(注いでなくても)。
    完成しても自動では戻らず、マシンに置きっぱなし。タップで回収する。
    手持ちは通常3個。コンボが8を超えたら4個になり、コンボが途切れても
    そのゲーム中は4個のまま保持する(handBoost) */
-function isHandCup(c){ return !!c&&!c.inMachine&&!c.sharedAt&&!c.mirror; }
+function isHandCup(c){
+  return !!c&&!c.inMachine&&!c.sharedAt&&!c.mirror&&!isMachineMug(c);
+}
 function handCups(){ return S.cups.filter(isHandCup); }
 function handCap(){ return S.handBoost?4:3; }
 function handFull(){ return handCups().length>=handCap(); }
@@ -9154,8 +9318,433 @@ function sndBubu(){ /* 確保に負けた時の「ぶぶっ」 */
   beep(185,.09,"square",.09);
   setTimeout(function(){ beep(185,.13,"square",.09); },110);
 }
-function sndIce(){ beep(1560,.07,"triangle",.1); setTimeout(function(){beep(1180,.07,"triangle",.1);},70); setTimeout(function(){beep(1760,.09,"triangle",.1);},140); }
+/* 氷の音: スコップで氷の山をガラガラッとすくい(0〜0.35秒)、
+   コップへカラカラッと落とす(0.35〜0.85秒)。演出の動きに合わせる */
+function iceClink(t,vol,freq){
+  var o=AC.createOscillator(); o.type="triangle";
+  o.frequency.value=freq||(2400+Math.random()*2200);
+  var g=AC.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.05+Math.random()*0.06);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t); o.stop(t+0.14);
+}
+function sndIce(){
+  if(!SOUND.on||SOUND.volume<=0) return;
+  try{
+    ensureAC();
+    var t0=AC.currentTime+0.01, vol=SOUND.volume;
+    /* すくう: 氷の山に突っ込むガラガラ(高域ノイズ+氷同士の衝突) */
+    var src=AC.createBufferSource(); src.buffer=getNoiseBuf(); src.loop=true;
+    var hp=AC.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=2600;
+    var ng=AC.createGain();
+    ng.gain.setValueAtTime(0.0001,t0);
+    ng.gain.exponentialRampToValueAtTime(0.045*vol,t0+0.07);
+    ng.gain.setValueAtTime(0.038*vol,t0+0.22);
+    ng.gain.exponentialRampToValueAtTime(0.0001,t0+0.38);
+    src.connect(hp); hp.connect(ng); ng.connect(AC.destination);
+    src.start(t0); src.stop(t0+0.42);
+    for(var i=0;i<16;i++)
+      iceClink(t0+Math.random()*0.34,0.030*vol*(0.5+Math.random()*0.9));
+    /* スコップが氷の山を掻く金属の擦れ */
+    var sc=AC.createBufferSource(); sc.buffer=getNoiseBuf(); sc.loop=true;
+    var bp=AC.createBiquadFilter(); bp.type="bandpass"; bp.Q.value=2.2;
+    bp.frequency.setValueAtTime(3400,t0);
+    bp.frequency.exponentialRampToValueAtTime(1900,t0+0.30);
+    var sg=AC.createGain();
+    sg.gain.setValueAtTime(0.0001,t0);
+    sg.gain.exponentialRampToValueAtTime(0.020*vol,t0+0.10);
+    sg.gain.exponentialRampToValueAtTime(0.0001,t0+0.34);
+    sc.connect(bp); bp.connect(sg); sg.connect(AC.destination);
+    sc.start(t0); sc.stop(t0+0.38);
+    /* 入れる: 氷が落ちてコップに当たるカラカラ */
+    for(var j=0;j<13;j++){
+      var ft=t0+0.36+Math.pow(Math.random(),1.3)*0.42;
+      iceClink(ft,0.038*vol*(0.5+Math.random()*0.9),2000+Math.random()*2000);
+    }
+    /* コップ本体の軽いコツン */
+    [0.42,0.58,0.74].forEach(function(off){
+      iceClink(t0+off,0.022*vol,640+Math.random()*180);
+    });
+  }catch(e){}
+}
 function sndOrder(){ beep(1046,.1,"sine",.08); }
+/* レジの「ピッ」(約1540Hzの短い電子音)。プレイ中の裏で、レジ担当が
+   注文を取っている感じにランダムにたまに鳴る。ぴぴっ/ぴぴぴぴぴなど
+   回数も間隔も不規則で、小さめ・少し遠くで鳴ってる音量 */
+/* レジの環境音: たまに「ぴぴぴぴぴぴぴぴ」と打鍵を連打する会計が
+   裏で聞こえてくる。連打の間隔は狭めでランダムにばらつく。
+   締めは2パターン:
+   1) バーコードリーダーの別の音色のピッ→小銭棚が開く「がしゃー」+
+      小銭のジャラジャラ
+   2) 打ち間違いのエラー音「ぴろぴろぴろーん」が連打のすぐあとに続く
+      (平均2プレイに1回くらいの確率的な出方)
+   音量は小さめで、少し遠くで鳴っている感じにする */
+function regiKeyBeep(t){
+  var o=AC.createOscillator(); o.type="sine";
+  o.frequency.value=1540*(0.97+Math.random()*0.06);
+  var g=AC.createGain();
+  var vol=0.030*SOUND.volume*(0.85+Math.random()*0.3);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+0.006);
+  g.gain.setValueAtTime(vol,t+0.035);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.06);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t); o.stop(t+0.075);
+}
+function regiBarcodeBeep(t){
+  /* 打鍵音より高く鋭い、バーコードリーダーのピッ */
+  [2093,4186].forEach(function(f,i){
+    var o=AC.createOscillator(); o.type="sine"; o.frequency.value=f;
+    var g=AC.createGain();
+    var vol=0.036*SOUND.volume*(i===0?1:0.25);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol,t+0.005);
+    g.gain.setValueAtTime(vol,t+0.07);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.10);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t+0.12);
+  });
+}
+function regiDrawerSound(t){
+  /* 小銭棚が開く「がしゃー」: 低めのノイズが滑って止まる */
+  var src=AC.createBufferSource(); src.buffer=getNoiseBuf(); src.loop=true;
+  var flt=AC.createBiquadFilter(); flt.type="lowpass"; flt.Q.value=0.7;
+  flt.frequency.setValueAtTime(1100,t);
+  flt.frequency.exponentialRampToValueAtTime(380,t+0.38);
+  var g=AC.createGain();
+  var vol=0.055*SOUND.volume;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+0.05);
+  g.gain.setValueAtTime(vol*0.8,t+0.22);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.45);
+  src.connect(flt); flt.connect(g); g.connect(AC.destination);
+  src.start(t); src.stop(t+0.5);
+  /* 止まる時の小さな衝撃 */
+  var th=AC.createOscillator(); th.type="sine"; th.frequency.value=140;
+  var tg=AC.createGain();
+  tg.gain.setValueAtTime(0.0001,t+0.34);
+  tg.gain.exponentialRampToValueAtTime(0.030*SOUND.volume,t+0.36);
+  tg.gain.exponentialRampToValueAtTime(0.0001,t+0.48);
+  th.connect(tg); tg.connect(AC.destination);
+  th.start(t+0.34); th.stop(t+0.5);
+  /* 小銭のジャラジャラ: 高い金属音を不規則に重ねる */
+  var n=12+Math.floor(Math.random()*8);
+  for(var i=0;i<n;i++){
+    var ct=t+0.06+Math.random()*0.55;
+    var o=AC.createOscillator(); o.type="triangle";
+    o.frequency.value=3300+Math.random()*2700;
+    var cg=AC.createGain();
+    var cv=0.016*SOUND.volume*(0.5+Math.random()*0.8);
+    cg.gain.setValueAtTime(0.0001,ct);
+    cg.gain.exponentialRampToValueAtTime(cv,ct+0.004);
+    cg.gain.exponentialRampToValueAtTime(0.0001,ct+0.05+Math.random()*0.08);
+    o.connect(cg); cg.connect(AC.destination);
+    o.start(ct); o.stop(ct+0.16);
+  }
+}
+/* 打ち間違いのエラー音「ぴろぴろぴろーん」(約1.4秒)。
+   実機動画の解析通り、高い音2640Hz(0.12秒)→低い音2080Hz(0.12秒)の
+   下降ペア「ぴろ」を3回繰り返し、3回目の低い音だけ長く伸ばして
+   減衰させる。音程は滑らせず段々に切り替え、切替の瞬間に音量を
+   一瞬だけ落として「ぴ・ろ」の粒立ちを出す。
+   連打のすぐあとに間を空けず続ける */
+function sndRegiChime(t){
+  var notes=[[2640,0],[2080,0.12],[2640,0.24],[2080,0.36],[2640,0.48],[2080,0.60]];
+  [1,2].forEach(function(mult){
+    var o=AC.createOscillator(); o.type="sine";
+    notes.forEach(function(n){
+      o.frequency.setValueAtTime(n[0]*mult,t+n[1]);
+    });
+    var g=AC.createGain();
+    var pk=0.026*SOUND.volume*(mult===1?1:0.28);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(pk,t+0.01);
+    /* 音程が切り替わるたび音量を一瞬落として粒立ちを出す */
+    notes.slice(1).forEach(function(n){
+      g.gain.linearRampToValueAtTime(pk,t+n[1]-0.008);
+      g.gain.linearRampToValueAtTime(pk*0.4,t+n[1]);
+      g.gain.linearRampToValueAtTime(pk,t+n[1]+0.01);
+    });
+    /* 最後の低い音は少し保ってから長く減衰(ぴろーん) */
+    g.gain.linearRampToValueAtTime(pk,t+0.75);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+1.40);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t+1.45);
+  });
+}
+function sndRegiBurst(errorEnding){
+  if(!SOUND.on||SOUND.volume<=0) return;
+  try{
+    ensureAC();
+    var n=6+Math.floor(Math.random()*6); /* 6〜11回連打 */
+    var t=AC.currentTime+0.01;
+    for(var i=0;i<n;i++){
+      regiKeyBeep(t);
+      /* 狭めでランダムな間隔。たまに一瞬だけ間が空く */
+      t+=0.07+Math.random()*0.09+(Math.random()<0.10?0.10:0);
+    }
+    if(errorEnding){
+      sndRegiChime(t+0.02); /* 連打のすぐあと、間を空けない */
+    }else{
+      regiBarcodeBeep(t+0.20);
+      regiDrawerSound(t+0.48);
+    }
+  }catch(e){}
+}
+function updateRegiBeep(dt){
+  if(isTutorial()||isWasherman()||S.replayMode) return;
+  var dur=(MODES[S.mode]&&MODES[S.mode].duration)||180;
+  var scale=dur/180; /* 309秒モードでも密度は同じにする */
+  /* 通常の会計(連打→バーコード→小銭棚): たまにだけ。
+     3分で2〜3回くらい聞こえてくる間隔 */
+  if(S._regiBurstIn==null) S._regiBurstIn=(18+Math.random()*25)*scale;
+  S._regiBurstIn-=dt;
+  if(S._regiBurstIn<=0){
+    sndRegiBurst(false);
+    S._regiBurstIn=(40+Math.random()*45)*scale;
+  }
+  /* 打ち間違い(連打→ぴろぴろぴろーん): 1プレイあたり期待値0.5回の
+     ポアソン過程。次までの時間は指数分布で引くので、鳴らない
+     プレイが続くことも、1プレイで2回鳴ることもある */
+  var lambda=0.5/dur;
+  if(S._regiChimeIn==null)
+    S._regiChimeIn=-Math.log(1-Math.random())/lambda;
+  S._regiChimeIn-=dt;
+  if(S._regiChimeIn<=0){
+    sndRegiBurst(true);
+    S._regiChimeIn=-Math.log(1-Math.random())/lambda;
+    /* 通常の会計と重ならないよう、次は少し空ける */
+    if(S._regiBurstIn<25*scale) S._regiBurstIn=25*scale+Math.random()*20*scale;
+  }
+}
+/* ================= 店内環境音 =================
+   プレイ中だけ小さく流れる: エアコンの送風、客席のざわめき、
+   冷蔵庫コンプレッサーの間欠的な唸り、たまに食器のカチャッ・
+   椅子を引く音・入口のチャイム。BGMは入れない。
+   メニュー/ポーズ/終了では止める */
+var AMBIENT=null;
+function ambientNoise(master,type,freq,q,gainVal){
+  var src=AC.createBufferSource(); src.buffer=getNoiseBuf(); src.loop=true;
+  src.playbackRate.value=0.85+Math.random()*0.3;
+  var flt=AC.createBiquadFilter(); flt.type=type; flt.frequency.value=freq; flt.Q.value=q;
+  var g=AC.createGain(); g.gain.value=gainVal;
+  src.connect(flt); flt.connect(g); g.connect(master); src.start();
+  return {src:src,flt:flt,g:g};
+}
+function startAmbient(){
+  if(AMBIENT||!SOUND.on||SOUND.volume<=0) return;
+  try{
+    ensureAC();
+    var master=AC.createGain(); master.gain.value=0;
+    master.connect(AC.destination);
+    master.gain.linearRampToValueAtTime(SOUND.volume,AC.currentTime+1.2);
+    var nodes=[];
+    /* エアコン: 柔らかい送風ノイズ */
+    nodes.push(ambientNoise(master,"lowpass",420,0.4,0.013));
+    nodes.push(ambientNoise(master,"bandpass",900,0.5,0.004));
+    /* 客席のざわめき: 言葉が聞き取れない人の気配 */
+    var murmur=ambientNoise(master,"bandpass",520,0.35,0.010);
+    nodes.push(murmur);
+    nodes.push(ambientNoise(master,"bandpass",1150,0.6,0.0035));
+    var lfo=AC.createOscillator(); lfo.type="sine"; lfo.frequency.value=0.07;
+    var lg=AC.createGain(); lg.gain.value=0.004;
+    lfo.connect(lg); lg.connect(murmur.g.gain); lfo.start();
+    /* 冷蔵庫: 100Hzの唸り+倍音(間欠運転でフェードイン/アウト) */
+    var fridgeGain=AC.createGain(); fridgeGain.gain.value=0;
+    fridgeGain.connect(master);
+    [100,200,300].forEach(function(f,i){
+      var o=AC.createOscillator(); o.type="sine"; o.frequency.value=f;
+      var g=AC.createGain(); g.gain.value=[0.016,0.007,0.003][i];
+      o.connect(g); g.connect(fridgeGain); o.start();
+      nodes.push({src:o});
+    });
+    AMBIENT={master:master,nodes:nodes,lfo:lfo,fridgeGain:fridgeGain,
+      fridgeOn:false,fridgeIn:4+Math.random()*10,
+      dishIn:7+Math.random()*12,chairIn:20+Math.random()*30,
+      doorIn:35+Math.random()*45};
+  }catch(e){ AMBIENT=null; }
+}
+function stopAmbient(){
+  if(!AMBIENT) return;
+  var a=AMBIENT; AMBIENT=null;
+  try{
+    var t=AC.currentTime;
+    a.master.gain.cancelScheduledValues(t);
+    a.master.gain.setTargetAtTime(0,t,0.12);
+    setTimeout(function(){
+      a.nodes.forEach(function(n){ try{ n.src.stop(); }catch(e){} });
+      try{ a.lfo.stop(); }catch(e){}
+      try{ a.master.disconnect(); }catch(e){}
+    },600);
+  }catch(e){}
+}
+function ambientDishClack(){
+  var t0=AC.currentTime+0.01, vol=0.020*SOUND.volume;
+  var n=1+Math.floor(Math.random()*3);
+  for(var i=0;i<n;i++)
+    iceClink(t0+i*(0.05+Math.random()*0.09),vol*(0.6+Math.random()*0.7),
+      1900+Math.random()*1500);
+}
+function ambientChairScrape(){
+  var t0=AC.currentTime+0.01;
+  var src=AC.createBufferSource(); src.buffer=getNoiseBuf(); src.loop=true;
+  var bp=AC.createBiquadFilter(); bp.type="bandpass"; bp.Q.value=3.5;
+  bp.frequency.setValueAtTime(340,t0);
+  bp.frequency.exponentialRampToValueAtTime(210,t0+0.38);
+  var g=AC.createGain();
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(0.016*SOUND.volume,t0+0.08);
+  g.gain.setValueAtTime(0.013*SOUND.volume,t0+0.28);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+0.42);
+  src.connect(bp); bp.connect(g); g.connect(AC.destination);
+  src.start(t0); src.stop(t0+0.46);
+}
+function ambientDoorChime(){
+  var t0=AC.currentTime+0.01, vol=0.024*SOUND.volume;
+  /* 入口のチャイム(ピンポーン)+ドアの開閉の気配 */
+  [[1568,0],[1175,0.28]].forEach(function(pair){
+    var o=AC.createOscillator(); o.type="sine"; o.frequency.value=pair[0];
+    var g=AC.createGain();
+    var t=t0+pair[1];
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol,t+0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.55);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t+0.6);
+  });
+  var src=AC.createBufferSource(); src.buffer=getNoiseBuf(); src.loop=true;
+  var lp=AC.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=500;
+  var g2=AC.createGain();
+  g2.gain.setValueAtTime(0.0001,t0);
+  g2.gain.exponentialRampToValueAtTime(0.010*SOUND.volume,t0+0.15);
+  g2.gain.exponentialRampToValueAtTime(0.0001,t0+0.7);
+  src.connect(lp); lp.connect(g2); g2.connect(AC.destination);
+  src.start(t0); src.stop(t0+0.75);
+}
+function updateAmbient(dt){
+  if(isTutorial()||isWasherman()||S.replayMode){ stopAmbient(); return; }
+  if(!SOUND.on||SOUND.volume<=0){ stopAmbient(); return; }
+  if(!AMBIENT){ startAmbient(); if(!AMBIENT) return; }
+  try{
+    AMBIENT.master.gain.setTargetAtTime(SOUND.volume,AC.currentTime,0.3);
+    /* 冷蔵庫コンプレッサー: 回る/止まるを繰り返す */
+    AMBIENT.fridgeIn-=dt;
+    if(AMBIENT.fridgeIn<=0){
+      AMBIENT.fridgeOn=!AMBIENT.fridgeOn;
+      AMBIENT.fridgeIn=AMBIENT.fridgeOn?(18+Math.random()*20):(12+Math.random()*20);
+      AMBIENT.fridgeGain.gain.setTargetAtTime(
+        AMBIENT.fridgeOn?1:0,AC.currentTime,AMBIENT.fridgeOn?1.4:0.7);
+    }
+    AMBIENT.dishIn-=dt;
+    if(AMBIENT.dishIn<=0){ ambientDishClack(); AMBIENT.dishIn=9+Math.random()*16; }
+    AMBIENT.chairIn-=dt;
+    if(AMBIENT.chairIn<=0){ ambientChairScrape(); AMBIENT.chairIn=25+Math.random()*35; }
+    AMBIENT.doorIn-=dt;
+    if(AMBIENT.doorIn<=0){ ambientDoorChime(); AMBIENT.doorIn=45+Math.random()*50; }
+  }catch(e){}
+}
+
+/* ================= ウォッシャーの音 =================
+   洗浄中は水の噴射音+機械の唸りが、画面を離れても小さく聞こえる。
+   フードの開閉音付き。ウォッシュマンでも同じ */
+var WASH_AUDIO=null, WASH_AUDIO_PHASE=null;
+function sndHood(open){
+  if(!SOUND.on||SOUND.volume<=0) return;
+  try{
+    ensureAC();
+    var t0=AC.currentTime+0.01, vol=SOUND.volume;
+    /* フードが滑る金属の擦れ */
+    var src=AC.createBufferSource(); src.buffer=getNoiseBuf(); src.loop=true;
+    var bp=AC.createBiquadFilter(); bp.type="bandpass"; bp.Q.value=1.6;
+    bp.frequency.setValueAtTime(open?700:1100,t0);
+    bp.frequency.exponentialRampToValueAtTime(open?1300:650,t0+0.55);
+    var g=AC.createGain();
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(0.030*vol,t0+0.12);
+    g.gain.setValueAtTime(0.024*vol,t0+0.45);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+0.68);
+    src.connect(bp); bp.connect(g); g.connect(AC.destination);
+    src.start(t0); src.stop(t0+0.72);
+    /* 閉まる/開き切る時のガタン */
+    var ct=t0+(open?0.55:0.62);
+    var o=AC.createOscillator(); o.type="sine";
+    o.frequency.setValueAtTime(open?180:150,ct);
+    o.frequency.exponentialRampToValueAtTime(80,ct+0.14);
+    var cg=AC.createGain();
+    cg.gain.setValueAtTime(0.0001,ct);
+    cg.gain.exponentialRampToValueAtTime(0.045*vol,ct+0.015);
+    cg.gain.exponentialRampToValueAtTime(0.0001,ct+0.18);
+    o.connect(cg); cg.connect(AC.destination);
+    o.start(ct); o.stop(ct+0.2);
+    iceClink(ct,0.018*vol,2400+Math.random()*800);
+  }catch(e){}
+}
+function startWasherSound(){
+  if(WASH_AUDIO||!SOUND.on||SOUND.volume<=0) return;
+  try{
+    ensureAC();
+    var master=AC.createGain(); master.gain.value=0;
+    master.connect(AC.destination);
+    /* 水の噴射シャー(回転アームで少しうねる) */
+    var src=AC.createBufferSource(); src.buffer=getNoiseBuf(); src.loop=true;
+    var bp=AC.createBiquadFilter(); bp.type="bandpass";
+    bp.frequency.value=4600; bp.Q.value=0.55;
+    var ng=AC.createGain(); ng.gain.value=0.030;
+    var lfo=AC.createOscillator(); lfo.type="sine"; lfo.frequency.value=2.3;
+    var lg=AC.createGain(); lg.gain.value=0.009;
+    lfo.connect(lg); lg.connect(ng.gain);
+    src.connect(bp); bp.connect(ng); ng.connect(master); src.start(); lfo.start();
+    var src2=AC.createBufferSource(); src2.buffer=getNoiseBuf(); src2.loop=true;
+    src2.playbackRate.value=0.7;
+    var lp=AC.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=900;
+    var ng2=AC.createGain(); ng2.gain.value=0.016;
+    src2.connect(lp); lp.connect(ng2); ng2.connect(master); src2.start();
+    /* 機械の唸り */
+    var humGain=AC.createGain(); humGain.gain.value=1; humGain.connect(master);
+    var oscs=[];
+    [120,240].forEach(function(f,i){
+      var o=AC.createOscillator(); o.type="sine"; o.frequency.value=f;
+      var g=AC.createGain(); g.gain.value=i===0?0.014:0.005;
+      o.connect(g); g.connect(humGain); o.start(); oscs.push(o);
+    });
+    WASH_AUDIO={master:master,src:src,src2:src2,lfo:lfo,oscs:oscs};
+  }catch(e){ WASH_AUDIO=null; }
+}
+function stopWasherSound(){
+  if(!WASH_AUDIO) return;
+  var a=WASH_AUDIO; WASH_AUDIO=null;
+  try{
+    var t=AC.currentTime;
+    a.master.gain.cancelScheduledValues(t);
+    a.master.gain.setTargetAtTime(0,t,0.15);
+    setTimeout(function(){
+      [a.src,a.src2,a.lfo].concat(a.oscs).forEach(function(n){
+        try{ n.stop(); }catch(e){}
+      });
+      try{ a.master.disconnect(); }catch(e){}
+    },700);
+  }catch(e){}
+}
+function updateWasherSound(){
+  var phase=S.wash.phase;
+  if(phase!==WASH_AUDIO_PHASE){
+    if(phase==="closing") sndHood(false);
+    else if(phase==="opening") sndHood(true);
+    WASH_AUDIO_PHASE=phase;
+  }
+  if(phase==="washing"&&SOUND.on&&SOUND.volume>0){
+    if(!WASH_AUDIO) startWasherSound();
+    if(WASH_AUDIO){
+      /* ウォッシャー画面でははっきり、離れると小さく */
+      var near=(S.pos==="washer")?1:0.42;
+      WASH_AUDIO.master.gain.setTargetAtTime(
+        SOUND.volume*near,AC.currentTime,0.4);
+    }
+  }else stopWasherSound();
+}
+
 /* スチーム音: どのステーションにいても聞こえる連続音で状態が分かる。
    開始直後は高い「しゅー」(帯域ノイズ約5.2kHz)、20秒かけてだんだん低くなり
    20秒頃から低い「コー」(約900Hzのノイズ+低い唸り)、30秒超は沸騰の
@@ -9241,37 +9830,110 @@ function stopSteamSound(){
     a.src.stop(t+0.35); a.osc.stop(t+0.35);
   }catch(e){}
 }
-/* 抽出音: 抽出中は低い「ぶおーん」(低域ノイズ+唸り)、カフェラテは
-   ミルクの「シュー」(高域ノイズ)も重なる。終わると機械の「ギューン」 */
+/* 抽出音: 実機動画の約41秒工程を20秒に簡略化した段階シンセ。
+   0秒カチッ→0〜2秒 豆挽き(ガリガリ・いちばん大きい)→2〜6秒 ポンプ+
+   途中シュー(まだ出ない)→6〜16秒 2本の細い流れ(注ぐ音は小さめ)→
+   16秒 カチッとポンプ切断→16〜20秒 ポタポタ+シュー仕上げ→20秒完了。
+   ×2(40秒)は従来通りの連続音。elapsedは一時停止明け等の途中再開用 */
 var brewAudio=null;
-function startBrewSound(menu){
+function brewClickAt(t,vol,dest){
+  var src=AC.createBufferSource(); src.buffer=getNoiseBuf();
+  var hp=AC.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=1800;
+  var g=AC.createGain();
+  g.gain.setValueAtTime(0.20*vol,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+0.045);
+  src.connect(hp); hp.connect(g); g.connect(dest);
+  src.start(t,Math.random(),0.06);
+  var o=AC.createOscillator(); o.type="square"; o.frequency.value=170;
+  var og=AC.createGain();
+  og.gain.setValueAtTime(0.05*vol,t);
+  og.gain.exponentialRampToValueAtTime(0.001,t+0.05);
+  o.connect(og); og.connect(dest); o.start(t); o.stop(t+0.06);
+}
+function startBrewSound(menu,elapsed,total){
   stopBrewSound();
   if(!SOUND.on||SOUND.volume<=0) return;
   try{
     ensureAC();
-    var t=AC.currentTime, vol=SOUND.volume;
-    var src=AC.createBufferSource(); src.buffer=getNoiseBuf(); src.loop=true;
-    var lp=AC.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=520; lp.Q.value=0.6;
-    var ng=AC.createGain(); ng.gain.value=0;
-    ng.gain.linearRampToValueAtTime(0.075*vol,t+0.5);
-    src.connect(lp); lp.connect(ng); ng.connect(AC.destination); src.start();
-    var osc=AC.createOscillator(); osc.type="triangle"; osc.frequency.value=82;
-    var og=AC.createGain(); og.gain.value=0;
-    og.gain.linearRampToValueAtTime(0.03*vol,t+0.5);
-    osc.connect(og); og.connect(AC.destination); osc.start();
-    /* ぶおーんのうねり(LFOで低域を揺らす) */
-    var lfo=AC.createOscillator(); lfo.type="sine"; lfo.frequency.value=0.7;
-    var lg=AC.createGain(); lg.gain.value=140;
-    lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
-    var hiss=null,hg=null;
-    if(menu==="cafeLatte"){
-      hiss=AC.createBufferSource(); hiss.buffer=getNoiseBuf(); hiss.loop=true;
-      var bp=AC.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=5200; bp.Q.value=0.7;
-      hg=AC.createGain(); hg.gain.value=0;
-      hg.gain.linearRampToValueAtTime(0.04*vol,t+0.6);
-      hiss.connect(bp); bp.connect(hg); hg.connect(AC.destination); hiss.start();
+    var t0=AC.currentTime+0.02, vol=SOUND.volume;
+    var master=AC.createGain(); master.gain.value=1; master.connect(AC.destination);
+    var nodes=[];
+    function noiseSeg(a,b,type,freq,q,peak,attack,release,lfoHz,lfoDepth){
+      if(b<=elapsed) return;
+      var at=t0+Math.max(0,a-elapsed), bt=t0+(b-elapsed);
+      var src=AC.createBufferSource(); src.buffer=getNoiseBuf(); src.loop=true;
+      var f=AC.createBiquadFilter(); f.type=type; f.frequency.value=freq; f.Q.value=q;
+      var g=AC.createGain();
+      var pk=peak*vol;
+      if(a<elapsed){ g.gain.setValueAtTime(pk,at); }
+      else{
+        g.gain.setValueAtTime(0.0001,at);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002,pk),at+(attack||0.15));
+      }
+      g.gain.setValueAtTime(Math.max(0.0002,pk),Math.max(at,bt-(release||0.2)));
+      g.gain.exponentialRampToValueAtTime(0.0001,bt);
+      src.connect(f); f.connect(g); g.connect(master);
+      src.start(at,Math.random()*1.5); src.stop(bt+0.05);
+      nodes.push(src);
+      if(lfoHz){
+        var lfo=AC.createOscillator(); lfo.type="sine"; lfo.frequency.value=lfoHz;
+        var lg=AC.createGain(); lg.gain.value=pk*(lfoDepth||0.4);
+        lfo.connect(lg); lg.connect(g.gain);
+        lfo.start(at); lfo.stop(bt+0.05); nodes.push(lfo);
+      }
     }
-    brewAudio={src:src,ng:ng,osc:osc,og:og,lfo:lfo,hiss:hiss,hg:hg};
+    function oscSeg(a,b,type,freq,peak,attack,release){
+      if(b<=elapsed) return;
+      var at=t0+Math.max(0,a-elapsed), bt=t0+(b-elapsed);
+      var o=AC.createOscillator(); o.type=type; o.frequency.value=freq;
+      var g=AC.createGain(); var pk=peak*vol;
+      if(a<elapsed) g.gain.setValueAtTime(pk,at);
+      else{
+        g.gain.setValueAtTime(0.0001,at);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002,pk),at+(attack||0.15));
+      }
+      g.gain.setValueAtTime(Math.max(0.0002,pk),Math.max(at,bt-(release||0.2)));
+      g.gain.exponentialRampToValueAtTime(0.0001,bt);
+      o.connect(g); g.connect(master); o.start(at); o.stop(bt+0.05);
+      nodes.push(o);
+    }
+    if(total&&total>20){
+      /* ×2: 従来通りの低い連続音(40秒) */
+      noiseSeg(0,total,"lowpass",520,0.6,0.075,0.5,0.4,0.7,0.25);
+      oscSeg(0,total,"triangle",82,0.03,0.5,0.4);
+      if(menu==="cafeLatte") noiseSeg(0,total,"bandpass",5200,0.7,0.04,0.6,0.4);
+    }else{
+      if(elapsed<=0.05) brewClickAt(t0,vol,master);
+      /* 豆挽き: ガリガリしたモーター音(いちばん大きい) */
+      noiseSeg(0,2,"bandpass",850,0.7,0.17,0.06,0.18,26,0.45);
+      noiseSeg(0,2,"lowpass",300,0.8,0.09,0.06,0.18,13,0.4);
+      oscSeg(0,2,"sawtooth",96,0.035,0.06,0.18);
+      /* 抽出準備: ポンプ音+途中のシュー */
+      noiseSeg(2,6,"lowpass",430,0.7,0.07,0.25,0.3,7,0.3);
+      oscSeg(2,6,"triangle",68,0.034,0.25,0.3);
+      noiseSeg(4.1,5.1,"bandpass",4800,0.8,0.05,0.35,0.45);
+      /* 抽出: 注ぐ音は小さめ。ラテはミルクのシューを重ねる */
+      noiseSeg(6,16,"bandpass",1350,0.7,0.027,0.4,0.5);
+      noiseSeg(6,16,"lowpass",320,0.7,0.02,0.4,0.5,5,0.25);
+      if(menu==="cafeLatte") noiseSeg(6,16,"bandpass",5200,0.7,0.034,0.6,0.6);
+      /* ポンプ切断のカチッ */
+      if(elapsed<16) brewClickAt(t0+(16-elapsed),vol,master);
+      /* 仕上げ: シュー+ポタポタ垂れる音 */
+      noiseSeg(16,20,"bandpass",3800,0.8,0.034,0.25,1.6);
+      [16.7,17.6,18.5,19.3].forEach(function(dt2){
+        if(dt2<=elapsed) return;
+        var at=t0+(dt2-elapsed);
+        var o=AC.createOscillator(); o.type="sine";
+        o.frequency.setValueAtTime(920,at);
+        o.frequency.exponentialRampToValueAtTime(480,at+0.09);
+        var g=AC.createGain();
+        g.gain.setValueAtTime(0.032*vol,at);
+        g.gain.exponentialRampToValueAtTime(0.0001,at+0.11);
+        o.connect(g); g.connect(master); o.start(at); o.stop(at+0.13);
+        nodes.push(o);
+      });
+    }
+    brewAudio={master:master,nodes:nodes};
   }catch(e){ brewAudio=null; }
 }
 function stopBrewSound(){
@@ -9279,33 +9941,17 @@ function stopBrewSound(){
   var a=brewAudio; brewAudio=null;
   try{
     var t=AC.currentTime;
-    a.ng.gain.setTargetAtTime(0,t,0.08);
-    a.og.gain.setTargetAtTime(0,t,0.08);
-    if(a.hg) a.hg.gain.setTargetAtTime(0,t,0.08);
-    a.src.stop(t+0.4); a.osc.stop(t+0.4); a.lfo.stop(t+0.4);
-    if(a.hiss) a.hiss.stop(t+0.4);
+    a.master.gain.setTargetAtTime(0,t,0.05);
+    a.nodes.forEach(function(n){ try{ n.stop(t+0.3); }catch(e){} });
+    setTimeout(function(){ try{ a.master.disconnect(); }catch(e){} },450);
   }catch(e){}
 }
-function sndBrewDone(){ /* 抽出終わりの機械音「ギューン」+振動(音OFFでも振動はする) */
+function sndBrewDone(){ /* 完了: 青ランプ点灯に合わせた小さいカチッ+振動 */
   buzz(35);
   if(!SOUND.on||SOUND.volume<=0) return;
   try{
     ensureAC();
-    var t=AC.currentTime, vol=SOUND.volume;
-    var osc=AC.createOscillator(); osc.type="sawtooth";
-    osc.frequency.setValueAtTime(280,t);
-    osc.frequency.exponentialRampToValueAtTime(1500,t+0.42);
-    osc.frequency.exponentialRampToValueAtTime(900,t+0.62);
-    var bp=AC.createBiquadFilter(); bp.type="bandpass"; bp.Q.value=2.2;
-    bp.frequency.setValueAtTime(700,t);
-    bp.frequency.exponentialRampToValueAtTime(3200,t+0.42);
-    var g=AC.createGain();
-    g.gain.setValueAtTime(0.0001,t);
-    g.gain.exponentialRampToValueAtTime(0.055*vol,t+0.08);
-    g.gain.setValueAtTime(0.055*vol,t+0.4);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+0.68);
-    osc.connect(bp); bp.connect(g); g.connect(AC.destination);
-    osc.start(t); osc.stop(t+0.72);
+    brewClickAt(AC.currentTime+0.01,SOUND.volume*0.8,AC.destination);
   }catch(e){}
 }
 function sndSteamPour(){ /* ビーカーからマグへ注ぐ音(流れが出る頃に合わせる) */
@@ -9348,12 +9994,17 @@ function toast(msg){
   var t=$("toast"); t.textContent=msg; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},1900);
 }
-function scorePop(text,color,pos){
-  /* 提供成功(+)/ミス減点(−)の振動はここで一括(リプレイ中はbuzz側で除外) */
+function scorePop(text,color,pos,small){
+  /* 提供成功(+)/ミス減点(−)の振動はここで一括(リプレイ中はbuzz側で除外)。
+     posが座標オブジェクトなら提供モーションのカップ近くへ、
+     数値ならその高さ(%)へ小さく出す(ボーナス表示用) */
   if(text.charAt(0)==="+") buzz(25);
   else if(text.charAt(0)==="−") buzz([40,50,40]);
-  var d=document.createElement("div"); d.className="scorePop"+(pos?" servePop":""); d.textContent=text; d.style.color=color||"#3f9e4d";
-  d.style.left=(pos?pos.x:(38+Math.random()*24))+"%"; d.style.top=(pos?pos.y:34)+"%";
+  var isPos=pos&&typeof pos==="object";
+  var d=document.createElement("div"); d.className="scorePop"+(isPos?" servePop":""); d.textContent=text; d.style.color=color||"#3f9e4d";
+  d.style.left=(isPos?pos.x:(38+Math.random()*24))+"%";
+  d.style.top=(isPos?pos.y:(typeof pos==="number"?pos:34))+"%";
+  if(small) d.style.fontSize="16px";
   $("stage").appendChild(d); setTimeout(function(){d.remove();},1150);
 }
 
@@ -10240,6 +10891,22 @@ function buildHotMachine(){ /* 実機写真: 大きな薄グレーの頭部+青�
     var st=cyl(s,0.0038,0.0038,0.05,10,-1.24,1.10,z+side*0.032,stdMat(0x5a3418,0.25,0),false);
     st.visible=false; st.userData.side=side; return st;
   });
+  /* 青ランプ(待機・完了で点灯、抽出中は消灯)と抽出中の白い照明 */
+  GL.hotLampMat=stdMat(0x1c3d5a,0.35,0,
+    {emissive:new THREE.Color(0x2e8cff),emissiveIntensity:2.2});
+  var hotLamp=box(head,0.035,0.014,0.25,-1.265,1.432,z,GL.hotLampMat,false);
+  hotLamp.rotation.z=0.28;
+  GL.hotWorkMat=stdMat(0xf4f6f2,0.4,0,
+    {emissive:new THREE.Color(0xffffff),emissiveIntensity:0.12});
+  var workLight=cyl(head,0.02,0.024,0.012,20,-1.26,1.185,z-0.10,GL.hotWorkMat,false);
+  /* 抽出中のマグから立つ少しの湯気 */
+  GL.hotSteamPuffs=[];
+  for(var hpi=0;hpi<4;hpi++){
+    var hpuff=new THREE.Mesh(new THREE.SphereGeometry(0.02,12,10),
+      new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,
+        opacity:0.3,depthWrite:false}));
+    hpuff.visible=false; s.add(hpuff); GL.hotSteamPuffs.push(hpuff);
+  }
   /* スチームの湯気(スチーム中だけ表示)。従来の球パフと、
      シェーダー試作のビルボード湯気を設定で切り替える */
   GL.steamPuffs=[];
@@ -10276,7 +10943,7 @@ function buildHotMachine(){ /* 実機写真: 大きな薄グレーの頭部+青�
   cyl(s,0.028,0.034,0.20,24,-1.22,1.28,-2.90,dark,true);
   cyl(s,0.016,0.016,0.05,16,-1.22,1.16,-2.90,steel,false);
   /* 計量カップ(スチーム用・赤目盛り) */
-  var bk2=makeBeaker3D(); bk2.position.set(-1.16,0.95,-1.80); bk2.rotation.y=-0.5; s.add(bk2);
+  var bk2=makeBeaker3D(); bk2.position.set(-1.16,0.95,-1.80); bk2.rotation.y=Math.PI/2-0.35; s.add(bk2);
 }
 
 function makePaperPack(id){ /* 紙パック: 牛乳(白+青屋根)/アップル(業務用・赤×白)。原点は底面中心 */
@@ -10409,8 +11076,8 @@ function buildDrinkDeskProps(){ /* 計量カップ・牛乳・容器(奥列) */
   var s=GL.scene;
   var glass=new THREE.MeshPhysicalMaterial({color:0xdfeef5,roughness:0.1,transparent:true,opacity:0.45,depthWrite:false,side:THREE.DoubleSide});
   /* ビーカーは奥列の左端へ。ピッチャー枠・手元カップの判定と被らない位置 */
-  GL.drinkBeakers=[0.16,0.36].map(function(z){
-    var bk=makeBeaker3D(); bk.position.set(-1.84,0.95,z); bk.rotation.y=-0.5;
+  GL.drinkBeakers=[0.13,0.39].map(function(z){
+    var bk=makeBeaker3D(); bk.position.set(-1.84,0.95,z); bk.rotation.y=Math.PI/2-0.35;
     bk.scale.set(1.3,1.3,1.3); s.add(bk); return bk;
   });
   /* マグS/M(線なし・ホット用)をドリンク机の奥に */
@@ -11468,15 +12135,158 @@ function makePerson(shirt,pants,skin,capColor){
   g.userData={armL:armL,armR:armR,head:head};
   return g;
 }
+/* ---------- 制服の店員(写真基準) ----------
+   茶色の細い縦ストライプの長い胸当てエプロン+灰緑の半袖襟付きシャツ+
+   黒い長袖インナー+黒ズボン・黒靴。正面は腰で蝶結び、背面は腰から下で
+   左右の布が交差して尖って垂れ、背中上部はシャツが見える。
+   正面は+z。俯瞰アバター・レジ担当など店員全員で共通に使う */
+var APRON_TEX=null;
+function apronTex(){
+  if(APRON_TEX) return APRON_TEX;
+  APRON_TEX=canvasTex(512,512,function(g,w,h){
+    g.fillStyle="#6b4632"; g.fillRect(0,0,w,h);
+    var rnd=seededRnd(517);
+    for(var i=0;i<2600;i++){ /* 布のむら */
+      g.fillStyle="rgba("+(rnd()<0.5?"40,24,14":"150,110,80")+","+(0.04+rnd()*0.07)+")";
+      g.fillRect(rnd()*w,rnd()*h,2+rnd()*7,2+rnd()*7);
+    }
+    g.fillStyle="rgba(238,220,196,.75)"; /* 細い縦ストライプ */
+    for(var x=8;x<w;x+=17) g.fillRect(x,0,2.2,h);
+    g.fillStyle="rgba(46,28,17,.35)";
+    for(var x2=16;x2<w;x2+=17) g.fillRect(x2,0,1.2,h);
+  },1,1);
+  return APRON_TEX;
+}
+function apronMat(repX){
+  var tex=apronTex();
+  if(repX&&repX!==1){
+    tex=tex.clone(); tex.needsUpdate=true;
+    tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(repX,1);
+  }
+  return new THREE.MeshStandardMaterial({map:tex,roughness:0.92,side:THREE.DoubleSide});
+}
+function makeStaffPerson(){
+  var g=new THREE.Group();
+  var shirtM=stdMat(0x9aa08d,0.9,0), shirtDark=stdMat(0x848b78,0.9,0);
+  var blackM=stdMat(0x17181a,0.9,0), skinM=stdMat(0xf2c79b,0.65,0);
+  var apronM=apronMat(1), apronBackM=apronMat(2.7);
+  /* 黒ズボン+黒靴 */
+  [-0.09,0.09].forEach(function(x){
+    cyl(g,0.058,0.068,0.80,16,x,0.42,0,blackM,true);
+    box(g,0.105,0.055,0.24,x,0.028,0.045,stdMat(0x101112,0.7,0),true,true);
+  });
+  /* 灰緑シャツの胴(前後は少し平たく) */
+  var torso=lathe(g,[[0.001,0],[0.165,0.02],[0.19,0.24],[0.175,0.42],
+    [0.145,0.54],[0.095,0.60]],28,0,0.76,0,shirtM);
+  torso.scale.z=0.82;
+  /* 襟+黒インナーの首元 */
+  var collar=new THREE.Mesh(new THREE.TorusGeometry(0.082,0.026,10,28),shirtDark);
+  collar.rotation.x=Math.PI/2-0.25; collar.position.set(0,1.395,0.005);
+  collar.scale.set(1,0.85,1); collar.castShadow=true; g.add(collar);
+  var innerV=new THREE.Mesh(new THREE.CircleGeometry(0.055,3),blackM);
+  innerV.position.set(0,1.335,0.118); innerV.rotation.z=Math.PI; g.add(innerV);
+  cyl(g,0.045,0.05,0.10,16,0,1.40,0,skinM,true); /* 首 */
+  /* 腕: 半袖シャツ→肘から手首まで黒インナー→手。肩を軸に振れる */
+  function makeArm(side){
+    var arm=new THREE.Group();
+    arm.position.set(0.205*side,1.32,0);
+    cyl(arm,0.064,0.056,0.30,16,0,-0.15,0,shirtM,true);       /* 半袖 */
+    cyl(arm,0.047,0.042,0.21,16,0,-0.405,0,blackM,true);      /* 黒インナー */
+    var hand=new THREE.Mesh(new THREE.SphereGeometry(0.045,16,12),skinM);
+    hand.position.set(0,-0.545,0.005); hand.scale.set(0.8,1.25,0.9);
+    hand.castShadow=true; arm.add(hand);
+    arm.rotation.z=-0.13*side;
+    g.add(arm);
+    return arm;
+  }
+  var armL=makeArm(-1), armR=makeArm(1);
+  /* 頭+髪 */
+  var head=new THREE.Group(); head.position.set(0,1.52,0); g.add(head);
+  var skull=new THREE.Mesh(new THREE.SphereGeometry(0.115,28,22),skinM);
+  skull.castShadow=true; head.add(skull);
+  var hair=new THREE.Mesh(new THREE.SphereGeometry(0.12,28,16,0,Math.PI*2,0,Math.PI*0.55),
+    stdMat(0x3a2c20,0.9,0));
+  hair.position.y=0.012; head.add(hair);
+  /* エプロン前面: 胸上部から膝下まで、体に沿って少し巻く布 */
+  var rows=[[1.27,0.125,0.132],[1.15,0.14,0.148],[1.0,0.155,0.162],
+    [0.85,0.17,0.172],[0.65,0.18,0.182],[0.45,0.185,0.188]];
+  var cols=12, pos=[], uv=[], idx=[];
+  rows.forEach(function(r,ri){
+    for(var ci=0;ci<=cols;ci++){
+      var fx=ci/cols*2-1;
+      pos.push(fx*r[1],r[0],r[2]-fx*fx*0.042);
+      uv.push(ci/cols,1-ri/(rows.length-1));
+    }
+  });
+  for(var ri2=0;ri2<rows.length-1;ri2++)for(var ci2=0;ci2<cols;ci2++){
+    var a=ri2*(cols+1)+ci2, b=a+1, c=a+cols+1, d=c+1;
+    idx.push(a,c,b,b,c,d);
+  }
+  var frontGeo=new THREE.BufferGeometry();
+  frontGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(pos),3));
+  frontGeo.setAttribute("uv",new THREE.BufferAttribute(new Float32Array(uv),2));
+  frontGeo.setIndex(idx); frontGeo.computeVertexNormals();
+  var front=new THREE.Mesh(frontGeo,apronM);
+  front.castShadow=true; front.receiveShadow=true; g.add(front);
+  /* 肩紐: 胸当て上端から両肩を通って背中の襟下の帯へ */
+  [-1,1].forEach(function(side){
+    var strapF=box(g,0.036,0.18,0.01,0.105*side,1.335,0.10,apronM,true);
+    strapF.rotation.x=0.48;
+    box(g,0.036,0.01,0.18,0.11*side,1.415,-0.005,apronM,true);
+  });
+  var neckBand=box(g,0.23,0.034,0.01,0,1.39,-0.10,apronM,true);
+  neckBand.rotation.x=-0.3;
+  /* 腰紐: 腰を一周して正面中央で蝶結び */
+  var waist=new THREE.Mesh(new THREE.TorusGeometry(0.183,0.017,10,40),apronM);
+  waist.rotation.x=Math.PI/2; waist.position.y=0.99; waist.scale.set(1,0.86,1);
+  waist.castShadow=true; g.add(waist);
+  var knot=box(g,0.045,0.04,0.03,0,0.99,0.185,apronM,true,true);
+  [-1,1].forEach(function(side){
+    var loop=new THREE.Mesh(new THREE.TorusGeometry(0.042,0.015,8,24),apronM);
+    loop.position.set(0.062*side,1.0,0.185);
+    loop.scale.set(1.35,0.72,0.55); loop.rotation.z=0.45*side;
+    loop.castShadow=true; g.add(loop);
+    var tail=box(g,0.037,0.17,0.009,0.038*side,0.895,0.188,apronM,true);
+    tail.rotation.z=-0.22*side; tail.rotation.x=0.06;
+  });
+  /* 背面: 腰から下で左右の布が交差して重なり、下端が尖って垂れる */
+  function backPanel(sign,tipY,z){
+    var sh=new THREE.Shape();
+    sh.moveTo(-0.02*sign,0.995);
+    sh.lineTo(0.19*sign,0.995);
+    sh.lineTo(0.188*sign,0.64);
+    sh.lineTo(0.155*sign,tipY);
+    sh.closePath();
+    var m=new THREE.Mesh(new THREE.ShapeGeometry(sh),apronBackM);
+    m.position.z=z; m.castShadow=true; m.receiveShadow=true; g.add(m);
+    return m;
+  }
+  backPanel(1,0.37,-0.162);   /* 右側の布は長く尖る */
+  backPanel(-1,0.46,-0.152);  /* 左側の布が手前で重なる */
+  /* 胸の丸バッジ(オレンジ)と反対側の名札+ペンのチェーン */
+  var badge=cyl(g,0.028,0.028,0.009,24,-0.05,1.19,0.152,
+    stdMat(0xe8761e,0.55,0),true);
+  badge.rotation.x=Math.PI/2-0.12;
+  var badgeCore=cyl(g,0.016,0.016,0.011,20,-0.05,1.19,0.154,
+    stdMat(0x5a3a22,0.6,0),true);
+  badgeCore.rotation.x=Math.PI/2-0.12;
+  var tag=box(g,0.095,0.028,0.008,0.088,1.175,0.148,stdMat(0x3c444c,0.5,0.3),true);
+  tag.rotation.y=-0.28; tag.rotation.x=-0.1;
+  var pen=cyl(g,0.007,0.007,0.095,10,0.118,1.205,0.142,blackM,true);
+  pen.rotation.z=0.18;
+  tube(g,[[0.105,1.40,0.085],[0.135,1.29,0.13],[0.105,1.20,0.155],
+    [0.09,1.10,0.165]],0.0035,stdMat(0xc8ccd2,0.3,0.9));
+  /* 胸ポケット(チェーンの先) */
+  var pocket=box(g,0.09,0.11,0.006,0.088,1.045,0.163,apronM,true);
+  pocket.rotation.y=-0.22;
+  g.userData={armL:armL,armR:armR,head:head};
+  return g;
+}
+
 function buildPeople(){
   var s=GL.scene;
-  var staff=makePerson(0xf4f7f9,0x2c2c30,0xf2c79b,null);
+  var staff=makeStaffPerson();
   staff.position.set(0.82,0,-2.18); staff.scale.set(0.94,0.94,0.94); staff.rotation.y=Math.PI/2-0.35; /* レジ向き+少しこちら */
-  box(staff,0.30,0.62,0.03,0,0.96,0.165,
-    new THREE.MeshStandardMaterial({map:canvasTex(160,320,function(g,w,h){
-      g.fillStyle="#6e4a38";g.fillRect(0,0,w,h);g.fillStyle="rgba(240,220,200,.55)";
-      for(var x=8;x<w;x+=22)g.fillRect(x,0,3,h);
-    }),roughness:0.9}),true);   /* 茶色ストライプのエプロン */
   s.add(staff); GL.staff=staff;
   var cols=[0xe88ca0,0x6fa8c9,0x7dbb6a,0xe8b64c,0xb48ec9,0xe07a5f];
   var zs=[-2.50,0.35,0.85,-3.05,1.35,-0.15];
@@ -12008,30 +12818,113 @@ function makeMug3D(size){ /* 白い陶器マグ・フック型取っ手・オレ
   g.userData.liquidDisc=liq; g.userData.mugH=H; g.userData.mugR=R;
   return g;
 }
-function makeBeaker3D(){ /* 赤目盛りの透明ビーカー。スチーム計量 S=180ml / M=220ml */
+/* スチーム用ビーカー=実物の500cc計量ジャグ(写真基準)。
+   ローカル軸: 目盛りの正面=+z、注ぎ口=-x(正面から見て左)、取っ手=+x(右)。
+   高さ0.16。目盛りは実物通り 約500cc/2½CUP が口から少し下、
+   50/¼ が底から少し上で、胴の大半を占める */
+var BEAKER_MARK_TEX=null;
+function beakerMarkTex(){
+  if(BEAKER_MARK_TEX) return BEAKER_MARK_TEX;
+  BEAKER_MARK_TEX=canvasTex(2048,1024,function(g,w,h){
+    g.clearRect(0,0,w,h);
+    var cx=w/2, red="#d81f26";
+    g.strokeStyle=red; g.fillStyle=red; g.lineCap="butt";
+    /* ml→キャンバスy(500cc線が口から少し下、50cc線が底から少し上) */
+    function yOf(ml){ return (1-(0.004+ml*0.00026)/0.16)*h; }
+    /* 太い縦線2本(左右の目盛りの背骨) */
+    g.lineWidth=13;
+    [-16,16].forEach(function(dx){
+      g.beginPath(); g.moveTo(cx+dx,yOf(500)); g.lineTo(cx+dx,yOf(0)+26); g.stroke();
+      /* 背骨の下端の小さい横線(実物の足) */
+      g.lineWidth=8;
+      g.beginPath();
+      g.moveTo(cx+dx+(dx<0?-44:0),yOf(0)+26);
+      g.lineTo(cx+dx+(dx<0?0:44),yOf(0)+26);
+      g.stroke();
+      g.lineWidth=13;
+    });
+    /* 目盛り: 25ccごとの短い線、50ccごとの中線、100ccごとの長い主目盛り。
+       左がcc、右がCUPで、同じ高さに左右対称に入る */
+    for(var ml=50;ml<=500;ml+=25){
+      var y=yOf(ml), major=(ml%100===0||ml===50||ml===500);
+      var len=major?86:(ml%50===0?62:42);
+      g.lineWidth=major?8:6;
+      g.beginPath(); g.moveTo(cx-16-len,y); g.lineTo(cx-16,y); g.stroke();
+      g.beginPath(); g.moveTo(cx+16,y); g.lineTo(cx+16+len,y); g.stroke();
+    }
+    /* 数字は主目盛りの外側に小さく */
+    g.font="700 46px sans-serif";
+    var left=[[500,"約500"],[400,"400"],[300,"300"],[200,"200"],[100,"100"],[50,"50"]];
+    var right=[[500,"2½CUP約"],[400,"2CUP"],[300,"1½"],[200,"1CUP"],[100,"½"],[50,"¼"]];
+    g.textAlign="right";
+    left.forEach(function(it){ g.fillText(it[1],cx-16-86-14,yOf(it[0])+16); });
+    g.font="700 34px sans-serif";
+    g.fillText("cc.",cx-16-86-14,yOf(500)+58);
+    g.font="700 46px sans-serif";
+    g.textAlign="left";
+    right.forEach(function(it){ g.fillText(it[1],cx+16+86+14,yOf(it[0])+16); });
+  });
+  BEAKER_MARK_TEX.anisotropy=8;
+  return BEAKER_MARK_TEX;
+}
+function makeBeaker3D(){
   var g=new THREE.Group();
-  var glass=clearGlassMat(0.05,0.45);
-  var body=lathe(g,[[0.001,0],[0.042,0],[0.046,0.02],[0.056,0.155],[0.057,0.16]],40,0,0,0,glass);
-  body.renderOrder=4; body.castShadow=false; /* 透明ガラスは濃い影を落とさない */
-  var spout=new THREE.Mesh(new THREE.ConeGeometry(0.02,0.04,20),glass);
-  spout.position.set(0.052,0.158,0); spout.rotation.z=-1.1; spout.renderOrder=4; g.add(spout);
-  var marks=new THREE.Mesh(new THREE.CylinderGeometry(0.0575,0.0475,0.16,40,1,true),
-    new THREE.MeshBasicMaterial({map:canvasTex(512,512,function(g2,w,h){
-      g2.clearRect(0,0,w,h);
-      g2.strokeStyle="#e03a2e"; g2.fillStyle="#e03a2e"; g2.lineWidth=5; g2.lineCap="round";
-      for(var i=0;i<=10;i++){
-        var y=h*0.92-i*h*0.082, len=(i%5===0)?64:36;
-        g2.beginPath(); g2.moveTo(w*0.25,y); g2.lineTo(w*0.25+len,y); g2.stroke();
-      }
-      g2.font="800 40px sans-serif"; g2.textAlign="left";
-      g2.fillText("220",w*0.25+74,h*0.92-8*h*0.082+14);  /* M=220ml */
-      g2.fillText("180",w*0.25+74,h*0.92-6.5*h*0.082+14); /* S=180ml */
-    }),transparent:true,depthWrite:false}));
-  marks.position.y=0.08; marks.renderOrder=5; g.add(marks);
-  var bliq=new THREE.Mesh(new THREE.CylinderGeometry(0.050,0.042,0.145,32),
-    new THREE.MeshStandardMaterial({color:0x6fae4e,roughness:0.3}));
-  bliq.position.y=0.08; bliq.visible=false; g.add(bliq);
+  var glass=clearGlassMat(0.06,0.5,0.18);
+  /* 胴: 口が少し広がり縁は薄く外へ張り出す。下へわずかにすぼみ底の角は丸い。
+     外壁→縁→内壁→内底まで一体で、薄いプラスチックの厚みが見える */
+  var body=lathe(g,[
+    [0.001,0.003],[0.034,0.003],[0.042,0.006],[0.0455,0.014],
+    [0.0465,0.03],[0.049,0.06],[0.052,0.10],[0.0545,0.14],
+    [0.056,0.152],[0.0585,0.158],[0.0585,0.161],
+    [0.0545,0.161],[0.053,0.152],[0.0505,0.11],[0.0475,0.06],
+    [0.0445,0.025],[0.040,0.013],[0.001,0.011]
+  ],48,0,0,0,glass);
+  body.renderOrder=4; body.castShadow=false;
+  /* 縁の薄い張り出し */
+  var rim=new THREE.Mesh(new THREE.TorusGeometry(0.0575,0.0018,8,56),
+    clearGlassMat(0.16,0.5,0.1,true));
+  rim.rotation.x=Math.PI/2; rim.position.y=0.1605; rim.renderOrder=5; g.add(rim);
+  /* 注ぎ口: 左側に三角形に張り出したスパウト(先端は細く、付け根は胴に溶ける) */
+  var spGeo=new THREE.BufferGeometry();
+  var spV=[
+    -0.048,0.160, 0.027,  -0.048,0.160,-0.027,  -0.084,0.164,0,      /* 上面 */
+    -0.048,0.160,-0.027,  -0.050,0.114,-0.020,  -0.084,0.164,0,      /* 奥側面 */
+    -0.050,0.114,-0.020,  -0.050,0.114, 0.020,  -0.084,0.164,0,      /* 下面 */
+    -0.050,0.114, 0.020,  -0.048,0.160, 0.027,  -0.084,0.164,0       /* 手前側面 */
+  ];
+  spGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(spV),3));
+  spGeo.computeVertexNormals();
+  var spout=new THREE.Mesh(spGeo,glass);
+  spout.renderOrder=4; g.add(spout);
+  /* 取っ手: 口のすぐ下から横へ張り出して真っ直ぐ下へ長く伸び、
+     下端は胴に付かず浮いたまま。平たい板状で縁が少し厚い(ベベル) */
+  var hs=new THREE.Shape();
+  hs.moveTo(0.050,0.154);
+  hs.lineTo(0.080,0.152);
+  hs.quadraticCurveTo(0.093,0.150,0.093,0.134);
+  hs.lineTo(0.093,0.058);
+  hs.quadraticCurveTo(0.093,0.043,0.086,0.042);
+  hs.quadraticCurveTo(0.079,0.043,0.079,0.056);
+  hs.lineTo(0.079,0.124);
+  hs.quadraticCurveTo(0.079,0.133,0.068,0.130);
+  hs.lineTo(0.052,0.120);
+  hs.closePath();
+  var handle=new THREE.Mesh(
+    new THREE.ExtrudeGeometry(hs,{depth:0.024,bevelEnabled:true,
+      bevelThickness:0.003,bevelSize:0.003,bevelSegments:2,curveSegments:10}),
+    glass);
+  handle.position.z=-0.012; handle.renderOrder=4; g.add(handle);
+  /* 赤目盛り: 正面(+z)中央。円筒の継ぎ目を背面へ回して正面に置く */
+  var marks=new THREE.Mesh(new THREE.CylinderGeometry(0.0562,0.0468,0.16,48,1,true),
+    new THREE.MeshBasicMaterial({map:beakerMarkTex(),transparent:true,depthWrite:false}));
+  marks.position.y=0.08; marks.rotation.y=Math.PI; marks.renderOrder=5; g.add(marks);
+  /* 液体: 液面が実物の目盛りと合う高さに置く(sync3Dで高さを決める) */
+  var bliq=new THREE.Mesh(new THREE.CylinderGeometry(0.052,0.040,1,36),
+    new THREE.MeshStandardMaterial({color:0x6fae4e,roughness:0.3,
+      transparent:true,opacity:0.96,depthWrite:false}));
+  bliq.position.y=0.04; bliq.visible=false; bliq.renderOrder=2; g.add(bliq);
   g.userData.liquidDisc=bliq; g.userData.mugH=0.16;
+  g.userData.spout=new THREE.Vector3(-0.082,0.163,0);
   return g;
 }
 /* サンマルクの氷は細かいタイプ: 大きな角氷ではなく小さい粒が液中に沈み、
@@ -12252,18 +13145,28 @@ function buildDynamics(){
     s.add(slotG); GL.pitcherSlots.push(slotG);
   }
   GL.stream=new THREE.Mesh(new THREE.CylinderGeometry(0.0055,0.004,1,12),
-    new THREE.MeshStandardMaterial({color:0xc96a1e,roughness:0.2,transparent:true,opacity:0.9}));
-  GL.stream.visible=false; s.add(GL.stream);
+    new THREE.MeshStandardMaterial({color:0xc96a1e,roughness:0.12,transparent:true,
+      opacity:0.85,depthWrite:false}));
+  GL.stream.visible=false; GL.stream.renderOrder=6; s.add(GL.stream);
   /* 手元(一人称の手前)。手のモデルは作らず、コップだけ浮かせる */
   GL.hand=new THREE.Group(); GL.camera.add(GL.hand);
   var fill=new THREE.PointLight(0xffffff,0.28,1.6,2); fill.position.set(0,0.18,0.05); GL.camera.add(fill);
-  GL.splash=new THREE.Mesh(new THREE.TorusGeometry(0.026,0.004,8,28),
-    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.2,transparent:true,opacity:0.55}));
-  GL.splash.rotation.x=Math.PI/2; GL.splash.visible=false; GL.hand.add(GL.splash);
+  /* 着水点の小さい波紋(太い輪っかにせず、広がって消える細い輪を2重に) */
+  GL.splash=new THREE.Mesh(new THREE.TorusGeometry(0.015,0.0015,8,32),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.15,transparent:true,
+      opacity:0.4,depthWrite:false}));
+  GL.splash.rotation.x=Math.PI/2; GL.splash.visible=false; GL.splash.renderOrder=6;
+  GL.hand.add(GL.splash);
+  GL.splash2=new THREE.Mesh(new THREE.TorusGeometry(0.009,0.0012,8,28),
+    GL.splash.material.clone());
+  GL.splash2.rotation.x=Math.PI/2; GL.splash2.visible=false; GL.splash2.renderOrder=6;
+  GL.hand.add(GL.splash2);
   /* スチーム注ぎ用: マグ液面の波紋(ワールド座標) */
-  GL.steamSplash=new THREE.Mesh(new THREE.TorusGeometry(0.030,0.0045,8,28),
-    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.2,transparent:true,opacity:0.55}));
-  GL.steamSplash.rotation.x=Math.PI/2; GL.steamSplash.visible=false; s.add(GL.steamSplash);
+  GL.steamSplash=new THREE.Mesh(new THREE.TorusGeometry(0.017,0.0016,8,32),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.15,transparent:true,
+      opacity:0.4,depthWrite:false}));
+  GL.steamSplash.rotation.x=Math.PI/2; GL.steamSplash.visible=false;
+  GL.steamSplash.renderOrder=6; s.add(GL.steamSplash);
   /* 氷スコップ+落ちる氷(製氷機用、カメラ手前で演技) */
   GL.scoop=new THREE.Group();
   var scoopMat=stdMat(0xc8d2d8,0.3,0.85);
@@ -12457,12 +13360,17 @@ function sync3D(){
     var pitLiq=g.userData.pitcher.userData.liquid;
     if(pitLiq) pitLiq.scale.y=1;
     if(fx&&fx.kind==="pitcher"&&fx.idx===i&&pourK>0){
-      /* 左手のコップの右側へ持ち上がり、注ぎ口をコップへ向けて左へ傾く */
-      var dest=handWorld(0.31,0.225,0.02);
+      /* 左手のコップの右側へ持ち上がり、注ぎ口をコップへ向けて左へ傾く。
+         紙パックはコップのすぐ右上まで寄せ、注ぎ口が縁の内側の真上に
+         来る位置で傾ける(遠くで浮いて斜めの棒が伸びる見え方にしない)。
+         ピッチャーは注ぎ口が元々コップの真上に来るので従来位置 */
+      var packPour=isPack(menu);
+      var dest=packPour?handWorld(0.205,0.175,-0.02):handWorld(0.31,0.225,0.02);
       g.position.lerp(dest,pourK);
       g.position.y+=Math.sin(pourK*Math.PI)*0.07;
       var qCam=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,-Math.PI/2,0));
-      qCam.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,0.95)));
+      qCam.premultiply(new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(0,0,packPour?0.88:0.95)));
       var qWorld=viewCam().quaternion.clone().multiply(qCam);
       g.quaternion.slerpQuaternions(new THREE.Quaternion(),qWorld,pourK);
       var psc=1.42-(1.42-1.15)*pourK; g.scale.set(psc,psc,psc);
@@ -12511,16 +13419,17 @@ function sync3D(){
       }else if(S.steam.beakerId===cup.id||cup.atSteam){
         /* スチーム中も、止めた後もビーカーはスチーム管の位置にそのまま残る */
         if(g.parent!==GL.scene) GL.scene.add(g);
-        g.position.set(-1.13,1.022,-1.96); g.rotation.set(0,-0.5,0);
+        g.position.set(-1.13,1.022,-1.96); g.rotation.set(0,Math.PI/2-0.35,0);
         g.scale.set(1.05,1.05,1.05);
       }else if(cup.id===S.selCup){
         if(g.parent!==GL.hand) GL.hand.add(g);
-        g.position.set(0,0,0); g.rotation.set(0,-0.5,0);
+        g.position.set(0,0,0); g.rotation.set(0,-0.35,0); /* 目盛り正面・注ぎ口左・取っ手右 */
         g.scale.set(1.7,1.7,1.7);
       }else{
         if(g.parent!==GL.scene) GL.scene.add(g);
         var bp=(S.pos==="register")?SERVE_SLOTS[hi]:[-1.66,0.95,0.34-(hi*0.20)];
-        g.position.set(bp[0],bp[1],bp[2]); g.rotation.set(0,-0.5,0);
+        g.position.set(bp[0],bp[1],bp[2]);
+        g.rotation.set(0,S.pos==="register"?-Math.PI/2+0.35:Math.PI/2-0.35,0);
         g.scale.set(1.2,1.2,1.2);
       }
       var bld=g.userData.liquidDisc;
@@ -12529,8 +13438,12 @@ function sync3D(){
         bld.visible=!!cup.content&&bVis>2;
         if(bld.visible){
           bld.material.color.set(cupLiquidColor(cup));
-          var bh=Math.max(0.05,Math.min(1,bVis/100));
-          bld.scale.y=bh; bld.position.y=0.012+0.0725*bh;
+          /* 液面を実物の目盛りに合わせる(fill×2.5=ml、500cc線=0.134) */
+          var topY=Math.min(0.152,0.004+bVis*2.5*0.00026);
+          var lh2=Math.max(0.004,topY-0.009);
+          bld.scale.y=lh2; bld.position.y=0.009+lh2/2;
+          var lr2=(0.041+topY*0.075)/0.052;
+          bld.scale.x=lr2; bld.scale.z=lr2;
         }
       }
       g.userData.surfH=0.16; g.userData.handScaleY=1.7;
@@ -12639,7 +13552,7 @@ function sync3D(){
       liq.material.color.copy(baseCol)
         .multiplyScalar(liqOn?(clearK>0.6?0.62+0.30*lum:0.80+0.30*lum):0.60+0.36*lum);
       if(liqOn&&clearK>0.6) liq.material.color.offsetHSL(0,0.20,0);
-      liq.material.opacity=clearK>0.6?0.97:0.99;
+      liq.material.opacity=cup.content==="apple"?0.86:(clearK>0.6?0.97:0.99);
       /* 透明な飲み物でも写真通り濃く見せる。薄くすると明るい机が透けて
          灰色っぽくなる。氷は液体より後に描くので濃くしても透けて見える */
       setLiquidClear(liq.material,clearK);
@@ -12660,7 +13573,7 @@ function sync3D(){
         g.userData.surfDisc.scale.set(lr,lr,1);
         g.userData.surfMat.color.copy(baseCol)
           .lerp(GL._white,(liqOn&&clearK>0.6)?0.08:(lum>0.65?0.25:0.38));
-        g.userData.surfMat.opacity=(liqOn&&clearK>0.6)?0.95:0.99;
+        g.userData.surfMat.opacity=cup.content==="apple"?0.88:((liqOn&&clearK>0.6)?0.95:0.99);
         g.userData.surfRing.visible=visFill>1;
         g.userData.surfRing.position.y=0.004+h+0.0008;
         g.userData.surfRing.scale.set(lr,lr,1);
@@ -12742,7 +13655,7 @@ function sync3D(){
     var from=null, ctrl=null, streamR=0.0042;
     var cg2=GL.cupGroups[sc2.id];
     var surfY=(cg2?cg2.userData.surfH:0.05)*(cg2?cg2.userData.handScaleY||1.7:1.7);
-    var to=handWorld(-0.004,surfY+0.005,0);
+    var to=handWorld(0.010,surfY+0.003,0.004);
     if(S.pouring.kind==="pitcher"){
       var pg=GL.pitcherSlots[S.pouring.idx];
       pg.updateMatrixWorld();
@@ -12750,9 +13663,13 @@ function sync3D(){
       from=isPack(S.pouring.source)
         ? active.localToWorld(active.userData.spout.clone())
         : pg.localToWorld(new THREE.Vector3(0,0.245,0.085));
-      var dirW=new THREE.Vector3(-0.62,-0.78,0).applyQuaternion(viewCam().quaternion);
-      ctrl=from.clone().add(dirW.multiplyScalar(0.075));
-      if(isPack(S.pouring.source)) streamR=0.0038;
+      /* 注ぎ口から少しだけコップ寄りへ出て、重力でほぼ真下へ落ちる弧。
+         制御点を注ぎ口の近く・少し下に置くと、斜めの直線にならない */
+      ctrl=new THREE.Vector3(
+        from.x+(to.x-from.x)*0.16,
+        from.y-Math.max(0.02,(from.y-to.y)*0.30),
+        from.z+(to.z-from.z)*0.16);
+      streamR=isPack(S.pouring.source)?0.0022:0.0028;
     }else if(S.pouring.kind==="tap"){
       from=new THREE.Vector3(-1.245,1.315,S.pouring.source==="cool"?-1.13:-1.57);
       to.x=from.x; to.z=from.z; /* 真下へ垂直に短く注ぐ */
@@ -12763,14 +13680,24 @@ function sync3D(){
       var curve=new THREE.QuadraticBezierCurve3(from,ctrl,to);
       var sk=Math.min(1,(pourK-streamThreshold)/(1-streamThreshold));
       GL.stream.geometry.dispose();
-      GL.stream.geometry=new THREE.TubeGeometry(curve,18,streamR*sk+0.0011,8);
+      GL.stream.geometry=new THREE.TubeGeometry(curve,20,streamR*(0.35+0.65*sk),8);
       GL.stream.visible=true; streamOn=true;
       GL.stream.material.color.set(S.pouring.color||"#c96a1e");
+      /* 澄んだ飲み物は少し透けた流れに、牛乳・ラテ系は不透明に */
+      GL.stream.material.opacity=S.pouring.source==="apple"?0.72
+        :(liquidClearOf(S.pouring.source)>0.6?0.78:0.94);
       GL.splash.visible=true;
-      GL.splash.position.set(-0.004,surfY+0.004,0);
-      var puls=REDUCE_FX.on?1:1+Math.sin(now/55)*0.25;
-      GL.splash.scale.set(puls,puls,1);
-      GL.splash.material.color.set(S.pouring.color||"#ffffff");
+      GL.splash.position.set(0.010,surfY+0.004,0.004);
+      GL.splash2.visible=true;
+      GL.splash2.position.copy(GL.splash.position);
+      var rip=REDUCE_FX.on?0.4:((now/680)%1), rip2=(rip+0.5)%1;
+      GL.splash.scale.set(0.55+rip*1.25,0.55+rip*1.25,1);
+      GL.splash.material.opacity=0.42*(1-rip)+0.05;
+      GL.splash2.scale.set(0.55+rip2*1.25,0.55+rip2*1.25,1);
+      GL.splash2.material.opacity=0.42*(1-rip2)+0.05;
+      GL.splash.material.color.set(S.pouring.color||"#ffffff")
+        .lerp(new THREE.Color(0xffffff),0.35);
+      GL.splash2.material.color.copy(GL.splash.material.color);
     }
   }
   if(!streamOn&&S.steamPour){
@@ -12781,26 +13708,34 @@ function sync3D(){
       var mug2=S.cups.filter(function(x){return x.id===S.steamPour.mugId;})[0];
       if(bg2&&mg2&&mug2){
         bg2.updateMatrixWorld();
-        var from2=bg2.localToWorld(new THREE.Vector3(0.068,0.162,0)); /* ビーカーの注ぎ口 */
+        var from2=bg2.localToWorld(new THREE.Vector3(-0.082,0.163,0)); /* ビーカーの注ぎ口 */
         var lh2=Math.max(0.06,Math.min(1,mug2.fill/100));
         var to2=new THREE.Vector3(-1.20,1.022+1.5*mg2.userData.mugH*(0.06+0.84*lh2)+0.004,-2.14);
-        var ctrl2=new THREE.Vector3((from2.x+to2.x)/2,Math.max(from2.y,to2.y)+0.012,(from2.z+to2.z)/2+0.035);
+        /* 注ぎ口から出て重力でほぼ真下へ落ちる弧(斜めの棒にしない) */
+        var ctrl2=new THREE.Vector3(
+          from2.x+(to2.x-from2.x)*0.16,
+          from2.y-Math.max(0.02,(from2.y-to2.y)*0.30),
+          from2.z+(to2.z-from2.z)*0.16);
         GL.stream.geometry.dispose();
         GL.stream.geometry=new THREE.TubeGeometry(
-          new THREE.QuadraticBezierCurve3(from2,ctrl2,to2),18,0.0052*sp2.streamK+0.001,8);
+          new THREE.QuadraticBezierCurve3(from2,ctrl2,to2),20,
+          0.0036*(0.35+0.65*sp2.streamK),8);
         GL.stream.visible=true; streamOn=true;
         GL.stream.material.color.set(MENUS[S.steamPour.menu].liquid);
+        GL.stream.material.opacity=0.9;
         if(GL.steamSplash){
           GL.steamSplash.visible=true;
           GL.steamSplash.position.copy(to2);
-          var puls2=REDUCE_FX.on?1:1+Math.sin(now/55)*0.25;
-          GL.steamSplash.scale.set(puls2,puls2,1);
-          GL.steamSplash.material.color.set(MENUS[S.steamPour.menu].liquid);
+          var rip3=REDUCE_FX.on?0.4:((now/680)%1);
+          GL.steamSplash.scale.set(0.55+rip3*1.25,0.55+rip3*1.25,1);
+          GL.steamSplash.material.opacity=0.42*(1-rip3)+0.05;
+          GL.steamSplash.material.color.set(MENUS[S.steamPour.menu].liquid)
+            .lerp(new THREE.Color(0xffffff),0.35);
         }
       }
     }
   }
-  if(!streamOn){ GL.stream.visible=false; GL.splash.visible=false; if(GL.steamSplash) GL.steamSplash.visible=false; }
+  if(!streamOn){ GL.stream.visible=false; GL.splash.visible=false; if(GL.splash2) GL.splash2.visible=false; if(GL.steamSplash) GL.steamSplash.visible=false; }
   /* 製氷機: スコップが手元コップの上へ来て、細かい氷粒が流れ落ちる */
   if(GL.iceFx){
     if(iceT>0.95){ GL.iceFx=null; GL.scoop.visible=false; if(GL.iceFallMesh)GL.iceFallMesh.visible=false; }
@@ -12847,11 +13782,22 @@ function sync3D(){
      マグを選んだ時だけマグが置かれ、抽出中は2口から流れを出す */
   /* 抽出ヘッド昇降: 開始で下り、終了(done)で戻る */
   if(GL.hotHead){
+    /* ノズルユニット: 押下直後にマグの口元へスッと下がり(0.75秒の機械的な
+       下降)、工程中は下がったまま、完了で青ランプと一緒に上がって戻る。
+       ×2でも同じ上下動 */
     var headTarget=S.hot.phase==="brewing"?1:0;
-    GL.hotHeadK=(GL.hotHeadK||0)+(headTarget-(GL.hotHeadK||0))*0.07;
-    if(Math.abs(headTarget-GL.hotHeadK)<0.002) GL.hotHeadK=headTarget;
-    var hk=GL.hotHeadK*GL.hotHeadK*(3-2*GL.hotHeadK);
-    GL.hotHead.position.y=-0.03*hk;
+    if(GL.hotHeadTarget!==headTarget){
+      GL.hotHeadTarget=headTarget;
+      GL.hotHeadAnim={from:GL.hotHeadK||0,to:headTarget,t0:now,dur:750};
+    }
+    if(GL.hotHeadAnim){
+      var hu=Math.min(1,(now-GL.hotHeadAnim.t0)/GL.hotHeadAnim.dur);
+      var he=1-Math.pow(1-hu,3); /* 速く下がって最後に静かに止まる */
+      GL.hotHeadK=GL.hotHeadAnim.from+(GL.hotHeadAnim.to-GL.hotHeadAnim.from)*he;
+      if(hu>=1){ GL.hotHeadK=GL.hotHeadAnim.to; GL.hotHeadAnim=null; }
+    }
+    var hk=GL.hotHeadK||0;
+    GL.hotHead.position.y=-0.05*hk;
     /* 2口の開き: 1杯=中央寄り、(x2)=開いて各マグ中心へ */
     var spreadTarget=(S.hot.x2&&(S.hot.phase==="cupselect"||S.hot.phase==="brewing"||S.hot.phase==="done"))?0.085:0.032;
     GL.hotSpread=(GL.hotSpread||0.032)+(spreadTarget-(GL.hotSpread||0.032))*0.12;
@@ -12859,11 +13805,31 @@ function sync3D(){
       sp.position.z=-2.45+sp.userData.side*GL.hotSpread;
     });
   }
+  var brewStage=hotBrewStage(S.hot);
   if(GL.hotStreams) GL.hotStreams.forEach(function(st){
-    st.visible=S.hot.phase==="brewing";
-    st.position.y=1.10-0.025*(GL.hotHeadK||0);
+    /* 流れは抽出工程(6〜16秒)だけ。仕上げは細いポタポタ垂れ */
+    var drip=brewStage.stream==="drip";
+    st.visible=brewStage.stream==="flow"
+      ||(drip&&((brewStage.e*1.5+st.userData.side*0.5)%1)<0.38);
+    st.scale.set(drip?0.45:1,drip?0.8:1,drip?0.45:1);
+    st.position.y=1.10-0.042*(GL.hotHeadK||0); /* 流れもノズルに追従 */
     st.position.z=-2.45+st.userData.side*(GL.hotSpread||0.032);
     if(st.visible&&S.hot.menu) st.material.color.set(MENUS[S.hot.menu].liquid);
+  });
+  if(GL.hotLampMat){
+    var brewingNow=S.hot.phase==="brewing";
+    GL.hotLampMat.emissiveIntensity=brewingNow?0.12:2.2;   /* 青ランプ */
+    GL.hotWorkMat.emissiveIntensity=brewingNow?2.0:0.12;   /* 白照明 */
+  }
+  if(GL.hotSteamPuffs) GL.hotSteamPuffs.forEach(function(puff,pi){
+    puff.visible=brewStage.steam&&!REDUCE_FX.on;
+    if(puff.visible){
+      var pk3=((now/1100)+pi/4)%1;
+      puff.position.set(-1.24+Math.sin(pk3*8+pi)*0.015,1.17+pk3*0.13,
+        -2.45+Math.cos(pk3*6+pi)*0.015);
+      var ps3=0.5+pk3*1.1; puff.scale.set(ps3,ps3,ps3);
+      puff.material.opacity=0.26*(1-pk3);
+    }
   });
   var steamOn=!!S.steam.beakerId||!!S.steamPour;
   var steamBase=S.steamPour?[-1.20,1.16,-2.14]:[-1.13,1.14,-1.96]; /* 注ぎ中はマグから湯気 */
@@ -12920,7 +13886,8 @@ var TOP_LABEL_AT={ /* 場所ラベルの置き場所(機器の上)。ウォッ�
   drink:[-1.55,1.95,-0.20],icecoffee:[-1.55,2.10,-1.35],hot:[-1.50,2.30,-2.45],
   register:[1.55,1.95,0.55]
 };
-/* 1人目(自分)=黄、2人目=青、3人目=桃。服・足元リング・軌跡・名前ラベル共通 */
+/* 1人目(自分)=黄、2人目=青、3人目=桃。色分けは足元リング・軌跡・名前ラベル。
+   アバター本体の服は全員同じ制服(エプロン) */
 var TOP_COLORS=[
   {shirt:0xffd75e,pants:0x2c4a6e,cap:0xc2543a,ring:0xffd75e,label:"rgba(194,84,58,.95)"},
   {shirt:0x5eb1ef,pants:0x27354a,cap:0x1d5f8a,ring:0x5eb1ef,label:"rgba(29,95,138,.95)"},
@@ -12947,7 +13914,7 @@ function topSpotOf(posId){
 function makeTopActor(colorIdx){
   var col=TOP_COLORS[colorIdx%TOP_COLORS.length];
   var group=new THREE.Group();
-  var person=makePerson(col.shirt,col.pants,0xf2c79b,col.cap);
+  var person=makeStaffPerson();
   group.add(person);
   var ring=new THREE.Mesh(new THREE.TorusGeometry(0.30,0.035,10,40),
     new THREE.MeshBasicMaterial({color:col.ring,transparent:true,opacity:0.95,
@@ -13591,15 +14558,9 @@ function buildTopViewProps(){
   });
   /* 大型冷蔵庫は青タイル壁沿いの奥(buildStainlessBack)。右カウンターには置かない */
   /* 受け渡し台の奥の店員(写真中央。エプロンとマスク) */
-  var staff2=makePerson(0xf4f7f9,0x2c2c30,0xf2c79b,null);
+  var staff2=makeStaffPerson();
   staff2.position.set(0.22,0,1.58); staff2.scale.set(0.94,0.94,0.94);
   staff2.rotation.y=Math.PI/2+0.18; g.add(staff2);
-  box(staff2,0.30,0.62,0.03,0,0.96,0.165,
-    new THREE.MeshStandardMaterial({map:canvasTex(160,320,function(g2,w,h){
-      g2.fillStyle="#6e4a38"; g2.fillRect(0,0,w,h);
-      g2.fillStyle="rgba(240,220,200,.55)";
-      for(var x=8;x<w;x+=22) g2.fillRect(x,0,3,h);
-    }),roughness:0.9}),true);
   plane(staff2,0.15,0.1,0,1.50,0.115,stdMat(0xffffff,0.9,0));
   g.visible=false;
   GL.scene.add(g);
@@ -14064,7 +15025,7 @@ function renderOrders(){
   grid.innerHTML=html;
 }
 function renderTray(){
-  var hand=handCups(); /* 抽出中のマグは手元枠に出さない */
+  var hand=handCups(); /* マシン設置中のマグは抽出前でも手元枠に出さない */
   var slotsN=Math.max(handCap(),hand.length);
   var html='<div class="trayLbl">手元<br>'+slotsN+'個まで</div>';
   for(var i=0;i<slotsN;i++){
@@ -14094,6 +15055,9 @@ function renderTray(){
       var c=selCup();
       /* マシンに置かれたマグは手元へ持ってこず、ホットマシンの場所へ移動する */
       if(c&&c.vessel==="mug"&&c.placedHot&&!c.content&&S.pos!=="hot"){ goTo("hot"); return; }
+      /* ホット画面で手元の空マグを選んだら、そのままマシンに設置する
+         (設置した時点で手元枠からは消える) */
+      if(S.pos==="hot") placeMugOnMachine(c);
       renderAll();
     });
   }
@@ -14322,18 +15286,23 @@ function sceneHot(){
   var h=S.hot, inner="";
   if(h.phase==="cupselect"){
     var menu=MENUS[h.menu];
+    /* マグを先に置かなくてもここまでは進める。スタートだけは
+       選択サイズのマグが必要数設置されるまで押せない(灰色表示) */
+    var canStart=hotStartReady();
+    var selectMsg=canStart?"カップを選択してください"
+      :(h.cupSize+"マグを"+(h.x2?"2個":"")+"設置してください");
     inner='<div class="hpCupSelect"><div class="hpCard">'
       +'<button class="hpClose" data-hotback="1" aria-label="戻る">×</button>'
       +'<div class="hpDrinkIcon">'+hotIcon({menu:h.menu,x2:h.x2})+'</div>'
       +'<div class="hpDrinkName">'+menu.name+(h.x2?" (x2)":"")+'</div>'
-      +'<div class="hpSelectMsg">カップを選択してください</div>'
+      +'<div class="hpSelectMsg">'+selectMsg+'</div>'
       +'<div class="hpCupRow">'
       +["S","M"].map(function(sz){
           return '<button class="hpCup'+(h.cupSize===sz?" sel":"")+'" data-hotcup="'+sz+'">'
             +hotIcon({menu:h.menu})+'<span>'+sz+'カップ</span></button>';
         }).join("")
       +'</div>'
-      +'<button class="hpStart" data-hotstart="1">スタート</button>'
+      +'<button class="hpStart" data-hotstart="1"'+(canStart?"":' disabled aria-disabled="true"')+'>スタート</button>'
       +'</div></div>';
   }else{
     /* 待機・抽出中・完了とも実機通り飲料選択グリッド(抽出中は薄く無効) */
@@ -14396,13 +15365,13 @@ function washStateText(){
     if(w.phase==="unload") return "連打でしまえ！（1個+5点）";
   }
   if(w.phase==="load") return w.crate>=w.cap ? (guideOn()?"カゴ満杯！右へ滑らせよう":"カゴ満杯！")
-    : (w.dirty>0 ? (guideOn()?"タップ連打／長押しでカゴへ入れる":"下げ台の汚れ物") : "汚れ物はもうないよ");
+    : (w.dirty>0 ? (guideOn()?"タップ連打／長押しでカゴへ入れる（+"+washLoadPts()+"点）":"下げ台の汚れ物") : "汚れ物はもうないよ");
   if(w.phase==="slideIn") return "カゴが右へ滑っていく…";
   if(w.phase==="closing") return "フードを下ろして閉める…";
   if(w.phase==="washing") return "洗浄中 あと"+Math.ceil(w.timer)+"秒";
   if(w.phase==="opening") return "洗い上がり！フードを開ける…";
   if(w.phase==="slideOut") return "カゴが出てくる…";
-  return isWasherman()?"連打でしまえ！（1個+5点）":(guideOn()?"タップ連打／長押しでしまう（+5点）":"洗い上がった食器");
+  return isWasherman()?"連打でしまえ！（1個+5点）":(guideOn()?"タップ連打／長押しでしまう（+"+washUnloadPts()+"点）":"洗い上がった食器");
 }
 function washLabelHTML(){
   var w=S.wash;
@@ -14533,8 +15502,11 @@ function tutorialStep(){
       return {pos:"hot", text:"ステップ11/17 回収：抽出完了！完成マグはマシンに置かれたまま。<b>マグ本体をタップ</b>して回収しよう",hl:"[data-collect]"};
     if(S.hot.phase==="brewing")
       return {pos:"hot", text:"ステップ11/17 抽出中：20秒かかり、開始したら止められない。終わるまで待とう（あと"+Math.ceil(S.hot.timer)+"秒）"};
-    if(S.hot.phase==="cupselect")
+    if(S.hot.phase==="cupselect"){
+      if(!hotStartReady())
+        return {pos:"hot", text:"ステップ11/17 抽出：スタートの前に<b>マグ "+S.hot.cupSize+"</b>をマシンに置こう（下のボタン。置くまでスタートは押せないよ）",hl:'[data-mug="'+S.hot.cupSize+'"]'};
       return {pos:"hot", text:"ステップ11/17 抽出：<b>Mカップ</b>を選んで、緑の<b>スタート</b>を押そう（×2で開いたら2個とも同時抽出位置へ、戻ると待機位置へ戻る）",hl:".hpStart"};
+    }
     if(selectedEmptyMug()&&selectedEmptyMug().size==="M")
       return {pos:"hot", text:"ステップ11/17 ホットマシン：マグがマシンに置かれたよ。パネルで<b>ブレンド</b>を押そう",hl:'[data-hotbtn="0"]'};
     return {pos:"hot", text:"ステップ10/17 マグ出し：注文は <b>M ブレンド</b>。<b>ホットコーヒー</b>タブへ行き、下のボタンで <b>マグ M</b> を出そう（自動でマシンに置かれる・2個目は手前で待機・マグは<b>スワイプで片付け</b>られる）",hl:'[data-mug="M"]'};
@@ -14676,8 +15648,8 @@ function renderActions(){
     /* アイスS/Mは共通カップ: ボタンは1つで、注いだ液量でS/Mが決まる */
     html+='<button class="actBtn" data-vessel="SM" '+(handFull()?"disabled":"")+'>アイス S/M<small>共通コップ</small></button>'
          +'<button class="actBtn" data-vessel="L" '+(handFull()?"disabled":"")+'>アイス L<small>コップ</small></button>';
-    html+='<button class="actBtn" data-mug="S" '+(handFull()?"disabled":"")+'>マグ S<small>ホット用</small></button>'
-         +'<button class="actBtn" data-mug="M" '+(handFull()?"disabled":"")+'>マグ M<small>ホット用</small></button>';
+    html+='<button class="actBtn" data-mug="S" '+((handFull()||placedMugs().length>=3)?"disabled":"")+'>マグ S<small>ホット用</small></button>'
+         +'<button class="actBtn" data-mug="M" '+((handFull()||placedMugs().length>=3)?"disabled":"")+'>マグ M<small>ホット用</small></button>';
     /* リアルモード: 手持ちカップを台に置いて受け渡せる */
     if(c&&isHandCup(c)&&typeof MP!=="undefined"&&MP.active&&MP.coopMode==="real"
        &&c.vessel!=="beaker"&&!c.brewing&&!c.steamPouring)
@@ -14698,9 +15670,11 @@ function renderActions(){
         +'<button class="actBtn primary" data-goto="icemaker" '+(canAddIce(c)?"":"disabled")+'>製氷機へ<small>氷は最後</small></button>';
     }
   }else if(S.pos==="hot"){
-    /* マグはホットマシンの場所でも出せる。出したら自動でマシンに置かれる */
-    var mugBtns='<button class="actBtn" data-mug="S" '+(handFull()?"disabled":"")+'>マグ S<small>マシンに置く</small></button>'
-              +'<button class="actBtn" data-mug="M" '+(handFull()?"disabled":"")+'>マグ M<small>マシンに置く</small></button>';
+    /* マグはホットマシンの場所でも出せる。出したら自動でマシンに置かれて
+       手元枠には入らないので、手元が満杯でも出せる。置けるのは3個まで */
+    var mugFull=placedMugs().length>=3;
+    var mugBtns='<button class="actBtn" data-mug="S" '+(mugFull?"disabled":"")+'>マグ S<small>マシンに置く</small></button>'
+              +'<button class="actBtn" data-mug="M" '+(mugFull?"disabled":"")+'>マグ M<small>マシンに置く</small></button>';
     /* 「提供へ」は手元に完成品がある時だけ出す。完成マグがまだマシンに
        置かれたまま(回収前)の時は出さない。回収した直後に出るのが大事。
        ホットのボタン列に「ドリンク机へ」は置かず、「提供へ」は一番右 */
@@ -14728,14 +15702,14 @@ function renderActions(){
     var w=S.wash, wm=isWasherman();
     if(w.phase==="load"){
       html='<button class="actBtn primary'+(washHolding("button","load")?" holding":"")+'" id="loadBtn" '+((w.dirty>0&&w.crate<w.cap)?"":"disabled")
-        +'>カゴへ入れる<small>汚れ物 ×'+w.dirty+'・カゴ '+w.crate+'/'+w.cap+(wm?"・長押し不可":"")+'</small></button>'
+        +'>カゴへ入れる<small>汚れ物 ×'+w.dirty+'・カゴ '+w.crate+'/'+w.cap+(wm?"・長押し不可":"・1個+"+washLoadPts()+"点")+'</small></button>'
         +'<button class="actBtn'+(wm&&w.crate>=w.cap?" primary":"")+'" id="startWashBtn" '+(w.crate>0?"":"disabled")
         +'>右へ滑らせて洗浄<small>フードを閉めて'+washSeconds()+'秒</small></button>';
     }else if(w.phase==="washing"){
       html='<button class="actBtn" id="washActionBtn" disabled>洗浄中<small>あと'+Math.ceil(w.timer)+'秒</small></button>'
         +(wm?"":'<button class="actBtn primary" data-goto="drink">ドリンク机へ<small>洗浄は進むよ</small></button>');
     }else if(w.phase==="unload"){
-      html='<button class="actBtn primary'+(washHolding("button","unload")?" holding":"")+'" id="unloadBtn">しまう<small>カゴ残り '+w.crate+'・1個+5点</small></button>'
+      html='<button class="actBtn primary'+(washHolding("button","unload")?" holding":"")+'" id="unloadBtn">しまう<small>カゴ残り '+w.crate+'・1個+'+washUnloadPts()+'点</small></button>'
         +(wm?"":'<button class="actBtn" data-goto="drink">ドリンク机へ<small>後でしまってもOK</small></button>');
     }else{
       html='<button class="actBtn" disabled>'+washStateText()+'</button>'
@@ -14845,7 +15819,7 @@ function renderTabs(){
     if(p.id==="washer"){
       if(S.wash.phase==="unload") badge='<span class="badge">!</span>'; /* 洗い上がったら! */
       else if(S.wash.dirty>0)
-        badge='<span class="badge'+(S.wash.dirty>=15?" warn":"")+'">'+S.wash.dirty+'</span>';
+        badge='<span class="badge'+(S.wash.dirty>=18?" warn":"")+'">'+S.wash.dirty+'</span>';
     }
     var tutCls=(isTutorial()&&S.phase==="playing"&&p.id!==S.pos&&tutorialStep().pos===p.id)?" tutTarget":"";
     var ownerTag="";
@@ -14923,6 +15897,9 @@ function goTo(id,force){
     }
   }
   S.pos=id; if(!S.replayMode) S.pouring=null; sndTap();
+  /* 空マグを持ってホットへ来たら、そのままマシンに設置する
+     (手元からは消え、他の場所へ行っても置きっぱなし) */
+  if(id==="hot") placeMugOnMachine(selCup());
   logOp("go",{pos:id});
   if(typeof MP!=="undefined"&&MP.active){ MP.myPos=id; mpTrack(); updateMpInfo(); mpSendProgress(); }
   if(id==="icecoffee"){ GL.iceCamZ=CAM_POS.icecoffee.p[2]; GL.iceCamTargetZ=CAM_POS.icecoffee.p[2]; }
@@ -14945,20 +15922,22 @@ function makeCup(size){
   renderAll();
 }
 function makeMug(size){
-  if(handFull()){ toast("手元がいっぱい（"+handCap()+"個まで）"); logFail("make"); return; }
-  if(S.pos==="hot"&&typeof MP!=="undefined"&&MP.active&&MP.coopMode==="real"
-     &&placedMugs().length>=3){
-    toast("マシン手前の待機マグがいっぱい（3個まで）"); sndTap(); logFail("make"); return;
+  var atHot=S.pos==="hot";
+  /* マシンに置ける空マグは3個まで(抽出口の下+待機)。ホットで出した
+     マグは手元に入らないので、手元が満杯でも出せる */
+  if(placedMugs().length>=3){
+    toast("マシンに置けるマグがいっぱい（3個まで）"); sndTap(); logFail("make"); return;
   }
+  if(!atHot&&handFull()){ toast("手元がいっぱい（"+handCap()+"個まで）"); logFail("make"); return; }
   if(S.wash.stock<=0){ toast("きれいなマグがない！ウォッシャーで洗おう"); sndBad(); logFail("make"); return; }
   S.wash.stock--;
   if(typeof MP!=="undefined"&&MP.active) mpWashDelta(0,-1);
-  /* ホットマシンの場所で出したら、自動でマシンに置かれる(placedHot) */
-  var atHot=S.pos==="hot";
+  /* ホットマシンの場所で出したら、自動でマシンに置かれる(placedHot)。
+     カップ選択画面中なら、置いた時点でスタートが押せるようになる */
   var c={id:S.nextId++, rseq:S.nextCupSeq++, uid:mpNewUid(), size:size, vessel:"mug", content:null, fill:0,
     iced:false, base:0, milk:0, brewing:false, placedHot:atHot};
   S.cups.push(c); S.selCup=c.id; sndTap();
-  if(atHot&&typeof MP!=="undefined"&&MP.active&&MP.coopMode==="real") mpShareHotWaitMug(c);
+  if(atHot) placeMugOnMachine(c);
   logOp("make",{vessel:"mug",size:size});
   toast(atHot?"マグ "+size+" をマシンに置いた":"マグ "+size+" を用意した。ホットマシンへ");
   renderAll();
@@ -15088,7 +16067,7 @@ function steamPourPose(){
     x:-1.13+(-1.17+1.13)*move,
     y:1.022+(1.36-1.022)*move+Math.sin(move*Math.PI)*0.03,
     z:-1.96+(-1.98+1.96)*move,
-    yaw:-0.5+(Math.PI/2+0.5)*move, /* 注ぎ口をマグ(-z側)へ向ける */
+    yaw:(Math.PI/2-0.35)+(-1.35-(Math.PI/2-0.35))*move, /* 注ぎ口(-x)をマグ(-z側)へ向ける */
     tilt:1.75*tiltK,
     scale:1.05+0.10*move,
     pourK:pourK, streamK:streamK
@@ -15106,6 +16085,7 @@ function steamPour(bk,mug){
     toFill:Math.abs(bk.fill*2.5-target)<=35?100:(bk.fill*2.5<target?85:112)};
   bk.steamPouring=true; mug.steamPouring=true; mug.placedHot=false;
   mug.content=bk.content; mug.fill=0;
+  mug.steamSec=bk.steamSec||0; /* スチームぴったりボーナス判定用に引き継ぐ */
   if(typeof MP!=="undefined"&&MP.active&&MP.coopMode==="real"){
     var res=mpSteamPourReq(bk,mug); /* 先に注がれていたらぶぶっで元へ戻る */
     if(res&&!res.ok) return; /* 同期却下は取り消し済み */
@@ -15189,7 +16169,7 @@ function updateSteam(dt){
 }
 /* ---------- ホットマシン ---------- */
 function hotReset(){
-  S.hot={phase:"idle", menu:null, x2:false, cupSize:null, timer:0, total:0, mugIds:[]};
+  S.hot={phase:"idle", menu:null, x2:false, cupSize:null, sizeFixed:false, timer:0, total:0, mugIds:[]};
 }
 function collectMug(id){ /* 完成マグをマシンからタップ回収(リアルは他の人の分も取れる) */
   var c=S.cups.filter(function(x){return x.id===id;})[0];
@@ -15210,27 +16190,29 @@ function hotPick(i){
   }
   if(machineWaitingMugs().length){ toast("完成マグがマシンにあるよ。タップで回収してね"); sndTap(); logFail("hotPick"); return; }
   if(S.hot.phase==="done") hotReset();
-  var c=selectedEmptyMug(); /* マシンに置かれたマグでもそのまま抽出できる */
-  if(!c){
-    toast("下のボタンで空のマグを出してね（自動でマシンに置かれるよ）"); sndTap(); logFail("hotPick"); return;
-  }
-  S.selCup=c.id;
+  /* マグを先に置かなくても、ドリンク・サイズの選択までは進める。
+     スタートだけはマグが設置されるまで押せない(sceneHotで灰色表示) */
+  var c=selectedEmptyMug(); /* 置かれたマグ/選択中の空マグがあればそれを使う */
+  if(c){ S.selCup=c.id; placeMugOnMachine(c); }
   S.hot.menu=b.menu; S.hot.x2=!!b.x2;
-  S.hot.cupSize=b.size||c.size; /* ゆず茶/紅茶はボタンでサイズ確定、他はマグに合わせる */
+  /* ゆず茶/紅茶はボタンでサイズ確定、他はマグに合わせる(なければMから) */
+  S.hot.cupSize=b.size||(c?c.size:"M");
+  S.hot.sizeFixed=!!b.size;
   S.hot.phase="cupselect"; sndTap();
   logOp("hot",{sub:"pick",btn:i,slot:handSlotOf(c)});
-  renderScene(0);
+  renderScene(0); renderTray();
 }
 function hotStart(){
   var h=S.hot; if(h.phase!=="cupselect") return;
   var need=h.x2?2:1;
-  var mugs=S.cups.filter(function(c){return c.vessel==="mug"&&!c.content&&c.size===h.cupSize
-      &&!c.inMachine&&!c.brewing&&(!c.mirror||c.sharedAt==="hotWait");})
-    .sort(function(a,b){ return (b.placedHot?1:0)-(a.placedHot?1:0); }); /* 置かれたマグを優先 */
+  /* 抽出に使うのはマシンに設置されたマグだけ(手元にあるだけでは開始不可)。
+     スタートボタン自体も設置されるまで押せないが、ここでも同じ判定をする */
+  var mugs=hotPlacedMugs(h.cupSize)
+    .sort(function(a,b){ return (b.placedHot?1:0)-(a.placedHot?1:0); });
   if(mugs.length<need){
     toast(need===2
-      ? "マグ "+h.cupSize+" が2個必要（下のボタンでもう1個出してね）"
-      : "マグのサイズが合ってない（下のボタンで"+h.cupSize+"マグを出してね）");
+      ? h.cupSize+"マグを2個マシンに設置してね（下のボタンで出せるよ）"
+      : h.cupSize+"マグをマシンに設置してね（下のボタンで出せるよ）");
     sndBad(); logFail("hotStart"); return;
   }
   logOp("hot",{sub:"start",size:h.cupSize});
@@ -15244,7 +16226,7 @@ function hotStart(){
   h.mugIds.forEach(function(id){
     var c=S.cups.filter(function(x){return x.id===id;})[0];
     c.content=h.menu; c.fill=0; c.brewing=true; c.placedHot=false;
-    c.inMachine=true; /* 抽出中は手元3個枠から外れる */
+    c.inMachine=true; /* 設置中から抽出中へ。どちらも手元枠の外 */
     if(typeof MP!=="undefined"&&MP.active&&MP.coopMode==="real"){
       c.sharedAt="hot"; c.mirror=false; c.ownerPid=MP.playerId;
     }
@@ -15254,11 +16236,22 @@ function hotStart(){
     S.selCup=hand.length?hand[hand.length-1].id:null;
   }
   h.total=h.x2?40:20; h.timer=h.total; h.phase="brewing";
-  startBrewSound(h.menu); /* ぶおーん(ラテは+シュー) */
-  beep(392,.15,"triangle",.1);
-  setTimeout(function(){ beep(587,.15,"triangle",.1); },130);
-  toast(hotDrinkLabel()+" 抽出スタート！あと"+h.total+"秒（マグは手元枠から外れたよ）");
+  startBrewSound(h.menu,0,h.total); /* カチッ→豆挽き→ポンプ→抽出→仕上げ */
+  toast(hotDrinkLabel()+" 抽出スタート！あと"+h.total+"秒");
   renderAll();
+}
+/* 抽出工程(20秒に簡略化): 0〜2豆挽き/2〜6準備/6〜16抽出/16〜20仕上げ。
+   液面は流れが出る6秒から増え、16秒でほぼ満タン、仕上げの垂れで満タン。
+   ×2(40秒)は従来通り最初から流れ続けて直線的に増える */
+function hotBrewStage(h){
+  var total=h.total||20, e=Math.max(0,Math.min(total,total-h.timer));
+  if(total>20||h.phase!=="brewing")
+    return {e:e,fillK:total?e/total:0,stream:h.phase==="brewing"?"flow":"off",
+      lampBlue:h.phase!=="brewing",steam:h.phase==="brewing"};
+  var fillK=e<6?0:(e<16?(e-6)/10*0.96:0.96+(e-16)/4*0.04);
+  return {e:e,fillK:Math.min(1,fillK),
+    stream:e<6?"off":(e<16?"flow":"drip"),
+    lampBlue:false,steam:e>=6};
 }
 function updateHot(dt){
   var h=S.hot; if(h.phase!=="brewing") return;
@@ -15267,7 +16260,7 @@ function updateHot(dt){
     var hs=MP.hotShared;
     if(hs&&hs.phase==="brewing"){
       h.timer=hs.timer; h.total=hs.total;
-      var kk=Math.max(0,Math.min(1,1-h.timer/h.total));
+      var kk=hotBrewStage(h).fillK;
       h.mugIds.forEach(function(id){
         var c=S.cups.filter(function(x){return x.id===id;})[0];
         if(c) c.fill=Math.round(kk*100);
@@ -15277,10 +16270,12 @@ function updateHot(dt){
     }
     return;
   }
-  if(!brewAudio&&SOUND.on&&SOUND.volume>0) startBrewSound(h.menu); /* 一時停止明け等 */
+  if(!brewAudio&&SOUND.on&&SOUND.volume>0)
+    startBrewSound(h.menu,Math.max(0,h.total-h.timer),h.total); /* 一時停止明け等は工程の途中から */
+  if(brewAudio) brewAudio.master.gain.value=SOUND.on?1:0;
   var before=Math.ceil(h.timer);
   h.timer-=dt;
-  var k=Math.max(0,Math.min(1,1-h.timer/h.total));
+  var k=hotBrewStage(h).fillK;
   h.mugIds.forEach(function(id){
     var c=S.cups.filter(function(x){return x.id===id;})[0];
     if(c) c.fill=Math.round(k*100);
@@ -15299,7 +16294,7 @@ function updateHot(dt){
   }
   if(Math.ceil(h.timer)!==before){
     var t=$("hotTimer"); if(t) t.textContent=Math.ceil(h.timer);
-    var bar=$("hotBar"); if(bar) bar.style.width=Math.round(k*100)+"%";
+    var bar=$("hotBar"); if(bar) bar.style.width=Math.round((1-h.timer/h.total)*100)+"%";
     renderTabs();
     if(S.pos==="hot") renderActions();
   }
@@ -15436,7 +16431,12 @@ function serveCup(id){
       setTimeout(function(){ toast("コンボ"+S.combo+"！手持ちが4個になった（このゲーム中ずっと）"); },650);
     }
     var comboBonus=S.combo>=2?(S.combo-1)*10:0;
-    var pts=100+lineBonus+comboBonus;
+    var milestone=comboMilestoneBonus(S.combo);
+    var bonuses=isTutorial()?[]:serveBonusList({lineBonus:lineBonus,
+      steamSec:(MENUS[c.content]&&MENUS[c.content].steam)?(c.steamSec||0):null,
+      age:servedOrder.age,patience:servedOrder.patience,
+      premade:cupPremade(c,servedOrder),ordersLeft:S.orders.length});
+    var pts=100+lineBonus+comboBonus+milestone+bonusTotal(bonuses);
     S.score+=pts; S.served++;
     logOp("serve",{slot:serveSlot,ok:true,menu:c.content,size:c.size});
     S.stats.serveAgeSum+=servedOrder.age; S.stats.serveAgeN++;
@@ -15444,6 +16444,10 @@ function serveCup(id){
     S.stats.drinkCounts[c.content]=(S.stats.drinkCounts[c.content]||0)+1;
     var sfx=startServeFx(c);
     scorePop("+"+pts+(lineBonus>=44?" 満タンラインぴったり!":""),null,serveFxPopPos(sfx));
+    showBonusPops(bonuses,350);
+    if(milestone>0)(function(cm,ms,delay){
+      setTimeout(function(){ scorePop("コンボ"+cm+"ボーナス +"+ms,"#e07b1f",40+bonuses.length*6); },delay);
+    })(S.combo,milestone,350+bonuses.length*380);
     toast(MENUS[c.content].name+" 提供！ +"+pts);
     sndServe();
     if(isTutorial()){
@@ -15936,7 +16940,19 @@ function cancelPour(){ /* スワイプだった時、注いだ分を元に戻す
 }
 
 /* ================= 洗い物 ================= */
-function sndClink(){ beep(1900,.05,"triangle",.06); setTimeout(function(){beep(1450,.05,"triangle",.05);},45); }
+/* 食器をカゴへ入れる/しまう時のカチャッ: 陶器同士の短い衝突 */
+function sndClink(){
+  if(!SOUND.on||SOUND.volume<=0) return;
+  try{
+    ensureAC();
+    var t0=AC.currentTime+0.005, vol=SOUND.volume;
+    var n=2+Math.floor(Math.random()*2);
+    for(var i=0;i<n;i++)
+      iceClink(t0+i*(0.03+Math.random()*0.04),0.045*vol*(0.7+Math.random()*0.5),
+        1700+Math.random()*1400);
+    iceClink(t0,0.020*vol,820+Math.random()*240); /* 器の胴の響き */
+  }catch(e){}
+}
 function loadCrate(via){
   var w=S.wash;
   if(w.phase!=="load") return;
@@ -15946,6 +16962,10 @@ function loadCrate(via){
   if(w.crate>=w.cap){ if(!isWasherman()){ toast("カゴが満杯！右へ滑らせて洗おう"); sndBad(); logFail("washer"); } return; }
   if(w.dirty<=0){ toast("下げ台の汚れ物はもうないよ"); sndTap(); logFail("washer"); return; }
   w.dirty--; w.crate++; w.taps++; sndClink();
+  if(washLoadPts()>0){
+    if(typeof MP!=="undefined"&&MP.active){ if(MP.isHost||MP.cpu) mpScoreEvent(washLoadPts(),{}); }
+    else S.score+=washLoadPts();
+  }
   if(typeof MP!=="undefined"&&MP.active&&(MP.isHost||MP.cpu)) mpSendWash(false);
   washerDirtyMoved(); /* 山のてっぺんが1個カゴへ飛んで、減った分は左から流れてくる */
   ensureWashermanDirty(); /* 減った分もその場で即補充して下限を割らない */
@@ -15958,10 +16978,10 @@ function unloadCrate(via){
   if(w.phase!=="unload"||w.crate<=0) return;
   w.crate--; w.stock++; w.putAway++; w.taps++; sndClink();
   if(typeof MP!=="undefined"&&MP.active){
-    if(MP.isHost||MP.cpu){ mpScoreEvent(5,{}); mpSendWash(false); }
-    else mpSend({t:"washAction",action:"unload"}); /* +5点はホストが付ける */
+    if(MP.isHost||MP.cpu){ mpScoreEvent(washUnloadPts(),{}); mpSendWash(false); }
+    else mpSend({t:"washAction",action:"unload"}); /* 点はホストが付ける */
   }
-  else S.score+=5;
+  else S.score+=washUnloadPts();
   logOp("washer",{sub:"unload",via:via||"button"});
   if(w.crate<=0){
     w.phase="load"; sndServe();
@@ -16018,6 +17038,20 @@ function updateWash(dt){
         if(lsm) lsm.textContent="汚れ物 ×"+w.dirty+"・カゴ "+w.crate+"/"+w.cap+"・長押し不可"; }
     }
   }
+  /* 客席からの下げ物が定期的に戻ってくる(通常モードのみ)。
+     初期16個+提供で戻る分と合わせて3分で2.5回分くらい回せる供給にする。
+     放置すれば山盛り減点ライン(18個)に届くので、回すかどうかは腕次第 */
+  if(!isWasherman()&&!isTutorial()&&!(typeof MP!=="undefined"&&MP.active&&!MP.isHost&&!MP.cpu)){
+    w.arriveIn-=dt;
+    while(w.arriveIn<=0){
+      w.arriveIn+=15*((S.duration||180)/180);
+      w.dirty++;
+      if(typeof MP!=="undefined"&&MP.active&&(MP.isHost||MP.cpu)) mpSendWash(false);
+      /* 長押し中の要素を作り直さないよう、表示はラベルだけ書き換える */
+      if(S.pos==="washer"){ var wlbl2=$("washStateLabel"); if(wlbl2) wlbl2.innerHTML=washLabelHTML(); }
+      renderTabs();
+    }
+  }
   /* 下げ台が山盛りだと少しずつ評価低下(ウォッシュマンは対象外) */
   if(!isWasherman()&&w.dirty>=18){
     w.penaltyIn-=dt;
@@ -16035,8 +17069,8 @@ function updateWash(dt){
     w.anim+=dt/(WASH_DUR[w.phase]*(isWasherman()?0.5:1));
     if(w.anim>=1){
       w.anim=0;
-      if(w.phase==="slideIn"){ w.phase="closing"; beep(392,.12,"triangle",.07); }
-      else if(w.phase==="closing"){ w.phase="washing"; w.timer=washSeconds(); beep(262,.25,"sine",.09); if(!isWasherman()) toast("洗浄スタート！あと"+washSeconds()+"秒"); }
+      if(w.phase==="slideIn"){ w.phase="closing"; } /* フードを閉める音はupdateWasherSound */
+      else if(w.phase==="closing"){ w.phase="washing"; w.timer=washSeconds(); if(!isWasherman()) toast("洗浄スタート！あと"+washSeconds()+"秒"); }
       else if(w.phase==="opening"){ w.phase="slideOut"; }
       else if(w.phase==="slideOut"){ w.phase="unload"; if(!isWasherman()) toast("洗い上がり！連打／長押しでしまおう"); }
       if(S.pos==="washer") renderScene(0);
@@ -16127,9 +17161,17 @@ function tick(ts){
   }
   /* 洗い物はウォッシャー担当の端末だけが進める。他は同期された表示だけ */
   if(!(typeof MP!=="undefined"&&MP.active&&!MP.washAuthority)) updateWash(dt);
+  updateRegiBeep(dt); /* レジの会計音(プレイ中だけ。ポーズ/メニューでは鳴らない) */
+  updateAmbient(dt); /* 店内環境音(同上) */
+  updateWasherSound(); /* 洗浄音は画面を離れても小さく聞こえる */
   updateHot(dt);
   updateSteam(dt);
   updateSteamPour(dt);
+  /* 作り置き判定用に、完成したドリンクの完成時刻を刻む(中身が無くなったら消す) */
+  S.cups.forEach(function(c){
+    if(cupMadeReady(c)){ if(c.readyAt==null) c.readyAt=S.elapsed; }
+    else if(!c.content||c.content==="mixed") c.readyAt=null;
+  });
   if(typeof MP!=="undefined"&&MP.active&&MP.cpu){ try{ cpuUpdate(dt); }catch(e){ if(window.console) console.warn(e); } }
 
   /* pouring */
@@ -16198,7 +17240,7 @@ function tick(ts){
       }
     }
   }
-  /* ウォッシャーの+5点などでスコアの節目を越えた場合もここで拾う(オンラインはホストだけ) */
+  /* ウォッシャーの加点などでスコアの節目を越えた場合もここで拾う(オンラインはホストだけ) */
   if(!isTutorial()&&!isWasherman()&&!mpGuest) regiLevelUp(regiScoreUps());
   if(Math.floor(S.elapsed*5)!==S._lastRender){ S._lastRender=Math.floor(S.elapsed*5); renderTop(); renderOrders(); applyTutorialHighlight(); updateTabPies(); }
   if(expired) renderTabs();
@@ -18709,11 +19751,22 @@ function endGame(){
   finishReplayUI();
   finalizePourForAction(null);
   finishSteamPour(true);
+  /* ノーミスボーナス+300: ミス(間違い提供・廃棄・スチーム吹きこぼし・
+     帰客など misses に数えるもの)なしで終えたらリザルトで追加。
+     オンラインはホスト判定で終了通知のスコアに含め、ゲストは受け取った
+     スコアをそのまま使う(通信断で自分で終わる時だけ自分で付ける) */
+  var mpActiveEarly=(typeof MP!=="undefined"&&MP.active);
+  if(!S._noMissAwarded&&!isTutorial()&&!isWasherman()
+     &&S.misses===0&&S.served>0
+     &&(!mpActiveEarly||MP.isHost||!S._mpEndFromHost)){
+    S._noMissAwarded=true; S.score+=300;
+  }
   checkRawScore();
   rawLogEvent("gameEnd",{score:S.score,served:S.served,misses:S.misses,
     maxCombo:S.maxCombo,regiLevel:S.regi.level,washed:S.wash.putAway,
     discards:S.stats.discards,left:S.stats.left,replayMode:!!S.replayMode});
-  S.phase="ended"; S.pouring=null; stopSteamSound(); stopBrewSound(); syncWakeLock();
+  S.phase="ended"; S.pouring=null; stopSteamSound(); stopBrewSound();
+  stopAmbient(); stopWasherSound(); syncWakeLock();
   if(typeof TOPVIEW!=="undefined"&&TOPVIEW.on) setTopView(false,true);
   var mpGame=(typeof MP!=="undefined"&&MP.active);
   if(mpGame&&typeof topRecSample==="function") topRecSample(true);
@@ -18765,6 +19818,8 @@ function endGame(){
   else if(S.score>=400*k){rank="C";msg="レジ担当「次はもっと回そう」";}
   else {rank="D";msg="レジ担当「客が溜まっちゃったね…」";}
   if(!isWasherman()&&S.wash.dirty>=15) msg+="（下げ台は山盛りのまま…）";
+  if(!isWasherman()&&!isTutorial()&&S.misses===0&&S.served>0)
+    msg+=" ノーミスボーナス +300！";
   $("rankBig").textContent=rank;
   $("rankBig").className=rank==="EX+"?"explus":(rank==="EX"?"ex":"");
   $("rankMsg").textContent=msg;
@@ -18845,7 +19900,7 @@ $("pauseBtn").addEventListener("click",function(){
     if(S.phase==="playing") finalizePourForAction(null);
     logOp("pause");
     S.pausedFrom=S.phase; S.phase="paused";
-    stopSteamSound(); stopBrewSound(); syncWakeLock();
+    stopSteamSound(); stopBrewSound(); stopAmbient(); stopWasherSound(); syncWakeLock();
     hideCountdown();
     $("pauseSub").textContent="レジ担当が待ってるよ";
     $("quitBtn").textContent="最初からやり直す";
@@ -18868,7 +19923,8 @@ $("quitBtn").addEventListener("click",function(){
   startGame(S.mode);
 });
 $("pauseMenuBtn").addEventListener("click",function(){
-  sndTap(); S.phase="ready"; S.pausedFrom=null; S.pouring=null; syncWakeLock();
+  sndTap(); S.phase="ready"; S.pausedFrom=null; S.pouring=null;
+  stopAmbient(); stopWasherSound(); syncWakeLock();
   hideCountdown();
   $("pauseOverlay").classList.add("hidden");
   if(typeof MP!=="undefined"&&MP.channel) mpLeave();
@@ -19736,6 +20792,10 @@ function closeRankNameScreen(name){
    コンパイル、テクスチャのGPU転送は毎回タイトル表示前に済ませる
    (店内3Dはここでしか構築しないため)。
    デバッグの「読み込み画面（再現）」は常に出す。
+   Muse版(github.io以外のホスト)はキャッシュが残らず毎回初回扱いになって
+   しまうため、読み込み画面自体を出さない(silent固定)。構築とコンパイルは
+   タイトル表示前に済ませるので、ボタンが一瞬見えることはない。
+   GitHub版だけ初回・アップデート時に表示する。
    演出だけでなく実際に、ファイルのダウンロードとキャッシュ作成、
    フォント、店内3Dの構築、器・ピッチャーのテクスチャ生成、
    シェーダーのコンパイル、全ポジションの初回描画、店舗外観の構築まで
@@ -19748,7 +20808,9 @@ var PRELOAD_FLAG="sasomaruko_preloaded";
    前回読み込んだ時のIDと違えば「アップデート後の初回起動」として
    読み込み画面を出す。IDの記録が無い既存ユーザー(この仕組みより前から
    遊んでいる人)も、初回ではなくアップデート扱いで1回だけ出す */
-var PRELOAD_BUILD="v1.6.0";
+var PRELOAD_BUILD="20261228-1235";
+/* GitHub版(github.io)だけ読み込み画面を出す。Muse版は出さない */
+var IS_GITHUB_PAGES=/(^|\.)github\.io$/i.test(location.hostname||"");
 /* この仕組みより前から遊んでいる人(同意・パスワード・2桁の記録が起動時点で
    既にある人)は、キャッシュが無くても初回ではなくアップデート扱いにする。
    新規の人はこの判定時点ではまだ記録が無いので初回になる */
@@ -19886,15 +20948,16 @@ function runPreload(done,opts){
   PRELOAD.running=true;
   var replay=!!(opts&&opts.returnToSettings);
   PRELOAD.returnToSettings=replay;
-  /* 読み込み画面は初回起動とアップデート後の初回起動だけ。
+  /* 読み込み画面はGitHub版の初回起動とアップデート後の初回起動だけ。
      前回までの記録(完了記録・ビルドID)かキャッシュがあれば既存ユーザーで、
      ビルドIDが変わっていればアップデートとして画面を出す。
-     同じビルドの2回目以降は画面を出さない(silent)。
+     同じビルドの2回目以降と、Muse版(github.io以外)は画面を出さない(silent)。
+     silentでも外観・店内3Dの構築とコンパイルはタイトル表示前に済ませる。
      デバッグ再現(replay)は常に出す */
   PRELOAD_CACHE_READY.then(function(cacheReady){
     var hadPrev=cacheReady||LS.get(PRELOAD_FLAG)==="1"||!!LS.get(PRELOAD_BUILD_KEY)||PRELOAD_HAD_PREV_USER;
-    PRELOAD.update=!replay&&hadPrev&&LS.get(PRELOAD_BUILD_KEY)!==PRELOAD_BUILD;
-    PRELOAD.silent=!replay&&hadPrev&&!PRELOAD.update;
+    PRELOAD.update=!replay&&IS_GITHUB_PAGES&&hadPrev&&LS.get(PRELOAD_BUILD_KEY)!==PRELOAD_BUILD;
+    PRELOAD.silent=!replay&&(!IS_GITHUB_PAGES||(hadPrev&&!PRELOAD.update));
     PRELOAD.failures=0;
     PRELOAD.startAt=Date.now();
     PRELOAD.target=0; PRELOAD.display=0;
@@ -20161,7 +21224,8 @@ async function preloadWork(){
 }
 function enterAfterPw(){
   /* 起動順: 同意→パスワード→二桁登録→読み込み(初回とアップデート後だけ画面表示)→タイトル */
-  if(savedRankName()){ runPreload(function(){ showMenu(); }); return; }
+  /* Muse版はランキングもサービス終了なので2桁登録も飛ばす */
+  if(savedRankName()||!ONLINE_ENABLED){ runPreload(function(){ showMenu(); }); return; }
   openRankNameScreen("menu");
 }
 $("rankGateTenkey").addEventListener("click",function(e){
@@ -20231,6 +21295,8 @@ var BACKEND2_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
    capabilities.public_web_read=true の正式宣言が必須
    (space.jsonへの記載だけでは登録されない。2026-12-24確認) */
 function extFetch(url,init){
+  /* Muse版はオンラインもサービス終了。サーバーへの通信自体を行わない */
+  if(!ONLINE_ENABLED) return Promise.reject(new Error("Muse版はオンラインもサービス終了です"));
   init=init||{};
   if(!init.mode) init.mode="cors";
   if(!init.credentials) init.credentials="omit";
@@ -20337,6 +21403,14 @@ function renderRanking(){
       +'<div class="rankNote" style="color:#97865a">309秒モードは共有ランキングの対象外です</div>';
     paintRankRefresh(); return;
   }
+  if(!ONLINE_ENABLED){
+    /* Muse版は共有ランキング終了。自分の記録だけ出す */
+    if(title) title.textContent="スコアランキング（"+SR_LABEL[mode]+"）";
+    var localOnly=localRankRowsHtml(mode);
+    el.innerHTML=(localOnly||'<div class="rankEmpty">まだ記録がありません</div>')
+      +'<div class="rankNote" style="color:#97865a">共有ランキングはMuse版では終了しています。GitHub版で見れます</div>';
+    paintRankRefresh(); return;
+  }
   if(title) title.textContent="共有ランキング（"+SR_LABEL[mode]+"）";
   var cached=srCache[mode];
   if(cached) paintMenuRanking(mode,cached.rows);
@@ -20385,10 +21459,12 @@ function paintRankRefresh(){
   [["rankRefreshBtn","rankRefreshNote",selectedMode],
    ["srRefreshBtn","srRefreshNote",srOverlayMode]].forEach(function(x){
     var btn=$(x[0]), note=$(x[1]); if(!btn||!note) return;
-    var shared=SR_MODES.indexOf(x[2])>=0;
+    var shared=ONLINE_ENABLED&&SR_MODES.indexOf(x[2])>=0;
     btn.classList.toggle("hidden",!shared);
     if(!shared){
-      note.textContent=x[0]==="rankRefreshBtn"?"タップで一覧を見る ›":"";
+      note.textContent=(!ONLINE_ENABLED&&SR_MODES.indexOf(x[2])>=0)
+        ?"Muse版はオンラインもサービス終了です"
+        :(x[0]==="rankRefreshBtn"?"タップで一覧を見る ›":"");
       note.className="rankRefreshNote"; return;
     }
     if(srRefreshing){ btn.disabled=true; btn.textContent="更新中…"; }
@@ -20418,6 +21494,7 @@ function paintRankRefresh(){
     },500);
 }
 function manualRefreshRanking(mode){
+  if(!ONLINE_ENABLED){ showOnlineEndNotice(); return; }
   if(SR_MODES.indexOf(mode)<0||srRefreshing) return;
   var now=Date.now(), st=srRefreshState();
   if(now<st.coolUntil){ paintRankRefresh(); sndBad(); return; }
@@ -20533,6 +21610,7 @@ function paintSharedRankList(mode,rows){
   scrollRestore("sr:"+mode,el);
 }
 function openSharedRanking(){
+  if(!ONLINE_ENABLED){ showOnlineEndNotice(); return; }
   srOverlayMode=SR_MODES.indexOf(selectedMode)>=0?selectedMode:"normal";
   $("sharedRankOverlay").classList.remove("hidden");
   renderSharedRankList();
@@ -20601,6 +21679,7 @@ function srRankOf(rows,score){
   return rank;
 }
 function submitRank(name){
+  if(!ONLINE_ENABLED) return; /* Muse版は送信しない */
   if(!pendingRank||pendingRank.submitted||pendingRank.submitting) return;
   var pr=pendingRank;
   pr.submitting=true;
@@ -20651,7 +21730,7 @@ function setupRankSubmit(){
   var box=$("rankSubmit");
   pendingRank=null;
   /* チュートリアル・リプレイ再生・デバッグ10秒は送信しない */
-  var ok=!S.replayMode&&!(typeof MP!=="undefined"&&MP.active)&&SR_MODES.indexOf(S.mode)>=0
+  var ok=ONLINE_ENABLED&&!S.replayMode&&!(typeof MP!=="undefined"&&MP.active)&&SR_MODES.indexOf(S.mode)>=0
     &&!(S.mode==="expert"&&S.duration!==MODES.expert.duration);
   box.classList.toggle("hidden",!ok);
   if(!ok) return;
@@ -20701,7 +21780,9 @@ function syncRankNameSetting(){
   el.textContent=savedRankName()||"未設定";
 }
 $("rankNameChangeBtn").addEventListener("click",function(){
-  sndTap(); openRankNameScreen("settings");
+  sndTap();
+  if(!ONLINE_ENABLED){ showOnlineEndNotice(); return; }
+  openRankNameScreen("settings");
 });
 
 /* ================= アカウント+オンライン協力 =================
@@ -20888,6 +21969,12 @@ function authSignOut(){
    切れたら自動でつなぎ直して再参加し、Presenceも出し直す */
 function rtJoinRoom(code,onStatus,opts){
   opts=opts||{};
+  /* Muse版はオンラインもサービス終了。WebSocketも張らない(呼び出し側が
+     落ちないよう何もしない疑似チャンネルを返す) */
+  if(!ONLINE_ENABLED) return {topic:opts.topic||"",presence:{},closed:true,
+    track:function(){},untrack:function(){},
+    presenceState:function(){ return {}; },
+    sendBroadcast:function(){},setAccessToken:function(){},close:function(){}};
   var topic=opts.topic||("realtime:sasomaruko-room-"+code);
   var ch={topic:topic,ws:null,ref:0,joinRef:"",joined:false,closed:false,
     presence:{},lastMeta:null,heartbeat:null,reconnectTimer:null,
@@ -22483,17 +23570,31 @@ function acctSignup(){
   });
 }
 function renderOnlineGate(){
+  var ob=$("onlineBtn");
+  if(ob) ob.disabled=!ONLINE_ENABLED;
   var card=$("coopCard"); if(card) card.classList.toggle("locked",!ACCT.user);
   var note=$("coopNote");
   if(note) note.textContent=ACCT.user?"":"オンライン協力はログインした人だけ使えます。先にサソマルコアカウントへログインしてね";
   var sub=$("onlineBtnSub");
-  if(sub) sub.textContent=ACCT.user
-    ?("レート"+acctRate()+" ・ 2〜3人で協力")
-    :"ログインして2〜3人で協力";
+  if(sub) sub.textContent=!ONLINE_ENABLED
+    ?"Muse版はオンラインもサービス終了です"
+    :(ACCT.user
+      ?("レート"+acctRate()+" ・ 2〜3人で協力")
+      :"ログインして2〜3人で協力");
   if(typeof renderCpuCard==="function") renderCpuCard();
   if(typeof onlineTrack==="function"){ onlineTrack(); onlineTouch(false); }
 }
 function acctInit(){
+  if(!ONLINE_ENABLED){
+    /* Muse版はアカウントもサービス終了。ログイン復元・オンライン状態の
+       記録はしない */
+    ACCT.ready=true;
+    var sub=$("onlineBtnSub");
+    if(sub) sub.textContent="Muse版はオンラインもサービス終了です";
+    var ob=$("onlineBtn");
+    if(ob) ob.disabled=true; /* 灰色にして押せないようにする */
+    return;
+  }
   renderAccount(); renderOnlineGate();
   authRestore().then(function(user){
     ACCT.user=user; ACCT.ready=true; renderAccount(); renderOnlineGate();
@@ -22539,6 +23640,7 @@ function onlineMyMeta(){
     at:Date.now()};
 }
 function onlinePresenceStart(){
+  if(!ONLINE_ENABLED) return; /* Muse版はオンラインもサービス終了 */
   if(ONLINE.channel) { onlineTrack(); return; }
   ONLINE.key="u"+Math.random().toString(36).slice(2,12);
   ONLINE.channel=rtJoinRoom(null,function(status){
@@ -22639,11 +23741,13 @@ function onlineListRender(){
   });
   var note=$("onlineListNote");
   if(note){
-    note.textContent=!ACCT.user
+    note.textContent=!ONLINE_ENABLED
+      ?"Muse版はオンライン機能がサービス終了しています。リストは更新されません"
+      :(!ACCT.user
       ?"ログインすると、あなたもオンラインリストに載ります"
       :(!ONLINE.rowsOk
         ?"最終ログインの保存先がまだ無いため、オンライン中の人だけ表示しています"
-        :"一度オンラインになったサソマルコアカウントを表示しています");
+        :"一度オンラインになったサソマルコアカウントを表示しています"));
   }
   if(!list.length){
     box.innerHTML='<div class="onlineListNote" style="padding:14px 0">まだ誰もいません</div>';
@@ -22673,6 +23777,7 @@ function onlineRestHeaders(extra){
   return h;
 }
 function onlineFetchRows(){
+  if(!ONLINE_ENABLED) return;
   /* profile / best_normal / best_washman の各カラムがまだ無いDBでも
      落ちないよう、失敗したらカラムを減らして取り直す */
   var selects=[
@@ -22722,6 +23827,7 @@ function onlineFetchRows(){
    自己ベストの大きい方を書く。テーブルや列が無い間は失敗するが、
    表示はPresenceだけで続く */
 function onlineTouch(force,keepalive){
+  if(!ONLINE_ENABLED) return; /* Muse版はオンライン状態を記録しない */
   if(!ACCT.user||HIDE_ME.on) return; /* プライバシーON: last_seen等を更新しない */
   var now=Date.now();
   if(!force&&now-ONLINE.lastTouch<60000) return;
@@ -22799,6 +23905,8 @@ function onlineTouch(force,keepalive){
 }
 $("onlineListBtn").addEventListener("click",function(){
   sndTap();
+  /* Muse版もオンラインリストは開ける。ただし取得・presence・
+     サーバー確認は各関数側で止めてあるので更新はされない */
   if(typeof srvStatusStart==="function") srvStatusStart();
   onlinePresenceStart();
   onlineFetchRows();
@@ -22966,6 +24074,7 @@ function chatSyncInput(){
   $("chatCount").textContent=canSend?(input.value.length+" / 20"):"";
 }
 function chatOpen(){
+  if(!ONLINE_ENABLED){ showOnlineEndNotice(); return; }
   $("chatOverlay").classList.remove("hidden");
   chatSyncInput();
   chatRender(false);
@@ -23419,8 +24528,11 @@ function renderOnlineCards(){
   var inLobby=!!MP.channel;
   var debug=(typeof DEBUG_UNLOCKED!=="undefined"&&DEBUG_UNLOCKED);
   if(!debug) MP.onlineTab="room";
+  if(!ONLINE_ENABLED&&debug) MP.onlineTab="cpu"; /* Muse版はCPU協力だけ */
+  var srv=$("srvStatus");
+  if(srv) srv.classList.toggle("hidden",!ONLINE_ENABLED);
   var sw=$("onlineCardSwitch");
-  if(sw) sw.classList.toggle("hidden",inLobby||!debug);
+  if(sw) sw.classList.toggle("hidden",inLobby||!debug||!ONLINE_ENABLED);
   var tr=$("onlineTabRoom"), tc=$("onlineTabCpu");
   if(tr) tr.classList.toggle("sel",MP.onlineTab!=="cpu");
   if(tc) tc.classList.toggle("sel",MP.onlineTab==="cpu");
@@ -23750,6 +24862,7 @@ function mpOnMessage(p){
       break;
     case "end":
       if(MP.active&&!MP.ended){
+        S._mpEndFromHost=true; /* ノーミス分はホストのスコアに含まれている */
         S.score=p.score; S.served=p.served; S.misses=p.misses; S.maxCombo=p.maxCombo;
         MP.finalStats=p.stats||MP.stats;
         endGame();
@@ -23868,9 +24981,10 @@ function mpHostWashAction(action){
   var w=S.wash;
   if(action==="load"&&w.phase==="load"&&w.dirty>0&&w.crate<w.cap){
     w.dirty--; w.crate++;
+    if(washLoadPts()>0) mpApplyScoreEvent(washLoadPts(),{},null);
   }else if(action==="unload"&&w.phase==="unload"&&w.crate>0){
     w.crate--; w.stock++; w.putAway++;
-    mpApplyScoreEvent(5,{},null);
+    mpApplyScoreEvent(washUnloadPts(),{},null);
     if(w.crate<=0) w.phase="load";
   }else if(action==="start"&&w.phase==="load"&&w.crate>0){
     w.phase="slideIn"; w.anim=0;
@@ -23906,7 +25020,10 @@ function mpServeCup(c){
   c.mpPending=reqId;
   MP.pendingServe[reqId]={cupId:c.id};
   sndTap(); toast("提供中…");
-  var payload={t:"serveReq",reqId:reqId,menu:c.content,size:c.size,fill:c.fill,name:MP.name};
+  var matchOrder=S.orders.filter(function(o){ return o.menu===c.content&&o.size===c.size; })[0];
+  var payload={t:"serveReq",reqId:reqId,menu:c.content,size:c.size,fill:c.fill,name:MP.name,
+    steamSec:(MENUS[c.content]&&MENUS[c.content].steam)?(c.steamSec||0):null,
+    premade:cupPremade(c,matchOrder)};
   if(MP.isHost||MP.cpu) mpHostServe(payload,MP.playerId);
   else mpSend(payload);
   setTimeout(function(){
@@ -23930,7 +25047,12 @@ function mpHostServe(p,fromId){
       if(fromId===MP.playerId)
         setTimeout(function(){ toast("コンボ"+S.combo+"！手持ちが4個になった（このゲーム中ずっと）"); },650);
     }
-    var pts=100+lineBonus+(S.combo>=2?(S.combo-1)*10:0);
+    var milestone=comboMilestoneBonus(S.combo);
+    var bonuses=serveBonusList({lineBonus:lineBonus,
+      steamSec:(MENUS[p.menu]&&MENUS[p.menu].steam&&typeof p.steamSec==="number")?p.steamSec:null,
+      age:servedOrder.age,patience:servedOrder.patience,
+      premade:!!p.premade,ordersLeft:S.orders.length});
+    var pts=100+lineBonus+(S.combo>=2?(S.combo-1)*10:0)+milestone+bonusTotal(bonuses);
     S.score+=pts; S.served++;
     mpStat(fromId).served++;
     if(MP.claims) delete MP.claims[servedOrder.id]; /* 提供されたら担当は消える */
@@ -23940,6 +25062,7 @@ function mpHostServe(p,fromId){
     MP.recentServed.push({menu:p.menu,size:p.size,at:Date.now()});
     if(MP.recentServed.length>12) MP.recentServed.shift();
     res.ok=true; res.pts=pts; res.lineBonus=lineBonus;
+    res.milestone=milestone; res.combo=S.combo; res.bonuses=bonuses;
     var ups=0,r=S.regi;
     r.serveAges.push(servedOrder.age);
     if(r.serveAges.length>3) r.serveAges.shift();
@@ -23994,6 +25117,10 @@ function mpServeResult(res){
   var sfx=startServeFx(c);
   if(res.ok){
     scorePop("+"+res.pts+(res.lineBonus>=44?" 満タンラインぴったり!":""),null,serveFxPopPos(sfx));
+    showBonusPops(res.bonuses||[],350);
+    if(res.milestone>0)(function(cm,ms,delay,nb){
+      setTimeout(function(){ scorePop("コンボ"+cm+"ボーナス +"+ms,"#e07b1f",40+nb*6); },delay);
+    })(res.combo,res.milestone,350+(res.bonuses||[]).length*380,(res.bonuses||[]).length);
     toast(MENUS[res.menu].name+" 提供！ +"+res.pts);
     sndServe();
   }else{
@@ -24145,8 +25272,11 @@ function cpuStartTask(agent,order){
   return t;
 }
 function cpuServeTask(agent,t){
+  var steamSpread=MP.cpuStrength==="weak"?3.2:(MP.cpuStrength==="strong"?1.2:2.0);
   var payload={t:"serveReq",reqId:agent.id+"-"+Date.now(),
-    menu:t.menu,size:t.size,fill:cpuFill(),name:agent.name};
+    menu:t.menu,size:t.size,fill:cpuFill(),name:agent.name,
+    steamSec:(MENUS[t.menu]&&MENUS[t.menu].steam)?25+(Math.random()*2-1)*steamSpread:null,
+    premade:false};
   var res=mpHostServe(payload,agent.id);
   if(res&&res.ok){ S.wash.dirty++; renderTabs(); return true; }
   if(res&&res.reason==="already"){ t.ready=true; t.hold=0; return false; }
@@ -24397,6 +25527,7 @@ function cpuWasherUpdate(agent,dt){
       if(w.crate>=w.cap) cpuWasherStart(agent);
       else if(w.dirty>0){
         w.dirty--; w.crate++;
+        if(washLoadPts()>0) mpScoreEvent(washLoadPts(),{});
         if(w.crate>=w.cap) cpuWasherStart(agent);
         renderTabs(); if(S.pos==="washer") renderScene(0);
       }else if(w.crate>=6||(w.crate>=4&&w.stock<=3)||(w.crate>=3&&w.stock<=2))
@@ -24407,7 +25538,7 @@ function cpuWasherUpdate(agent,dt){
       }
     }else if(w.phase==="unload"&&w.crate>0){
       w.crate--; w.stock++; w.putAway++;
-      mpScoreEvent(5,{});
+      mpScoreEvent(washUnloadPts(),{});
       if(w.crate<=0){
         w.phase="load";
         toast(agent.name+"が全部しまった。在庫 "+w.stock);
@@ -24602,6 +25733,7 @@ function srvCheckStatus(){
           function(){ SRV_STATUS.checking=false; });
 }
 function srvStatusStart(){
+  if(!ONLINE_ENABLED) return; /* Muse版はサーバーへ確認しに行かない */
   srvCheckStatus();
 }
 
@@ -24611,7 +25743,7 @@ function srvStatusStart(){
    確認中は出さない(ホスト判定はしない) */
 var NEW_LINK_URL="https://sanmaruko.github.io/sanmaruko-simulator/";
 function updateLinkNotice(){
-  var show=SRV_STATUS.s1===false&&SRV_STATUS.s2===false;
+  var show=ONLINE_ENABLED&&SRV_STATUS.s1===false&&SRV_STATUS.s2===false;
   var card=$("onlineLinkNotice"), listCard=$("listLinkNotice");
   if(card) card.classList.toggle("hidden",!show);
   if(listCard) listCard.classList.toggle("hidden",!show);
@@ -24655,13 +25787,28 @@ document.querySelectorAll(".linkNoticeCard .olnCopy").forEach(function(copyBtn){
   });
 });
 
+/* Muse版でオンライン機能を開こうとした時の案内 */
+function showOnlineEndNotice(){
+  var o=$("onlineEndOverlay");
+  if(o) o.classList.remove("hidden");
+}
+$("onlineEndCloseBtn").addEventListener("click",function(){
+  sndTap(); $("onlineEndOverlay").classList.add("hidden");
+});
+$("onlineEndOverlay").addEventListener("click",function(e){
+  if(e.target===this) this.classList.add("hidden");
+});
+
 /* ---------- オンライン画面の配線 ---------- */
 $("onlineBtn").addEventListener("click",function(){
-  sndTap(); renderAccount(); renderOnlineGate(); renderCpuCard();
+  sndTap();
+  /* Muse版はボタン自体が灰色で押せない(念のためのガード) */
+  if(!ONLINE_ENABLED) return;
+  renderAccount(); renderOnlineGate(); renderCpuCard();
   if(MP.channel) showLobby(); else hideLobby();
   showScreen("onlineScreen");
   /* 未ログインの間は左上のアカウント設定を最初から開いておく */
-  $("accountOverlay").classList.toggle("hidden",!!ACCT.user);
+  $("accountOverlay").classList.toggle("hidden",!ONLINE_ENABLED||!!ACCT.user);
 });
 $("onlineTabRoom").addEventListener("click",function(){
   sndTap(); MP.onlineTab="room"; renderOnlineCards();
@@ -24670,7 +25817,9 @@ $("onlineTabCpu").addEventListener("click",function(){
   sndTap(); MP.onlineTab="cpu"; renderOnlineCards();
 });
 $("accountBtn").addEventListener("click",function(){
-  sndTap(); renderAccount();
+  sndTap();
+  if(!ONLINE_ENABLED){ showOnlineEndNotice(); return; }
+  renderAccount();
   $("accountOverlay").classList.remove("hidden");
 });
 $("accountClose").addEventListener("click",function(){
@@ -24704,6 +25853,7 @@ document.querySelectorAll("[data-mpmode]").forEach(function(b){
 });
 $("mpCreateBtn").addEventListener("click",function(){
   sndTap();
+  if(!ONLINE_ENABLED){ showOnlineEndNotice(); return; }
   if(!ACCT.user){ onlineNote("オンライン協力はログインした人だけ使えます。先にサソマルコアカウントへログインしてね",true); return; }
   mpConnect(String(Math.floor(1000+Math.random()*9000)),true,MP.createSize,MP.createMode);
 });
@@ -24718,6 +25868,7 @@ $("mpTenkey").querySelectorAll("button[data-key]").forEach(function(b){
 });
 $("mpJoinBtn").addEventListener("click",function(){
   sndTap();
+  if(!ONLINE_ENABLED){ showOnlineEndNotice(); return; }
   if(!ACCT.user){ onlineNote("オンライン協力はログインした人だけ使えます。先にサソマルコアカウントへログインしてね",true); return; }
   if(MP.joinCode.length!==4) return;
   mpConnect(MP.joinCode,false,2,"normal");
@@ -24768,6 +25919,22 @@ var NEWS=[{
   body:'<p>新年までに、点数が1番高かった人に、税抜き1000円の商品を奢ります。</p>'
     +'<p>まだ開発途中で、仕様変更に伴うスコアの不安定感がありますが、今月27日付近をめどにアップデート・修正を完了させて、スコアを安定させます。</p>'
     +'<p>スクリーンショット等で記録を残すことをお忘れなく。</p>'
+},{
+  tag:"お知らせ",
+  date:"2026-12-28",
+  cat:"important",
+  title:"Muse版の更新終了について",
+  sub:"Muse版はv1.6.1で終了",
+  body:(/(^|\.)github\.io$/i.test(location.hostname||"")
+    ? '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#1e7d32;background:#e6f4ea;border:3px solid #2e9e4f;border-radius:12px">今開いているバージョン　GitHub版 v1.6.1</p>'
+      +'<p>現在のリンクを使って開かれているサソマルコシミュレーターは、今後もご利用いただけます。</p>'
+      +'<p>Muse版はv1.6.1をもってサービスを終了し、オンライン機能につきましても終了いたします。今後のアップデートはGitHub版のみで実施いたします。</p>'
+    : '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#c0392b;background:#fdecea;border:3px solid #e05252;border-radius:12px">今開いているバージョン　Muse版 v1.6.1</p>'
+      +'<p>現在のリンクを使って開かれているサソマルコシミュレーターはサービスを終了します。</p>'
+      +'<p>Muse版はv1.6.1をもって更新を終了し、オンライン機能につきましても終了いたします。今後のアップデートはGitHub版のみで実施いたします。</p>'
+      +'<p>GitHub版のURLは以下の通りです。<br><a href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer" style="color:#1a6fd4;font-weight:800;word-break:break-all">https://sanmaruko.github.io/sanmaruko-simulator/</a></p>'
+      +'<p>設定画面の「外部リンクを開く」からもアクセスできます。</p>')
+    +'<p>【見分け方】URLが「sanmaruko.github.io」で始まる場合はGitHub版、それ以外の場合はMuse版です。メニュー画面下部のバージョン表示が「v1.6.1 g」の場合はGitHub版、「v1.6.1 m」の場合はMuse版です。</p>'
 },{
   tag:"アップデート",
   date:"2026-12-28",
@@ -24909,6 +26076,24 @@ var NEWS=[{
     +'<li>パン類</li></ul>'
     +'<p>これらは今後のアップデートで追加を予定しています。<br>引き続き、サソマルコシミュレーターをよろしくお願いいたします。</p>'
     +'<p>v1.0.0</p>'
+},{
+  cat:"minor",
+  tag:"修正",
+  date:"2026-12-28",
+  title:"軽微な修正を行いました",
+  sub:"v1.6.1 得点と音の調整",
+  body:'<ul>'
+    +'<li>ウォッシャーの得点を上げました。カゴへ入れると+3点、しまうと+10点です。汚れ物が戻ってくる量も調整し、回しやすくなりました。</li>'
+    +'<li>コンボ節目ボーナスを追加しました。4コンボで+70点、8コンボで+150点、12コンボで+300点と、コンボが伸びるほど大きなボーナスが入ります。</li>'
+    +'<li>正確さ・早さ・注文リスト空っぽ・作り置き活用・ノーミスの各ボーナスを追加しました。</li>'
+    +'<li>店内の環境音を追加しました。レジの音、冷蔵庫、エアコン、ウォッシャー、氷の音などが聞こえるようになりました。</li>'
+    +'<li>ホットコーヒーの抽出工程を実物寄りにしました。ノズルが下がってくる動きも付いています。</li>'
+    +'<li>マグを置かなくてもドリンク選択まで進めるようになりました。スタートはマグの設置が条件です。</li>'
+    +'<li>ビーカーと、俯瞰リプレイのアバターのエプロンを実物寄りにしました。</li>'
+    +'<li>アップルジュースの注ぎ方と色を修正しました。</li>'
+    +'<li>長押しでiPhoneの拡大表示が出ないように修正しました。</li>'
+    +'</ul>'
+    +'<p>v1.6.1</p>'
 },{
   cat:"minor",
   tag:"修正",
@@ -25267,12 +26452,13 @@ function openNews(i){
   $("newsListBtn").addEventListener("click",function(){ sndTap(); renderNewsList(); });
   $("newsScroll").scrollTop=0;
 }
-/* アップデート後初回起動時、v1.6.0のお知らせをメニューにポップアップ。
+/* アップデート後初回起動時、「Muse版の更新終了について」のお知らせを
+   メニューにポップアップ(本文は開いている版で切り替わる)。
    閉じたらlocalStorageに既読を記録し、次回以降は出さない */
-var NEWS_POPUP_KEY="sasomaruko_news_v160_read";
+var NEWS_POPUP_KEY="sasomaruko_news_v161_read";
 function maybeShowNewsPopup(){
   if(LS.get(NEWS_POPUP_KEY)==="1") return;
-  var n=NEWS.filter(function(x){ return x.title.indexOf("v1.6.0")===0; })[0];
+  var n=NEWS.filter(function(x){ return x.title==="Muse版の更新終了について"; })[0];
   if(!n) return;
   $("newsPopupCard").innerHTML=(n.img?'<img src="'+n.img+'" alt="'+n.alt+'">':"")
     +'<span class="newsTag">'+n.tag+'</span>'
