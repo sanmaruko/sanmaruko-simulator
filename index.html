@@ -13,12 +13,12 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261228-1310";
-/* バージョン表示: GitHub版(github.ioホスト)は「v1.6.2 g」、それ以外は「v1.6.2 m」。
+var BUILD_ID="20261228-1847";
+/* バージョン表示: GitHub版(github.ioホスト)は「v1.6.3 g」、それ以外は「v1.6.3 m」。
    Muse本番はv1.6.1 mが最終版で、この版はGitHub版のみへ反映する
    【運用】軽微アップデートごとに末尾数字+1（例 v1.6.0→v1.6.1→…。末尾は二桁以上も可）。
    大きめの機能追加は真ん中の数字+1して末尾を0に戻す。 */
-var VERSION_TAG="v1.6.2 "+((function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})()?"g":"m");
+var VERSION_TAG="v1.6.3 "+((function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})()?"g":"m");
 /* オンライン機能(共有ランキング・オンライン協力・グルチャ・オンライン
    リスト・アカウント)はGitHub版(github.io)だけ。Muse版(それ以外の
    ホスト)はオンラインもサービス終了で、サーバーへの通信自体を行わない。
@@ -2091,25 +2091,50 @@ try{
       'input[type="text"],input[type="email"],input[type="password"],'+
       'input[type="search"],textarea,[contenteditable]');
   }
-  ["contextmenu","selectstart","dragstart"].forEach(function(type){
+  ["contextmenu","selectstart","dragstart","dblclick"].forEach(function(type){
     document.addEventListener(type,function(e){
       if(!isTextField(e.target)) e.preventDefault();
     },{capture:true});
   });
   document.addEventListener("gesturestart",function(e){ e.preventDefault(); });
+  /* iOS長押しルーペ(拡大鏡)はテキスト選択の開始で出る。
+     選択が始まったら即座に解除し、ゲーム操作面ではtouchstartの
+     デフォルト動作自体を止めて長押し判定に入らせない。
+     ボタン・入力欄・スクロール一覧は通常動作を残す */
+  document.addEventListener("selectionchange",function(){
+    var sel=window.getSelection&&window.getSelection();
+    if(!sel||sel.isCollapsed) return;
+    var node=sel.anchorNode;
+    var el=node&&(node.nodeType===1?node:node.parentElement);
+    if(!isTextField(el)) sel.removeAllRanges();
+  });
+  function isGameSurface(t){
+    return t&&t.closest&&t.closest(
+      "#stage,#scene,#gl,#topbar,#orders,#tray,.hit,.hitArea,.traySlot");
+  }
+  ["touchstart","touchmove"].forEach(function(type){
+    document.addEventListener(type,function(e){
+      if(isTextField(e.target)) return;
+      if(isGameSurface(e.target)&&!e.target.closest("button,input,textarea,select,a"))
+        e.preventDefault();
+    },{capture:true,passive:false});
+  });
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;
-  -webkit-touch-callout:none;-webkit-user-drag:none}
-html,body,#app,button,canvas,img,svg{-webkit-touch-callout:none}
-#app,#app *{user-select:none;-webkit-user-select:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*,*::before,*::after{-webkit-touch-callout:none!important;
+  -webkit-user-drag:none!important;
+  user-select:none!important;-webkit-user-select:none!important}
+html,body,#app,button,canvas,img,svg,a{-webkit-touch-callout:none!important}
+img,canvas,svg{-webkit-user-drag:none!important}
 /* 文字入力だけは選択・入力を今まで通り使えるようにする */
 #app input[type="text"],#app input[type="email"],#app input[type="password"],
 #app input[type="search"],#app textarea,#app [contenteditable]{
-  user-select:text;-webkit-user-select:text;touch-action:auto}
+  user-select:text!important;-webkit-user-select:text!important;
+  -webkit-touch-callout:default!important;touch-action:auto}
 /* ゲーム操作面は長押し・スワイプでブラウザ側のジェスチャを出さない */
 #stage,#scene,#gl,#gl canvas,.hit,.hitArea,#tray,#actions,#tabs,.tab{
   touch-action:none;-webkit-touch-callout:none}
@@ -2155,6 +2180,12 @@ body{
 .order .osize-S{background:#1f8ac0}
 .order .osize-M{background:#e86a10}
 .order .osize-L{background:#c62f6e}
+/* プロ表記: S/Lを名前の頭にそのまま付ける(Mは無印)。色はサイズ色分けに合わせる */
+.order .opro{font-weight:900}
+.order .opro-S{color:#1f8ac0}
+.order .opro-L{color:#c62f6e}
+body.sizeCb .order .opro-S{color:#0072b2}
+body.sizeCb .order .opro-L{color:#009e73}
 .order .waitbar{height:4px;border-radius:2px;background:#e7dfc6;margin:3px 0 0 7px;overflow:hidden}
 .order .waitbar i{display:block;height:100%;background:#7dbb6a;border-radius:2px;transition:width .3s linear}
 .order.warn{border-color:#e8b64c;background:#fff8e2}.order.warn .waitbar i{background:#e8a13c}
@@ -3023,8 +3054,48 @@ body.topView #sceneBody{visibility:hidden}
    湯気/氷を出すボタン・シェーダー4種のオン/オフをその場で切り替える。
    判定用のDOM(#scene)は隠すだけ。設定「表示」のトグルと同じ状態を共有 */
 body.shaderCheck #topbar,body.shaderCheck #orders,body.shaderCheck #tutGuide,
-body.shaderCheck #tray,body.shaderCheck #actions,body.shaderCheck #tabs{display:none}
-body.shaderCheck #scene{visibility:hidden}
+body.shaderCheck #tray,body.shaderCheck #actions,body.shaderCheck #tabs,
+body.fxSetup #topbar,body.fxSetup #orders,body.fxSetup #tutGuide,
+body.fxSetup #tray,body.fxSetup #actions,body.fxSetup #tabs{display:none}
+body.shaderCheck #scene,body.fxSetup #scene{visibility:hidden}
+/* ---------- 初回起動: 描画の演出を選ぶポップアップ ----------
+   アイスコーヒーマシンとホットマシン・手前のコップが入る画角で
+   「全部ON」と「全部オフ」のスクショを撮り、ポップアップの中で
+   iPhone設定風トグル(丸がスライド)で切り替えて
+   見比べる。決定で保存して閉じる。4カテゴリ個別は設定「表示」 */
+#fxSetupOverlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:#000;padding:16px 14px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#fxSetupOverlay.hidden{display:none}
+.fxSetupCard{width:min(100%,520px);max-height:100%;overflow:hidden;background:#16222e;color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:22px;padding:16px 16px 14px;box-shadow:0 18px 48px rgba(0,0,0,.55)}
+.fxSetupTitle{font-size:18px;font-weight:800;letter-spacing:1px;text-align:center}
+.fxSetupLead{margin-top:6px;font-size:12px;font-weight:700;line-height:1.55;color:rgba(255,255,255,.78);text-align:center}
+.fxSetupPreview{position:relative;margin-top:12px;border-radius:14px;overflow:hidden;background:#2a3947;aspect-ratio:8/5}
+.fxSetupPreview img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s ease;will-change:opacity}
+.fxSetupPreview img.sel{opacity:1}
+#fxSetupBadge{position:absolute;z-index:1;left:10px;top:10px;background:rgba(10,18,26,.78);color:#fff;font-size:13px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:5px 12px}
+.fxSetupSwitchRow{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px}
+.fxSetupSide{flex:1;font-size:14.5px;font-weight:800;color:rgba(255,255,255,.42);white-space:nowrap}
+.fxSetupSide.off{text-align:right}
+.fxSetupSide.on{text-align:left}
+.fxSetupSide.sel{color:#fff}
+/* iPhone設定風トグル(通常サイズより少し大きめ): 横長カプセル、丸ノブがスライド。
+   色はゲームの雰囲気に合わせて紺(オフ)→オレンジ(オン)。
+   背景は単色にして色の遷移が滑らかに見えるようにする(グラデーションは遷移しない) */
+#fxSetupSwitch{flex:0 0 auto;width:64px;height:38px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:#2c3f52;cursor:pointer;padding:0;position:relative;transition:background-color .25s ease,border-color .25s ease;-webkit-tap-highlight-color:transparent}
+#fxSetupSwitch::before{content:"";position:absolute;inset:-10px -14px} /* 見た目は通常サイズのまま、タップ範囲だけ広げる */
+#fxSetupSwitch .fxKnob{position:absolute;left:3px;top:2px;width:32px;height:32px;border-radius:50%;background:#f4f6f8;box-shadow:0 2px 6px rgba(0,0,0,.4),0 0 0 .5px rgba(0,0,0,.08);transition:transform .25s cubic-bezier(.32,.72,.24,1);will-change:transform}
+#fxSetupSwitch.on{background:#f59a2e;border-color:#e8b64c}
+#fxSetupSwitch.on .fxKnob{transform:translateX(24px);background:#fff}
+#fxSetupSwitch:active .fxKnob{box-shadow:0 2px 6px rgba(0,0,0,.36),0 0 0 .5px rgba(0,0,0,.06)}
+#fxSetupNote{margin-top:12px;font-size:12px;font-weight:700;line-height:18px;color:#ffd75e;text-align:center;height:18px;white-space:nowrap;overflow:hidden}
+#fxSetupDecide{width:100%;min-height:52px;margin-top:8px;border:none;border-radius:14px;background:linear-gradient(#ffb04a,#f08c1e);color:#fff;font-family:inherit;font-size:16px;font-weight:800;letter-spacing:2px;cursor:pointer;box-shadow:0 4px 0 #c96f0d}
+#fxSetupDecide:active{transform:translateY(2px);box-shadow:0 2px 0 #c96f0d}
+@media (max-height:700px){
+  .fxSetupCard{padding:12px 14px 12px}
+  .fxSetupPreview{margin-top:9px}
+  .fxSetupSwitchRow{margin-top:11px}
+  #fxSetupNote{margin-top:8px}
+  #fxSetupDecide{min-height:46px}
+}
 #shaderCheckBar{flex:0 0 auto;background:#16222e;color:#fff;padding:8px 12px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));box-shadow:0 -4px 18px rgba(0,0,0,.4)}
 .scHead{display:flex;align-items:center;gap:8px}
 #shaderCheckBack{flex:0 0 auto;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-family:inherit;font-size:13.5px;font-weight:800;border-radius:999px;padding:7px 12px;cursor:pointer}
@@ -3229,6 +3300,10 @@ a.setBtn{display:flex;align-items:center;justify-content:center;text-decoration:
 .setCell.hasNote{flex-wrap:wrap}
 .setCell .setNote{flex-basis:100%;white-space:normal;text-align:left;margin-top:0}
 .setGrid.bordered .setCell{border-top:1px dashed #ddd2ae}
+.fxCatBody{flex:1;min-width:0}
+.fxCatName{display:block;line-height:1.25}
+.fxCatRow .catSub{white-space:normal}
+.toggleBtn.part{background:#f7e3ae;border-style:dashed;color:#6b5a2e}
 body.darkMode .setGrid.bordered .setCell{border-top-color:#3a4a58}
 .choiceBtns{display:flex;gap:6px}
 .choiceBtn{min-width:46px;min-height:34px;padding:0 10px;border-radius:999px;border:2px solid #c9b98a;
@@ -3432,10 +3507,39 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
     <div class="scGrid">
       <button type="button" class="scToggle" data-sc-shader="steam"><span>湯気</span><span class="scPill">ON</span></button>
       <button type="button" class="scToggle" data-sc-shader="liquid"><span>液体</span><span class="scPill">ON</span></button>
+      <button type="button" class="scToggle" data-sc-shader="sss"><span>透け感（SSS）</span><span class="scPill">ON</span></button>
+      <button type="button" class="scToggle" data-sc-shader="normal"><span>質感の凹凸</span><span class="scPill">ON</span></button>
+      <button type="button" class="scToggle" data-sc-shader="wear"><span>使い古し感</span><span class="scPill">ON</span></button>
+      <button type="button" class="scToggle" data-sc-shader="ao"><span>接地面の影（AO）</span><span class="scPill">ON</span></button>
+      <button type="button" class="scToggle" data-sc-shader="reflect"><span>反射</span><span class="scPill">ON</span></button>
+      <button type="button" class="scToggle" data-sc-shader="refract"><span>屈折</span><span class="scPill">ON</span></button>
+      <button type="button" class="scToggle" data-sc-shader="volum"><span>光の筋</span><span class="scPill">ON</span></button>
+        <button type="button" class="scToggle" data-sc-shader="slosh"><span>液体の揺れ</span><span class="scPill">ON</span></button>
+      <button type="button" class="scToggle" data-sc-shader="blur"><span>モーションブラー</span><span class="scPill">ON</span></button>
       <button type="button" class="scToggle" data-sc-shader="post"><span>画面の雰囲気</span><span class="scPill">ON</span></button>
       <button type="button" class="scToggle" data-sc-shader="shadow"><span>柔らかい影</span><span class="scPill">ON</span></button>
     </div>
     <div id="shaderCheckNote"></div>
+  </div>
+
+  <!-- 初回起動: 描画の演出を選ぶポップアップ。ON/OFFのスクショをトグルで切り替えて見比べる -->
+  <div id="fxSetupOverlay" class="hidden" role="dialog" aria-modal="true" aria-label="描画の演出を選ぶ">
+    <div class="fxSetupCard">
+      <div class="fxSetupTitle">描画の演出の設定</div>
+      <div class="fxSetupLead">スイッチを切り替えて、見た目をご確認ください。<br>設定「表示」から、4つの項目に分けて変更することもできます。</div>
+      <div class="fxSetupPreview">
+        <img id="fxSetupShotOff" alt="" aria-hidden="true">
+        <img id="fxSetupShot" class="sel" alt="描画の演出プレビュー">
+        <span id="fxSetupBadge">全部ON</span>
+      </div>
+      <div class="fxSetupSwitchRow">
+        <span class="fxSetupSide off" id="fxSetupSideOff">全部オフ</span>
+        <button type="button" id="fxSetupSwitch" class="on" role="switch" aria-checked="true" aria-label="描画の演出を全部ONにする"><span class="fxKnob"></span></button>
+        <span class="fxSetupSide on sel" id="fxSetupSideOn">全部ON</span>
+      </div>
+      <div id="fxSetupNote"></div>
+      <button id="fxSetupDecide" type="button">決定</button>
+    </div>
   </div>
 
   <div id="countdown" class="hidden" aria-live="assertive" aria-label="カウントダウン"><span id="countdownText">3</span></div>
@@ -3589,7 +3693,7 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
         <div class="rankRefreshNote" id="rankRefreshNote"></div>
         <div class="rankMore">タップで一覧を見る ›</div>
       </div>
-      <div class="versionTag" id="versionTag">v1.6.2 m</div>
+      <div class="versionTag" id="versionTag">v1.6.3 m</div>
       <script>document.getElementById("versionTag").textContent=VERSION_TAG;</script>
     </div>
   </div>
@@ -3710,17 +3814,17 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
         <div data-set-panel="home">
           <button class="catRow" data-set-cat="general">
             <span class="catIcon" style="background:#8a8d93"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span>
-            <span class="catBody"><span class="catName">一般</span><span class="catSub">ガイド・振動・画面スリープ防止・ランキング名</span></span>
+            <span class="catBody"><span class="catName">一般</span><span class="catSub">ガイド・注文表記・振動・画面スリープ防止・ランキング名</span></span>
             <span class="catChev">›</span>
           </button>
           <button class="catRow" data-set-cat="display">
             <span class="catIcon" style="background:#2f7fd0"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg></span>
-            <span class="catBody"><span class="catName">表示</span><span class="catSub">画質・ダークモード・FPS表示・<span style="white-space:nowrap">エフェクト軽減</span>・シェーダー・文字サイズ・注文色分け</span></span>
+            <span class="catBody"><span class="catName">表示</span><span class="catSub">画質・ダークモード・FPS表示・<span style="white-space:nowrap">エフェクト軽減</span>・描画の演出・文字サイズ・注文色分け</span></span>
             <span class="catChev">›</span>
           </button>
           <button class="catRow" data-set-cat="sound">
             <span class="catIcon" style="background:#e05252"><svg viewBox="0 0 24 24"><path d="M4 10v4h3.5L12 18V6L7.5 10H4zM15 9.5a3.6 3.6 0 0 1 0 5M17.5 7a7 7 0 0 1 0 10"/></svg></span>
-            <span class="catBody"><span class="catName">音</span><span class="catSub">効果音音量</span></span>
+            <span class="catBody"><span class="catName">音</span><span class="catSub">BGM・効果音・音量</span></span>
             <span class="catChev">›</span>
           </button>
           <button class="catRow" data-set-cat="control">
@@ -3751,6 +3855,8 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
             <div class="setCell"><span>ガイド</span><button class="toggleBtn" id="guideToggle">OFF</button></div>
             <div class="setCell hasNote"><span>振動</span><button class="toggleBtn on" id="vibrateToggle">ON</button><span class="setNote">Android版の一部環境のみ動作します。</span></div>
           </div>
+          <div class="setRow"><span>注文リスト表記</span><div class="choiceBtns" role="group" aria-label="注文リスト表記"><button class="choiceBtn on" data-order-label="normal" aria-pressed="true">標準</button><button class="choiceBtn" data-order-label="pro" aria-pressed="false">プロ</button></div></div>
+          <div class="setNote" style="text-align:left;margin-top:0">プロは「Sブレンド／ブレンド／Lアイス」のように、S・Lだけ頭に付けてMは無印にします。</div>
           <div class="setRow"><span>画面スリープ防止</span><button class="toggleBtn on" id="wakeToggle">ON</button></div>
           <div class="setNote" style="text-align:left;margin-top:0">プレイ中だけ画面が暗くならないようにします。</div>
           <div class="setRow"><span>ランキング名</span><span id="rankNameSetting">未設定</span><button class="toggleBtn" id="rankNameChangeBtn">変更</button></div>
@@ -3768,6 +3874,8 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
               <button class="setBtn" id="shaderCheckBtn">シェーダー確認（実画面）</button>
               <button class="setBtn" id="seListBtn">効果音一覧</button>
               <button class="setBtn" id="loadingReplayBtn">読み込み画面（再現）</button>
+              <button class="setBtn" id="fxSetupReplayBtn">描画設定の初回画面（再表示）</button>
+              <button class="setBtn" id="firstLaunchBtn">初回起動</button>
             </div>
           </div>
         </div>
@@ -3780,21 +3888,21 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
             <div class="setCell"><span>FPS表示</span><button class="toggleBtn" id="fpsToggle">OFF</button></div>
             <div class="setCell"><span>エフェクト軽減</span><button class="toggleBtn" id="reduceFxToggle">OFF</button></div>
           </div>
-          <div class="setNote" style="text-align:left;margin-top:8px">シェーダー</div>
-          <div class="setGrid bordered">
-            <div class="setCell"><span>湯気</span><button class="toggleBtn" id="shaderSteamToggle">ON</button></div>
-            <div class="setCell"><span>液体</span><button class="toggleBtn" id="shaderLiquidToggle">ON</button></div>
-            <div class="setCell"><span>画面の雰囲気</span><button class="toggleBtn" id="shaderPostToggle">ON</button></div>
-            <div class="setCell"><span>柔らかい影</span><button class="toggleBtn" id="shaderShadowToggle">ON</button></div>
-          </div>
+          <div class="setNote" style="text-align:left;margin-top:8px">描画の演出</div>
+          <div class="setRow fxCatRow"><span class="fxCatBody"><span class="fxCatName">ものの質感</span><span class="catSub">表面の凹凸や、使い古した感じ</span></span><button class="toggleBtn" data-fx-cat="texture" aria-pressed="true">ON</button></div>
+          <div class="setRow fxCatRow"><span class="fxCatBody"><span class="fxCatName">光と影</span><span class="catSub">影のやわらかさ・光の反射・画面の雰囲気</span></span><button class="toggleBtn" data-fx-cat="light" aria-pressed="true">ON</button></div>
+          <div class="setRow fxCatRow"><span class="fxCatBody"><span class="fxCatName">飲み物の見た目</span><span class="catSub">液体の透け感・泡・ゆれ</span></span><button class="toggleBtn" data-fx-cat="drink" aria-pressed="true">ON</button></div>
+          <div class="setRow fxCatRow"><span class="fxCatBody"><span class="fxCatName">動きと湯気</span><span class="catSub">湯気や、動いたときの残像</span></span><button class="toggleBtn" data-fx-cat="motion" aria-pressed="true">ON</button></div>
           <div class="setNote" style="text-align:left;margin-top:0">重い時はオフにしてください。オフで従来の表示に戻ります。</div>
           <div class="setRow"><span>文字サイズ</span><div class="choiceBtns" role="group" aria-label="文字サイズ"><button class="choiceBtn on" data-text-size="normal" aria-pressed="true">標準</button><button class="choiceBtn" data-text-size="big" aria-pressed="false">大</button></div></div>
           <div class="setRow"><span>注文色分け</span><div class="choiceBtns" role="group" aria-label="注文色分け"><button class="choiceBtn on" data-size-color="normal" aria-pressed="true">標準</button><button class="choiceBtn" data-size-color="cb" aria-pressed="false">色覚対応</button></div></div>
           <div class="setNote" style="text-align:left;margin-top:0">色覚対応は注文のS／M／Lを青・黄・緑に変えます。</div>
         </div>
         <div data-set-panel="sound" class="hidden">
+          <div class="setRow"><span>BGM（メニュー曲）</span><button class="toggleBtn on" id="bgmToggle">ON</button></div>
+          <div class="setNote" style="text-align:left;margin-top:0">メニュー画面で流れます。ゲーム中は流れません。</div>
           <div class="setRow"><span>効果音</span><button class="toggleBtn on" id="soundToggle">ON</button></div>
-          <div class="setRow"><span>効果音音量</span><input type="range" id="volumeRange" min="0" max="100" step="5" value="80" aria-label="効果音音量"></div>
+          <div class="setRow"><span>音量</span><input type="range" id="volumeRange" min="0" max="100" step="5" value="80" aria-label="音量"></div>
         </div>
         <div data-set-panel="control" class="hidden">
           <div class="setRow"><span>長押し感度</span><div class="choiceBtns" role="group" aria-label="長押し感度"><button class="choiceBtn" data-hold-sens="fast" aria-pressed="false">速い</button><button class="choiceBtn on" data-hold-sens="normal" aria-pressed="true">普通</button><button class="choiceBtn" data-hold-sens="slow" aria-pressed="false">遅い</button></div></div>
@@ -3811,7 +3919,7 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
           <div class="setNote" style="text-align:left;margin-top:2px">ONにすると、オンライン中・最終ログインの更新を止めます。すでに保存された最終ログインは残ります。</div>
         </div>
         <div data-set-panel="info" class="hidden">
-          <div class="setRow"><span>バージョン</span><span id="infoVersion">v1.6.2 m</span></div>
+          <div class="setRow"><span>バージョン</span><span id="infoVersion">v1.6.3 m</span></div>
           <script>document.getElementById("infoVersion").textContent=VERSION_TAG;</script>
           <a class="setBtn" href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer">外部リンクを開く</a>
           <button class="setBtn" id="copyLinkBtn">外部リンクをコピー</button>
@@ -8722,7 +8830,7 @@ var MENUS = {
   /* foam: 氷を入れた時の表面の泡の量(0〜1)。アイスコーヒーは茶色い細かい泡が
      表面一面に立つので1.0。既存ドリンクはごく薄く(写真のアイスコーヒーとの差) */
   iceTea:    {name:"アイスティー",     tag:"#f2f2f2", liquid:"#7c3608", foam:0.18},
-  apple:     {name:"アップル",         tag:"#e88ca0", liquid:"#cf7d10", foam:0.08},
+  apple:     {name:"アップル",         tag:"#e88ca0", liquid:"#e9a916", foam:0.08}, /* 黄色寄りの透明な琥珀色 */
   iceMatcha: {name:"アイス抹茶ラテ",   tag:"#7dbb6a", liquid:"#6fae4e", milk:true, foam:0.12},
   iceHojicha:{name:"アイスほうじ茶",   tag:"#b08954", liquid:"#8a5426", foam:0.20},
   iceRoyal:  {name:"アイスロイヤル",   tag:"#d9c39a", liquid:"#c99a63", milk:true, foam:0.12},
@@ -8754,6 +8862,45 @@ function foamAmount(content){
   var m=MENUS[content];
   if(m&&typeof m.foam==="number") return m.foam;
   return content==="iceCoffee"?1:0.15;
+}
+/* 泡立ちの時間変化: 注ぐ/抽出する間に液面へ泡が立ち、終わった後も
+   しばらく残って少しずつ消える。ミルク入り(ラテ系)は泡が消えやすく、
+   アイスコーヒーは薄い泡の膜が長く残る。戻り値はfoamAmountへの倍率 */
+var FOAM_STATE={};
+function foamStateK(cup,now){
+  if(!cup||!cup.content||foamAmount(cup.content)<=0){
+    if(cup) delete FOAM_STATE[cup.id];
+    return 0;
+  }
+  var st=FOAM_STATE[cup.id];
+  if(!st||st.content!==cup.content){
+    /* 既に入っている状態で初めて見たら、泡立ち済みから始める */
+    st=FOAM_STATE[cup.id]={content:cup.content,
+      k:(cup.fill>2?0.75:0),last:now,iceT0:0};
+  }
+  var dt=Math.min(0.1,Math.max(0,(now-st.last)/1000));
+  st.last=now;
+  var active=(typeof S!=="undefined"&&S)&&(
+    (S.pouring&&cup.id===S.selCup)
+    ||(cup.inMachine&&S.hot&&S.hot.phase==="brewing")
+    ||(S.steamPour&&S.steamPour.mugId===cup.id));
+  if(active&&cup.fill>2){
+    /* 注ぐそばから泡が立つ(約1秒で全面) */
+    st.k+=(1-st.k)*(1-Math.exp(-dt*1.7));
+  }else if(dt>0){
+    var milk=cup.content==="iceLatte"||cup.content==="cafeLatte"
+      ||(MENUS[cup.content]&&MENUS[cup.content].milk);
+    var floor=cup.content==="iceCoffee"?0.06:(milk?0.02:0.05);
+    var tau=milk?7:(cup.content==="iceCoffee"?26:18);
+    st.k=floor+(st.k-floor)*Math.exp(-dt/tau);
+  }
+  /* 氷を落とすと泡が少し立つ */
+  if(typeof GL!=="undefined"&&GL.iceFx&&cup.id===S.selCup
+     &&st.iceT0!==GL.iceFx.t0&&(now-GL.iceFx.t0)>300){
+    st.iceT0=GL.iceFx.t0;
+    st.k=Math.min(1,st.k+0.25);
+  }
+  return st.k;
 }
 /* 冷蔵庫の容器: ピッチャー4種＋紙パック2種(アップル/牛乳)。
    注文はアイスコーヒー／アイスラテを加えた7種で、注文間隔は変えず、
@@ -9197,6 +9344,11 @@ try{
     if(typeof _sd.volume==="number") SOUND.volume=Math.max(0,Math.min(1,_sd.volume)); }
 }catch(e){}
 function saveSound(){ LS.set("sasomaruko_sound",JSON.stringify(SOUND)); }
+/* BGM(メニュー曲「MIDI再現＋ドラム」): デフォルトON。効果音のON/OFFとは独立で、
+   音量だけ効果音と共通のSOUND.volumeに追随する */
+var BGM_SET={on:LS.get("sasomaruko_bgm")!=="0"};
+var menuBgmStop=null, menuBgmDucked=false; /* 再生管理は候補曲コードの後ろの syncMenuBgm */
+var menuBgmDelayUntil=0; /* TAP TO START後0.3秒は曲を始めない */
 /* ガイド: 操作ヒントの重ね表示(タップで取る/長押しで注ぐ等)。デフォルトOFF */
 var GUIDE={on:LS.get("sasomaruko_guide")==="1"};
 function saveGuide(){ LS.set("sasomaruko_guide",GUIDE.on?"1":"0"); }
@@ -9237,17 +9389,57 @@ function buzz(pattern){
 }
 /* エフェクト軽減/ダークモード/文字サイズ/サイズ色分け/タップ判定拡大: 全部デフォルトOFF・標準 */
 var REDUCE_FX={on:LS.get("sasomaruko_reduce_fx")==="1"};
-/* シェーダー試作(確認用): 湯気・液体・画面の雰囲気・柔らかい影。
+/* シェーダー試作(確認用): 湯気・液体・SSS・ノーマルマップ・画面の雰囲気・柔らかい影。
    設定「表示」で個別オン/オフ、デフォルトON。オフで従来表示に戻る */
 var SHADER_FX={
   steam:{on:LS.get("sasomaruko_shader_steam")!=="0"},
   liquid:{on:LS.get("sasomaruko_shader_liquid")!=="0"},
+  sss:{on:LS.get("sasomaruko_shader_sss")!=="0"},
+  normal:{on:LS.get("sasomaruko_shader_normal")!=="0"},
   post:{on:LS.get("sasomaruko_shader_post")!=="0"},
-  shadow:{on:LS.get("sasomaruko_shader_shadow")!=="0"}
+  shadow:{on:LS.get("sasomaruko_shader_shadow")!=="0"},
+  wear:{on:LS.get("sasomaruko_shader_wear")!=="0"},
+  ao:{on:LS.get("sasomaruko_shader_ao")!=="0"},
+  reflect:{on:LS.get("sasomaruko_shader_reflect")!=="0"},
+  refract:{on:LS.get("sasomaruko_shader_refract")!=="0"},
+  volum:{on:LS.get("sasomaruko_shader_volum")!=="0"},
+  slosh:{on:LS.get("sasomaruko_shader_slosh")!=="0"},
+  blur:{on:LS.get("sasomaruko_shader_blur")!=="0"}
 };
+/* 描画の演出は設定「表示」で4カテゴリにまとめてオン/オフする。
+   中身は従来の個別キーそのままで、保存も個別キーへ書くので、既存の
+   保存設定はそのまま移行される(オン/オフが混ざっていたら「一部」と
+   表示し、タップで全部ON→全部OFFの順に揃う)。
+   デバッグのシェーダー確認だけは個別トグルのまま */
+var FX_CATEGORIES={
+  texture:{keys:["normal","wear"]},              /* ものの質感: 凹凸・使い古し */
+  light:{keys:["ao","reflect","volum","post","shadow"]}, /* 光と影 */
+  drink:{keys:["liquid","sss","refract","slosh"]},       /* 飲み物の見た目 */
+  motion:{keys:["steam","blur"]}                  /* 動きと湯気 */
+};
+var FX_LS_KEYS={steam:"sasomaruko_shader_steam",liquid:"sasomaruko_shader_liquid",
+  sss:"sasomaruko_shader_sss",normal:"sasomaruko_shader_normal",
+  post:"sasomaruko_shader_post",shadow:"sasomaruko_shader_shadow",
+  wear:"sasomaruko_shader_wear",ao:"sasomaruko_shader_ao",
+  reflect:"sasomaruko_shader_reflect",refract:"sasomaruko_shader_refract",
+  volum:"sasomaruko_shader_volum",slosh:"sasomaruko_shader_slosh",
+  blur:"sasomaruko_shader_blur"};
+function fxCategoryState(cat){
+  var ks=FX_CATEGORIES[cat].keys,on=0;
+  ks.forEach(function(k){ if(SHADER_FX[k].on) on++; });
+  return on===ks.length?"on":(on===0?"off":"part");
+}
+function setFxCategory(cat,on){
+  FX_CATEGORIES[cat].keys.forEach(function(k){
+    SHADER_FX[k].on=!!on; LS.set(FX_LS_KEYS[k],on?"1":"0");
+  });
+  LS.set("sasomaruko_fx_"+cat,on?"1":"0");
+}
 var DARK_MODE={on:LS.get("sasomaruko_dark")==="1"};
 var TEXT_SIZE={level:LS.get("sasomaruko_text_size")==="big"?"big":"normal"};
 var SIZE_COLOR={level:LS.get("sasomaruko_size_color")==="cb"?"cb":"normal"};
+/* 注文リスト表記: 標準(サイズ+名前)/プロ(S・Lだけ頭に付けMは無印)。デフォルト標準 */
+var ORDER_LABEL={level:LS.get("sasomaruko_order_label")==="pro"?"pro":"normal"};
 var BIG_TAP={on:LS.get("sasomaruko_big_tap")==="1"};
 /* プッシュ通知: デフォルトOFF。実装はグルチャの後ろの push* 関数群
    (ホーム画面に追加したGitHub版のみ購読できる) */
@@ -9545,7 +9737,7 @@ function updateRegiBeep(dt){
   }
 }
 /* ================= 店内環境音 =================
-   プレイ中だけ小さく流れる: エアコンの送風、客席のざわめき、
+   カウントダウン開始からプレイ中、小さく流れる: エアコンの送風、客席のざわめき、
    冷蔵庫コンプレッサーの間欠的な唸り、たまに食器のカチャッ・
    椅子を引く音。BGMは入れない。
    メニュー/ポーズ/終了では止める */
@@ -9564,7 +9756,7 @@ function startAmbient(){
     ensureAC();
     var master=AC.createGain(); master.gain.value=0;
     master.connect(AC.destination);
-    master.gain.linearRampToValueAtTime(SOUND.volume,AC.currentTime+1.2);
+    master.gain.linearRampToValueAtTime(SOUND.volume,AC.currentTime+0.9);
     var nodes=[];
     /* エアコン: 柔らかい送風ノイズ */
     nodes.push(ambientNoise(master,"lowpass",420,0.4,0.013));
@@ -10117,9 +10309,196 @@ function canvasTex(w,h,fn,rx,ry){
   if(rx){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,ry||1); }
   return t;
 }
+
+/* 金属面はノーマルマップで凹凸を作らず、ヘアライン+傷・指紋・曇りを
+   描いたプロシージャルテクスチャと環境マップ反射で質感を出す。
+   筋は一方向の直線だけにし、ノイズで位相を曲げない(うねり防止)。
+   色マップと粗さマップを同じ描画から作り、曇りは粗く・傷は滑らかに
+   反射するよう対応させる */
+var METAL_MAP_CACHE={};
+function metalMaps(kind,tintable){
+  kind=kind||"machine";
+  var key=kind+(tintable?"-tint":"-steel");
+  if(METAL_MAP_CACHE[key]) return METAL_MAP_CACHE[key];
+  var W=512,H=512;
+  var cc=document.createElement("canvas"); cc.width=W; cc.height=H;
+  var rc=document.createElement("canvas"); rc.width=W; rc.height=H;
+  var g=cc.getContext("2d"), r=rc.getContext("2d");
+  var seed=kind==="counter"?1907:(kind==="washer"?2903:1201);
+  function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
+  /* ステンレスは中間のグレー。明るくしすぎると白いプラスチックに見える。
+     tintableはマテリアル色と掛かるので、その分明るめに置く */
+  g.fillStyle=tintable?"#c6cfd5":(kind==="counter"?"#98a5ae":"#9fabb4");
+  g.fillRect(0,0,W,H);
+  r.fillStyle="#8f8f8f"; r.fillRect(0,0,W,H);
+  /* ヘアライン: 縦一方向の細い直線のみ。太く濃いと線まみれに見えるので、
+     筋は1px・ごく薄くし、近づいた時だけ分かる程度に留める。
+     鉄感は色と反射で出す。粗さマップ側はさらに弱め、映り込みが
+     筋状に割れないようにする */
+  for(var x=0;x<W;x++){
+    var a=0.010+rnd()*0.026, light=rnd()<0.52;
+    g.fillStyle=light?"rgba(255,255,255,"+(a*0.8)+")":"rgba(34,44,52,"+a+")";
+    g.fillRect(x,0,1,H);
+    r.fillStyle=(light?"rgba(255,255,255,":"rgba(0,0,0,")+(a*0.35)+")";
+    r.fillRect(x,0,1,H);
+  }
+  /* 筋の束ではなく、幅広く薄い明暗のうねりだけを重ねる(線に見せない) */
+  for(var i=0;i<26;i++){
+    var bx=Math.floor(rnd()*W), bw=10+Math.floor(rnd()*25), ba=0.008+rnd()*0.013;
+    g.fillStyle=(rnd()<0.5?"rgba(255,255,255,":"rgba(34,44,52,")+ba+")";
+    g.fillRect(bx,0,bw,H);
+    r.fillStyle=(rnd()<0.5?"rgba(255,255,255,":"rgba(0,0,0,")+(ba*0.3)+")";
+    r.fillRect(bx,0,bw,H);
+  }
+  for(i=0;i<36;i++){
+    var lx=Math.floor(rnd()*W), la=0.025+rnd()*0.035;
+    g.fillStyle=(rnd()<0.5?"rgba(255,255,255,":"rgba(30,40,48,")+la+")";
+    g.fillRect(lx,0,1,H);
+  }
+  function wrapped(fn){
+    for(var oy=-1;oy<=1;oy++)for(var ox=-1;ox<=1;ox++) fn(ox*W,oy*H);
+  }
+  function smudge(cx,cy,rx,ry,alpha,stain){
+    wrapped(function(ox,oy){
+      for(var k=5;k>=1;k--){
+        var f=k/5;
+        g.fillStyle=stain?"rgba(122,96,64,"+(alpha/4)+")"
+                         :"rgba(255,255,255,"+(alpha/4)+")";
+        g.beginPath(); g.ellipse(cx+ox,cy+oy,rx*f,ry*f,0,0,7); g.fill();
+        r.fillStyle="rgba(255,255,255,"+(alpha*0.55)+")";
+        r.beginPath(); r.ellipse(cx+ox,cy+oy,rx*f,ry*f,0,0,7); r.fill();
+      }
+    });
+  }
+  function fingerprint(cx,cy,sc,rot){
+    wrapped(function(ox,oy){
+      [g,r].forEach(function(ctx,ci){
+        ctx.save(); ctx.translate(cx+ox,cy+oy); ctx.rotate(rot);
+        ctx.lineWidth=1.1;
+        for(var k=1;k<=5;k++){
+          ctx.strokeStyle=ci?"rgba(255,255,255,0.07)"
+                             :"rgba(255,255,255,0.04)";
+          ctx.beginPath();
+          ctx.ellipse(0,0,(4+k*3.2)*sc,(6+k*4.4)*sc,0,Math.PI*0.15,Math.PI*1.55);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+    });
+  }
+  function scratch(x,y,len,ang,alpha){
+    var dx=Math.sin(ang)*len, dy=Math.cos(ang)*len;
+    wrapped(function(ox,oy){
+      g.strokeStyle=(rnd()<0.62?"rgba(255,255,255,":"rgba(70,86,97,")+alpha+")";
+      g.lineWidth=1;
+      g.beginPath(); g.moveTo(x+ox,y+oy); g.lineTo(x+dx+ox,y+dy+oy); g.stroke();
+      r.strokeStyle="rgba(0,0,0,"+(alpha*1.15)+")";
+      r.lineWidth=1;
+      r.beginPath(); r.moveTo(x+ox,y+oy); r.lineTo(x+dx+ox,y+dy+oy); r.stroke();
+    });
+  }
+  var smudges=kind==="washer"?14:(kind==="counter"?10:16);
+  for(i=0;i<smudges;i++)
+    smudge(rnd()*W,rnd()*H,34+rnd()*82,24+rnd()*58,0.035+rnd()*0.045,false);
+  var prints=kind==="counter"?6:10;
+  for(i=0;i<prints;i++)
+    fingerprint(rnd()*W,rnd()*H,0.8+rnd()*0.7,(rnd()-0.5)*0.9);
+  var scratches=kind==="counter"?44:(kind==="washer"?18:16);
+  for(i=0;i<scratches;i++)
+    scratch(rnd()*W,rnd()*H,34+rnd()*(kind==="counter"?230:130),
+      (rnd()-0.5)*(kind==="counter"?0.7:0.36),0.03+rnd()*0.055);
+  if(kind==="counter"){
+    for(i=0;i<6;i++) /* 作業で付く横向きの傷は少数だけ */
+      scratch(rnd()*W,rnd()*H,40+rnd()*130,1.15+rnd()*0.5,0.025+rnd()*0.04);
+    for(i=0;i<7;i++)
+      smudge(rnd()*W,rnd()*H,28+rnd()*64,18+rnd()*40,0.025+rnd()*0.03,true);
+  }
+  if(kind==="washer"){
+    for(i=0;i<34;i++){ /* 水滴の輪と縦の垂れ跡 */
+      var wx=rnd()*W, wy=rnd()*H, wr=3+rnd()*11;
+      wrapped(function(ox,oy){
+        g.strokeStyle="rgba(255,255,255,"+(0.025+rnd()*0.04)+")";
+        g.lineWidth=1.2;
+        g.beginPath(); g.ellipse(wx+ox,wy+oy,wr,wr*0.72,0,0,7); g.stroke();
+        r.strokeStyle="rgba(255,255,255,0.06)";
+        r.beginPath(); r.ellipse(wx+ox,wy+oy,wr,wr*0.72,0,0,7); r.stroke();
+      });
+    }
+    for(i=0;i<16;i++){
+      var dx2=rnd()*W, dy2=rnd()*H, dl=70+rnd()*230;
+      wrapped(function(ox,oy){
+        g.fillStyle="rgba(255,255,255,"+(0.015+rnd()*0.03)+")";
+        g.fillRect(dx2+ox,dy2+oy,1+rnd()*1.5,dl);
+        r.fillStyle="rgba(255,255,255,0.05)";
+        r.fillRect(dx2+ox,dy2+oy,1.5,dl);
+      });
+    }
+  }
+  var map=new THREE.CanvasTexture(cc);
+  if(THREE.SRGBColorSpace) map.colorSpace=THREE.SRGBColorSpace;
+  var rough=new THREE.CanvasTexture(rc);
+  if(THREE.NoColorSpace) rough.colorSpace=THREE.NoColorSpace;
+  [map,rough].forEach(function(t){
+    /* 異方性を強くすると斜め・遠目でも筋がくっきり残り線まみれになる。
+       弱めて、筋は近づいた時だけ分かる程度にする */
+    t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4;
+  });
+  var maps={map:map,rough:rough};
+  METAL_MAP_CACHE[key]=maps;
+  return maps;
+}
+function metalTexClone(src,rx,ry){
+  var t=src.clone();
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(rx,ry); t.anisotropy=4; t.needsUpdate=true;
+  return t;
+}
+function metalFinish(mat,kind,rx,ry){
+  if(!mat) return mat;
+  kind=kind||"machine";
+  if(!mat.userData) mat.userData={};
+  var ownMap=!mat.map||!!mat.userData.metalKind;
+  var tintable=ownMap&&mat.color&&mat.color.getHex()!==0xffffff;
+  var maps=metalMaps(kind,tintable);
+  if(!ownMap&&mat.map.repeat){ rx=rx||mat.map.repeat.x; ry=ry||mat.map.repeat.y; }
+  rx=rx||2; ry=ry||(kind==="counter"?8:2);
+  if(ownMap) mat.map=metalTexClone(maps.map,rx,ry);
+  mat.roughnessMap=metalTexClone(maps.rough,rx,ry);
+  /* 金属として作られた材質(metalness>=0.55)はステンレスらしく
+     metalnessを高く・roughnessを低く寄せる。拡散光が残ると
+     白いプラスチック/木に見えるため。扉枠のような非金属は触らない */
+  if(ownMap&&(mat.metalness||0)>=0.55){
+    mat.metalness=Math.max(mat.metalness,kind==="counter"?0.92:0.90);
+    mat.roughness=Math.min(mat.roughness==null?0.4:mat.roughness,
+                           kind==="counter"?0.42:0.38);
+  }
+  if((mat.metalness||0)>=0.55) mat.userData.metalBase=mat.metalness;
+  mat.normalMap=null;
+  delete mat.userData.normalScaleBase;
+  mat.userData.metalKind=kind;
+  if(typeof NORMAL_MATS!=="undefined"){
+    var ni=NORMAL_MATS.indexOf(mat);
+    if(ni>=0) NORMAL_MATS.splice(ni,1);
+  }
+  mat.needsUpdate=true;
+  return mat;
+}
+/* 環境マップ反射が弱い設定ではmetalnessも下げて拡散光を戻す
+   (反射なしの高metalnessは真っ黒になるため) */
+function metalnessForReflect(mat,k){
+  if(!mat||!mat.userData||mat.userData.metalBase==null) return;
+  mat.metalness=mat.userData.metalBase*(0.42+0.58*Math.min(1,Math.max(0,k)));
+}
 function stdMat(color,rough,metal,extra){
   var m=new THREE.MeshStandardMaterial({color:color,roughness:rough==null?0.6:rough,metalness:metal||0});
   if(extra) for(var k in extra) m[k]=extra[k];
+  /* 金属面はヘアラインテクスチャ+環境マップ反射で質感を出す
+     (機器・冷蔵庫・ウォッシャー・製氷機・ドリンク机・天板など一括)。
+     ノーマルマップは付けない */
+  if((metal||0)>=0.55){
+    metalFinish(m,"machine");
+    reflectShaderify(m,0.68);
+  }
   return m;
 }
 function box(parent,w,h,d,x,y,z,mat,cast,rounded){
@@ -10183,8 +10562,18 @@ async function init3D(onStep){
       builders[bi][0]();
       await preloadYield();
     }
+    /* 金属マテリアルはmetalFinish/reflect側で調整済みなので一律減衰はしない。
+       環境マップを持たない金属風パネルだけ、共有マテリアルに一度だけ弱める */
+    var dampedMats=[];
     GL.scene.traverse(function(o){
-      if(o.material&&o.material.metalness!=null) o.material.metalness*=0.35;
+      if(!o.material) return;
+      (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
+        if(dampedMats.indexOf(m)>=0) return;
+        dampedMats.push(m);
+        if(m.metalness!=null&&m.metalness>0.45&&
+           !(m.userData&&(m.userData.metalKind||m.userData.reflectBase!=null)))
+          m.metalness*=0.55;
+      });
     });
     GL.ready=true;
     applyShaderFx();
@@ -10249,6 +10638,7 @@ function applyQuality(){
     applyQualityTo(MB.renderer,MB.scene,MB.sun,q.menuPR);
     MB.w=0; MB.h=0; resizeMenuBg(true);
   }
+  applyShaderFx(); /* SSS・ノーマルマップの画質連動を反映 */
 }
 /* ---------- シェーダー試作(確認用) ----------
    湯気・液体・画面の雰囲気(ポストエフェクト)・柔らかい影を
@@ -10262,55 +10652,107 @@ function applyQuality(){
 var LIQUID_SHADER_TIME={value:0};
 /* 透明なもの(アイスティー/アップル/アイスコーヒー/ほうじ茶ストレート等)は高く、
    透明じゃないもの(ラテ系・牛乳入り・抹茶ラテ・ほうじ茶ラテ等)はほぼ0で不透明に */
-var LIQUID_CLEAR={iceTea:0.95,apple:0.9,iceHojicha:0.85,straightTea:0.9,
+var LIQUID_CLEAR={iceTea:0.95,apple:0.95,iceHojicha:0.85,straightTea:0.9,
   yuzuTea:0.85,iceCoffee:0.82,blend:0.55,american:0.6,
   iceRoyal:0.05,iceLatte:0.08,iceMatcha:0.05,cafeLatte:0.05,
   hotRoyal:0.05,hotHojicha:0.05,hotMatcha:0.05,milk:0};
+/* SSS(サブサーフェススキャタリング近似)の強さ: 牛乳・ラテ系は光が中で
+   散るので強く、コーヒーのような濃い液体は弱くする。アップルは澄んだ
+   琥珀色なので、強くすると白茶色に濁ってしまうため弱くする */
+var LIQUID_SSS={iceTea:0.55,apple:0.32,iceHojicha:0.5,straightTea:0.55,
+  yuzuTea:0.75,iceCoffee:0.28,blend:0.22,american:0.32,
+  iceRoyal:0.9,iceLatte:0.95,iceMatcha:0.85,cafeLatte:0.95,
+  hotRoyal:0.9,hotHojicha:0.85,hotMatcha:0.85,milk:1,mixed:0.6};
+function liquidSssOf(menuId){
+  return LIQUID_SSS[menuId]!=null?LIQUID_SSS[menuId]:0.5;
+}
+/* 画質連動: 低ではSSSを止め、中では弱める(重さ対策) */
+function sssStrength(){
+  if(!SHADER_FX.sss.on) return 0;
+  return QUALITY.level==="low"?0:(QUALITY.level==="mid"?0.65:1);
+}
 function liquidIsClear(menuId){ return liquidClearOf(menuId)>0.6; }
 function liquidOpacityOf(menuId){ return liquidIsClear(menuId)?0.96:0.98; }
 function liquidClearOf(menuId){
   return LIQUID_CLEAR[menuId]!=null?LIQUID_CLEAR[menuId]:0.5;
 }
-function setLiquidClear(mat,clearK){
+function setLiquidClear(mat,clearK,menuId){
   if(!mat||!mat.userData) return;
   mat.userData.liquidClearVal=clearK;
   if(mat.userData.liquidClearUniform) mat.userData.liquidClearUniform.value=clearK;
+  if(menuId!=null){
+    mat.userData.liquidSssVal=liquidSssOf(menuId);
+    if(mat.userData.liquidSssKUniform)
+      mat.userData.liquidSssKUniform.value=mat.userData.liquidSssVal;
+  }
 }
 /* y0/y1: ローカル座標での液の底/液面(グラデーションの正規化用)。
-   surf=trueは液面円盤用(半径方向の縁の明るさ) */
-function liquidShaderify(mat,y0,y1,surf,flip){
+   surf=trueは液面円盤用(半径方向の縁の明るさ)。
+   sssOnly=trueはマグ・ビーカー用で、吸収グラデーションは掛けず
+   SSSの透け感だけを足す(陶器マグの中身を暗く潰さないため) */
+function liquidShaderify(mat,y0,y1,surf,flip,sssOnly){
   if(!mat||(mat.userData&&mat.userData.liquidShader)) return mat;
   mat.userData.liquidShader=true;
+  mat.userData.sloshVec=new THREE.Vector2(); /* 液面の傾き(ax,az)。sync3Dが書く */
   mat.userData.liquidClearVal=0.8;
+  mat.userData.liquidSssVal=0.5;
   if(!GL.liquidMats) GL.liquidMats=[];
   GL.liquidMats.push(mat);
   if(GL.liquidMats.length>400) GL.liquidMats.splice(0,GL.liquidMats.length-400);
   mat.onBeforeCompile=function(shader){
     shader.uniforms.uLiquidTime=LIQUID_SHADER_TIME;
     shader.uniforms.uLiquidOn={value:SHADER_FX.liquid.on?1:0};
+    shader.uniforms.uSssOn={value:sssStrength()};
+    shader.uniforms.uSssK={value:mat.userData.liquidSssVal};
+    shader.uniforms.uLiqGrad={value:sssOnly?0:1};
     shader.uniforms.uLiquidClear={value:mat.userData.liquidClearVal};
     shader.uniforms.uLiqY0={value:y0};
     shader.uniforms.uLiqY1={value:y1};
     shader.uniforms.uLiqSurf={value:surf?1:0};
     shader.uniforms.uLiqFlip={value:flip?1:0};
+    shader.uniforms.uSlosh={value:mat.userData.sloshVec};
+    shader.uniforms.uLiqY0v={value:y0};
+    shader.uniforms.uLiqY1v={value:y1};
+    shader.uniforms.uLiqSurfv={value:surf?1:0};
     mat.userData.liquidUniform=shader.uniforms.uLiquidOn;
+    mat.userData.liquidSssUniform=shader.uniforms.uSssOn;
+    mat.userData.liquidSssKUniform=shader.uniforms.uSssK;
     mat.userData.liquidClearUniform=shader.uniforms.uLiquidClear;
     shader.vertexShader=
-      "varying vec3 vLiqPos; varying vec3 vLiqN; varying vec3 vLiqV;\n"
+      "uniform vec2 uSlosh; uniform float uLiqY0v; uniform float uLiqY1v;\n"
+      +"uniform float uLiqSurfv;\n"
+      +"varying vec3 vLiqPos; varying vec3 vLiqN; varying vec3 vLiqV;\n"
+      +"varying vec3 vLiqWN; varying vec3 vLiqWP;\n"
       +shader.vertexShader.replace("#include <begin_vertex>",
         "#include <begin_vertex>\n"
+        /* 液体の揺れ: 液面だけ傾くよう、底は固定・上ほど大きくずらす。
+           ワールドでの高さ変化になるようモデルスケールで割り戻す */
+        +"if(uLiqSurfv>0.5){\n"
+        +"  transformed.z+=uSlosh.y*position.x+uSlosh.x*position.y;\n"
+        +"}else{\n"
+        +"  float slW=smoothstep(uLiqY0v,uLiqY1v,position.y);\n"
+        +"  float slSx=length(modelMatrix[0].xyz);\n"
+        +"  float slSy=max(length(modelMatrix[1].xyz),0.001);\n"
+        +"  float slSz=length(modelMatrix[2].xyz);\n"
+        +"  transformed.y+=(uSlosh.y*position.x*slSx"
+        +"    -uSlosh.x*position.z*slSz)*slW/slSy;\n"
+        +"}\n"
         +"vLiqPos=position;\n"
         +"vLiqN=normalize(normalMatrix*normal);\n"
-        +"vLiqV=-(modelViewMatrix*vec4(position,1.0)).xyz;");
+        +"vLiqV=-(modelViewMatrix*vec4(position,1.0)).xyz;\n"
+        +"vLiqWN=normalize(mat3(modelMatrix)*normal);\n"
+        +"vLiqWP=(modelMatrix*vec4(position,1.0)).xyz;");
     shader.fragmentShader=
       "uniform float uLiquidTime; uniform float uLiquidOn;\n"
+      +"uniform float uSssOn; uniform float uSssK; uniform float uLiqGrad;\n"
       +"uniform float uLiquidClear; uniform float uLiqY0; uniform float uLiqY1;\n"
       +"uniform float uLiqFlip;\n"
       +"uniform float uLiqSurf;\n"
       +"varying vec3 vLiqPos; varying vec3 vLiqN; varying vec3 vLiqV;\n"
+      +"varying vec3 vLiqWN; varying vec3 vLiqWP;\n"
       +shader.fragmentShader.replace("#include <color_fragment>",
         "#include <color_fragment>\n"
-        +"if(uLiquidOn>0.5){\n"
+        +"if(uLiquidOn>0.5&&uLiqGrad>0.5){\n"
         +"  float liqFres=pow(1.0-abs(dot(normalize(vLiqN),normalize(vLiqV))),2.5);\n"
         +"  if(uLiqSurf>0.5){\n"
         /* 液面: 縁が明るいメニスカス+ゆっくり揺れる照り返しの輪 */
@@ -10348,15 +10790,43 @@ function liquidShaderify(mat,y0,y1,surf,flip){
         +"    diffuseColor.rgb+=vec3(1.0,0.95,0.85)*smoothstep(0.78,1.0,liqCa)"
         +"      *smoothstep(0.5,1.0,liqT)*0.16*uLiquidClear;\n"
         +"  }\n"
-        +"}");
+        +"}\n"
+        /* SSS近似: 光が液体の中に入って散り、反対側から透けて出る感じ。
+           後方散乱(視線の先に光源があるほど強い)+ラップ拡散(明暗の
+           境目を柔らかく回す)+厚み近似(縁・液面近くほど薄く透ける)。
+           光源位置は店内のキー光と暖色ポイントライトに合わせる */
+        +"if(uSssOn>0.001&&uSssK>0.001){\n"
+        +"  vec3 sssN=normalize(vLiqWN);\n"
+        +"  vec3 sssV=normalize(cameraPosition-vLiqWP);\n"
+        +"  float sssNdv=abs(dot(sssN,sssV));\n"
+        +"  float sssThin;\n"
+        +"  if(uLiqSurf>0.5){\n"
+        +"    float sssR=clamp(length(vLiqPos.xy)/0.0418,0.0,1.0);\n"
+        +"    sssThin=0.35+0.65*smoothstep(0.45,1.0,sssR);\n"
+        +"  }else{\n"
+        +"    float sssT=clamp((vLiqPos.y-uLiqY0)/max(0.0001,uLiqY1-uLiqY0),0.0,1.0);\n"
+        +"    sssThin=pow(1.0-sssNdv,1.6)*0.75+smoothstep(0.72,1.0,sssT)*0.45;\n"
+        +"  }\n"
+        +"  vec3 sssL1=normalize(vec3(0.6,3.4,0.8)-vLiqWP);\n"
+        +"  vec3 sssL2=normalize(vec3(1.8,2.4,-1.5)-vLiqWP);\n"
+        +"  float sssBack=pow(clamp(dot(-sssV,sssL1),0.0,1.0),2.0)*0.9\n"
+        +"    +pow(clamp(dot(-sssV,sssL2),0.0,1.0),2.0)*0.55;\n"
+        +"  float sssWrap=pow(clamp((dot(sssN,sssL1)+0.65)/1.65,0.0,1.0),2.0)*0.5\n"
+        +"    +pow(clamp((dot(sssN,sssL2)+0.65)/1.65,0.0,1.0),2.0)*0.3;\n"
+        +"  vec3 sssCol=pow(max(diffuseColor.rgb,vec3(0.015)),vec3(0.52))\n"
+        +"    *vec3(1.06,0.93,0.78);\n"
+        +"  float sssAmt=uSssOn*uSssK*(sssBack*1.1+sssWrap*0.85)\n"
+        +"    *(0.45+0.55*clamp(sssThin,0.0,1.0));\n"
+        +"  diffuseColor.rgb+=sssCol*sssAmt*0.85;\n"
+        +"}\n");
   };
-  mat.customProgramCacheKey=function(){ return "liquidShader1"; };
+  mat.customProgramCacheKey=function(){ return "liquidShader3"; };
   return mat;
 }
 /* 透明ガラス: 実物写真のコップは正面がほぼ無色透明で、縁(フレネル)と
    縦の照り返しの筋だけが見える。白い半透明板にすると液体が濁って見えるので、
    アルファを視線角度で決める。base=正面の濃さ / edge=縁の濃さ */
-function clearGlassMat(base,edge,stripe,dark){
+function clearGlassMat(base,edge,stripe,dark,refrK){
   if(stripe==null) stripe=0.22;
   var mat=new THREE.MeshPhysicalMaterial({color:0xf4fafc,roughness:0.04,
     transparent:true,opacity:1,depthWrite:false,side:THREE.DoubleSide});
@@ -10382,13 +10852,19 @@ function clearGlassMat(base,edge,stripe,dark){
         +"}\n");
   };
   mat.customProgramCacheKey=function(){ return "clearGlass"+base+"_"+edge+"_"+stripe+"_"+(dark?1:0); };
-  return mat;
+  return refrShaderify(mat,refrK==null?1:refrK);
 }
-/* 湯気: ビルボード面にノイズの流れを描くシェーダー。従来の球パフの代わり */
+/* 湯気: ビルボード面の中でレイマーチングして体積感を出す。
+   視線方向に密度を積分するので、中心が濃く縁が薄い塊になる。
+   ステップ数は画質連動(低7/中11/高16)。光の筋ON時は暖色に寄る */
+function steamSteps(){
+  return QUALITY.level==="low"?7:(QUALITY.level==="mid"?11:16);
+}
 function makeSteamShaderMat(seed){
   return new THREE.ShaderMaterial({
     transparent:true,depthWrite:false,
-    uniforms:{uTime:{value:0},uSeed:{value:seed},uAlpha:{value:0}},
+    uniforms:{uTime:{value:0},uSeed:{value:seed},uAlpha:{value:0},
+      uSteps:{value:steamSteps()},uWarm:{value:0}},
     vertexShader:[
       "varying vec2 vUv;",
       "void main(){",
@@ -10401,6 +10877,7 @@ function makeSteamShaderMat(seed){
     ].join("\n"),
     fragmentShader:[
       "uniform float uTime; uniform float uSeed; uniform float uAlpha;",
+      "uniform float uSteps; uniform float uWarm;",
       "varying vec2 vUv;",
       "float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }",
       "float noise(vec2 p){",
@@ -10414,16 +10891,34 @@ function makeSteamShaderMat(seed){
       "  for(int i=0;i<3;i++){ v+=a*noise(p); p=p*2.1+vec2(3.7,1.3); a*=0.5; }",
       "  return v;",
       "}",
+      "float density(vec3 q){",
+      "  float r=length(q*vec3(1.0,0.82,1.0));",
+      "  float shape=smoothstep(0.5,0.10,r);",
+      "  if(shape<0.001) return 0.0;",
+      "  vec2 p=q.xy*3.2+uSeed*17.0+vec2(q.z*1.7,-q.z*1.1);",
+      "  p.y-=uTime*0.55;",
+      "  p.x+=sin(uTime*0.9+uSeed*9.0+q.y*4.0)*0.18;",
+      "  float n=fbm(p);",
+      "  return shape*smoothstep(0.30,0.80,n);",
+      "}",
       "void main(){",
       "  vec2 c=vUv-0.5;",
-      "  float shape=smoothstep(0.5,0.08,length(c*vec2(1.0,0.82)));",
-      "  vec2 p=vUv*3.0+uSeed*17.0;",
-      "  p.y-=uTime*0.55;",
-      "  p.x+=sin(uTime*0.9+uSeed*9.0+vUv.y*4.0)*0.18;",
-      "  float n=fbm(p);",
-      "  float a=shape*smoothstep(0.32,0.78,n)*uAlpha;",
+      "  float acc=0.0; float bright=0.0;",
+      "  float k=3.4/max(uSteps,1.0);",
+      "  for(int i=0;i<24;i++){",
+      "    if(float(i)>=uSteps) break;",
+      "    float z=mix(-0.45,0.45,(float(i)+0.5)/uSteps);",
+      "    float d=density(vec3(c,z));",
+      "    float w=(1.0-acc)*d*k;",
+      "    acc+=w;",
+      "    bright+=w*(0.82+0.36*(z+0.45));", /* 手前ほど明るい近似ライティング */
+      "    if(acc>0.985) break;",
+      "  }",
+      "  float a=clamp(acc,0.0,1.0)*uAlpha;",
       "  if(a<0.003) discard;",
-      "  gl_FragColor=vec4(vec3(0.97,0.99,1.0),a);",
+      "  vec3 col=mix(vec3(0.95,0.98,1.0),vec3(1.0,0.93,0.82),uWarm);",
+      "  col*=0.75+0.45*clamp(bright,0.0,1.0);",
+      "  gl_FragColor=vec4(col,a);",
       "  #include <colorspace_fragment>",
       "}"
     ].join("\n")
@@ -10440,13 +10935,22 @@ function ensurePostFx(){
     var mat=new THREE.ShaderMaterial({
       depthTest:false,depthWrite:false,
       uniforms:{tDiffuse:{value:null},uTime:{value:0},
-        uRes:{value:new THREE.Vector2(1,1)}},
+        uRes:{value:new THREE.Vector2(1,1)},uBlur:{value:0},uPostOn:{value:1}},
       vertexShader:[
         "varying vec2 vUv;",
         "void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }"
       ].join("\n"),
       fragmentShader:[
         "uniform sampler2D tDiffuse; uniform float uTime; uniform vec2 uRes;",
+        "uniform float uBlur; uniform float uPostOn;",
+        "vec3 sampleBlur(vec2 uv){",
+        "  if(uBlur<0.0001) return texture2D(tDiffuse,uv).rgb;",
+        "  vec2 dir=(uv-0.5)*uBlur;",
+        "  vec3 c=texture2D(tDiffuse,uv).rgb*0.4;",
+        "  c+=texture2D(tDiffuse,uv-dir).rgb*0.3;",
+        "  c+=texture2D(tDiffuse,uv+dir).rgb*0.3;",
+        "  return c;",
+        "}",
         "varying vec2 vUv;",
         "float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }",
         "void main(){",
@@ -10454,9 +10958,10 @@ function ensurePostFx(){
         "  float r2=dot(d,d);",
         "  vec2 ca=d*r2*0.012;",
         "  vec3 col;",
-        "  col.r=texture2D(tDiffuse,vUv+ca).r;",
-        "  col.g=texture2D(tDiffuse,vUv).g;",
-        "  col.b=texture2D(tDiffuse,vUv-ca).b;",
+        "  col.r=sampleBlur(vUv+ca).r;",
+        "  col.g=sampleBlur(vUv).g;",
+        "  col.b=sampleBlur(vUv-ca).b;",
+        "  vec3 rawCol=col;",
         "  vec2 px=vec2(2.0)/uRes;",
         "  vec3 glow=(texture2D(tDiffuse,vUv+vec2(px.x,0.0)).rgb",
         "    +texture2D(tDiffuse,vUv-vec2(px.x,0.0)).rgb",
@@ -10469,6 +10974,7 @@ function ensurePostFx(){
         "  col=(col-0.5)*1.05+0.5;",
         "  col*=1.0-r2*0.55;",
         "  col+=(hash(vUv*uRes+fract(uTime)*371.0)-0.5)*0.016;",
+        "  col=mix(rawCol,col,uPostOn);",
         "  gl_FragColor=vec4(col,1.0);",
         "  #include <colorspace_fragment>",
         "}"
@@ -10490,8 +10996,30 @@ function ensurePostFx(){
    毎フレームの描画側で状態を見るのでここでは何もしない。
    柔らかい影はPCFSoft+高解像度。VSMは床に丸い影の塊(にじみ)が出たので使わない */
 function applyShaderFx(){
-  if(GL.liquidMats) GL.liquidMats.forEach(function(m){
+  var seen=[];
+  function syncLiquidMat(m){
+    if(!m||!m.userData||!m.userData.liquidShader||seen.indexOf(m)>=0) return;
+    seen.push(m);
     if(m.userData.liquidUniform) m.userData.liquidUniform.value=SHADER_FX.liquid.on?1:0;
+    if(m.userData.liquidSssUniform) m.userData.liquidSssUniform.value=sssStrength();
+    if(m.userData.liquidSssKUniform&&m.userData.liquidSssVal!=null)
+      m.userData.liquidSssKUniform.value=m.userData.liquidSssVal;
+  }
+  if(GL.liquidMats) GL.liquidMats.forEach(syncLiquidMat);
+  /* リスト上限で押し出されたマテリアルが画面に残っていても取りこぼさない */
+  if(GL.scene) GL.scene.traverse(function(o){
+    if(!o.material) return;
+    (Array.isArray(o.material)?o.material:[o.material]).forEach(syncLiquidMat);
+  });
+  applyNormalFx();
+  if(typeof applyWearFx==="function") applyWearFx();
+  if(typeof applyAoFx==="function") applyAoFx();
+  if(typeof applyReflectFx==="function") applyReflectFx();
+  if(typeof applyRefractFx==="function") applyRefractFx();
+  if(typeof applyVolumFx==="function") applyVolumFx();
+  if(GL.steamShader) GL.steamShader.forEach(function(sp){
+    sp.mat.uniforms.uSteps.value=steamSteps();
+    sp.mat.uniforms.uWarm.value=volumStrength()*0.8;
   });
   if(!GL.renderer) return;
   var type=SHADER_FX.shadow.on?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
@@ -10524,7 +11052,34 @@ function renderStage(ts){
   if(GL.steamShader) GL.steamShader.forEach(function(sp){
     sp.mat.uniforms.uTime.value=ts/1000;
   });
-  if(SHADER_FX.post.on&&ensurePostFx()){
+  /* 光の筋の明滅と、スチーム中の湯気まわりの増光 */
+  GL._steamGlow=(GL._steamGlow||0)
+    +(((GL._steamOn&&SHADER_FX.volum.on)?1:0)-(GL._steamGlow||0))*0.06;
+  if(typeof VOL_ITEMS!=="undefined") VOL_ITEMS.forEach(function(it){
+    it.mat.uniforms.uTime.value=ts/1000;
+    if(it.steam)
+      it.mat.uniforms.uOpacity.value=it.base*volumStrength()
+        *(0.55+1.15*GL._steamGlow);
+  });
+  /* モーションブラー(軽いやつ): カメラの移動量に応じて弱くにじませる。
+     画質「低」では切って性能優先 */
+  var blurK=(SHADER_FX.blur.on&&QUALITY.level!=="low")
+    ?(QUALITY.level==="mid"?0.55:1):0;
+  if(GL.camera){
+    if(!GL._prevCamPos){
+      GL._prevCamPos=GL.camera.position.clone();
+      GL._prevCamQuat=GL.camera.quaternion.clone();
+      GL._blurAmt=0;
+    }
+    var camMove=GL.camera.position.distanceTo(GL._prevCamPos)
+      +GL.camera.quaternion.angleTo(GL._prevCamQuat)*0.6;
+    GL._prevCamPos.copy(GL.camera.position);
+    GL._prevCamQuat.copy(GL.camera.quaternion);
+    var blurTarget=Math.min(0.014,camMove*0.05)*blurK;
+    GL._blurAmt+=(blurTarget-GL._blurAmt)*0.45;
+    if(GL._blurAmt<0.0002) GL._blurAmt=0;
+  }
+  if((SHADER_FX.post.on||GL._blurAmt>0)&&ensurePostFx()){
     var post=GL.postFx, size=new THREE.Vector2();
     GL.renderer.getDrawingBufferSize(size);
     if(post.target.width!==size.x||post.target.height!==size.y)
@@ -10535,6 +11090,8 @@ function renderStage(ts){
     post.mat.uniforms.tDiffuse.value=post.target.texture;
     post.mat.uniforms.uTime.value=ts/1000;
     post.mat.uniforms.uRes.value.copy(size);
+    post.mat.uniforms.uBlur.value=GL._blurAmt||0;
+    post.mat.uniforms.uPostOn.value=SHADER_FX.post.on?1:0;
     GL.renderer.render(post.scene,post.camera);
   }else{
     GL.renderer.render(GL.scene,GL.camera);
@@ -10556,6 +11113,590 @@ function buildLights(){
 }
 
 /* ---------- テクスチャ(面の質感はジオメトリでなくテクスチャ) ---------- */
+/* ---------- ノーマルマップ(プロシージャル生成) ----------
+   青タイル・レンガ・木目・床などの凹凸を、高さマップから生成した
+   ノーマルマップで出す。ポリゴンは増やさず、光の当たり方だけが
+   変わる。色テクスチャと同じ繰り返し(repeat)に合わせて生成し、
+   登録したマテリアルは設定「質感の凹凸」と画質(低=無効・中=弱め)で
+   normalScaleをまとめて切り替える */
+var NORMAL_MATS=[];
+var NORMAL_TEX_CACHE={};
+function normalStrength(){
+  if(!SHADER_FX.normal.on) return 0;
+  return QUALITY.level==="low"?0:(QUALITY.level==="mid"?0.55:1);
+}
+function applyNormalFx(){
+  if(typeof NORMAL_MATS==="undefined"||!NORMAL_MATS) return;
+  var k=normalStrength();
+  NORMAL_MATS.forEach(function(m){
+    var sc=(m.userData.normalScaleBase||1)*k;
+    if(m.normalScale) m.normalScale.set(sc,sc);
+  });
+}
+function nmSmooth(a,b,x){
+  var t=Math.max(0,Math.min(1,(x-a)/(b-a)));
+  return t*t*(3-2*t);
+}
+function nmHash(ix,iy,seed){
+  var n=Math.imul(ix,374761393)^Math.imul(iy,668265263)
+    ^Math.imul(seed,974634211);
+  n=Math.imul(n^(n>>>13),1274126177);
+  return ((n^(n>>>16))>>>0)/4294967295;
+}
+/* 繰り返しても継ぎ目が出ない値ノイズ(格子を周期で巻く) */
+function nmFbm(x,y,w,h,seed){
+  var v=0,amp=0.55,period=4;
+  for(var o=0;o<4;o++){
+    var u=x/w*period, vv=y/h*period;
+    var ix=Math.floor(u), iy=Math.floor(vv);
+    var fx=u-ix, fy=vv-iy;
+    fx=fx*fx*(3-2*fx); fy=fy*fy*(3-2*fy);
+    var x0=((ix%period)+period)%period, x1=(x0+1)%period;
+    var y0=((iy%period)+period)%period, y1=(y0+1)%period;
+    var a=nmHash(x0,y0,seed+o*13), b=nmHash(x1,y0,seed+o*13);
+    var c=nmHash(x0,y1,seed+o*13), d=nmHash(x1,y1,seed+o*13);
+    v+=amp*((a+(b-a)*fx)*(1-fy)+(c+(d-c)*fx)*fy);
+    amp*=0.5; period*=2;
+  }
+  return v;
+}
+function nmMod(a,n){ return ((a%n)+n)%n; }
+/* 種類ごとの高さマップ。寸法と柄は対応する色テクスチャに合わせる */
+var NORMAL_KINDS={
+  tile:{w:256,h:256,strength:2.4,seed:3,height:function(x,y,w,h,nz){
+    /* 青サブウェイタイル(64x32・千鳥。色テクスチャの半分)。目地が低く、面取りで盛り上がる */
+    var row=Math.floor(y/32), u=nmMod(x+(row%2)*32,64), v=y%32;
+    var d=Math.min(u,64-u,v,32-v);
+    var dome=Math.sin(Math.PI*u/64)*Math.sin(Math.PI*v/32);
+    return 0.08+0.82*nmSmooth(1,9,d)+0.14*dome+0.05*nz;
+  }},
+  brick:{w:128,h:256,strength:2.8,seed:7,height:function(x,y,w,h,nz){
+    /* 黒レンガ(52x13・千鳥。色テクスチャの半分)。モルタル目地が沈み、面はざらつく */
+    var row=Math.floor(y/13), u=nmMod(x+(row%2)*26,52), v=y%13;
+    var d=Math.min(u,52-u,v,13-v);
+    var face=nmSmooth(0.5,3,d);
+    return face*(0.72+0.34*nz);
+  }},
+  woodV:{w:256,h:128,strength:1.5,seed:11,height:function(x,y,w,h,nz){
+    /* 縦板の木目(板幅32)。板の境の溝と縦の木目筋 */
+    var gx=x%32, d=Math.min(gx,32-gx);
+    var grain=0.5+0.5*Math.sin(x*3.4+nz*16);
+    return nmSmooth(0,2.5,d)*(0.8+0.2*grain);
+  }},
+  woodH:{w:256,h:128,strength:1.5,seed:17,height:function(x,y,w,h,nz){
+    /* 横板の木目(板高16)。板の境の溝と横の木目筋 */
+    var gy=y%16, d=Math.min(gy,16-gy);
+    var grain=0.5+0.5*Math.sin(y*3.8+nz*14);
+    return nmSmooth(0,2,d)*(0.8+0.2*grain);
+  }},
+  topWood:{w:256,h:128,strength:1.7,seed:19,height:function(x,y,w,h,nz){
+    /* 俯瞰用カウンター前面の横板(3段・溝が深い) */
+    var gy=y%32, d=Math.min(gy,32-gy);
+    var grain=0.5+0.5*Math.sin(y*2.2+nz*12);
+    return nmSmooth(0,4,d)*(0.78+0.22*grain);
+  }},
+  floor:{w:256,h:256,strength:1.7,seed:23,height:function(x,y,w,h,nz){
+    /* コンクリート床。うねりと伸縮目地の溝 */
+    var d=Math.min(x,w-x,y,h-y);
+    var joint=0.3+0.7*nmSmooth(0,3.5,d);
+    return joint*(0.25+0.85*nz);
+  }},
+  plate:{w:128,h:128,strength:2.6,seed:29,height:function(x,y,w,h,nz){
+    /* 縞鋼板。斜めの突起が市松に並ぶ */
+    var cx=(x%16)-8, cy=(y%16)-8;
+    var dir=((Math.floor(x/16)+Math.floor(y/16))%2)?1:-1;
+    var along=(cx+dir*cy)/1.4142, across=(-dir*cx+cy)/1.4142;
+    var dx=Math.max(Math.abs(along)-4,0);
+    var dist=Math.sqrt(dx*dx+across*across);
+    return 0.12+0.88*nmSmooth(2.4,0.8,dist)+0.05*nz;
+  }},
+  stone:{w:128,h:128,strength:1.9,seed:31,height:function(x,y,w,h,nz){
+    /* 石タイル床(俯瞰用)。目地が沈む */
+    var gx=x%42, gy=y%42;
+    var d=Math.min(gx,42-gx,gy,42-gy);
+    return nmSmooth(0.5,3,d)*(0.68+0.38*nz);
+  }},
+  pavement:{w:128,h:128,strength:1.9,seed:37,height:function(x,y,w,h,nz){
+    /* 店舗外観の舗装タイル */
+    var gx=x%32, gy=y%32;
+    var d=Math.min(gx,32-gx,gy,32-gy);
+    return nmSmooth(0.5,3,d)*(0.7+0.36*nz);
+  }},
+  mbTile:{w:128,h:64,strength:2.1,seed:41,height:function(x,y,w,h,nz){
+    /* 外観2階下の縦長タイル+横の目地 */
+    var u=x%4, v=y%16;
+    var d=Math.min(u,4-u,v,16-v);
+    var base=0.1+0.9*nmSmooth(0.3,1.4,d);
+    if(Math.abs(y-32)<1.2) base*=0.3;
+    return base+0.04*nz;
+  }},
+  plaster:{w:128,h:128,strength:0.95,seed:53,height:function(x,y,w,h,nz){
+    /* 塗り壁: ゆるい斑の凹凸だけ */
+    return 0.25+0.75*nz;
+  }},
+  vinyl:{w:128,h:128,strength:1.35,seed:59,height:function(x,y,w,h,nz){
+    /* 椅子のビニールレザー: 細かいシボ */
+    return 0.5+0.24*Math.sin(x*2.1+Math.sin(y*1.7)*3.2)
+      +0.24*Math.sin(y*2.3+Math.sin(x*1.9)*3.2)+0.16*(nz-0.5);
+  }},
+  laminate:{w:128,h:128,strength:0.9,seed:61,height:function(x,y,w,h,nz){
+    /* テーブル天板のメラミン化粧板: ごく細かい梨地 */
+    return 0.5+0.16*Math.sin(x*5.1+Math.sin(y*4.3)*4)
+      +0.16*Math.sin(y*5.7+Math.sin(x*4.9)*4)+0.22*(nz-0.5);
+  }},
+  slat:{w:128,h:128,strength:1.7,seed:43,height:function(x,y,w,h,nz){
+    /* 木の軒天(細い板の並び) */
+    var gx=x%11, d=Math.min(gx,11-gx);
+    var grain=0.5+0.5*Math.sin(x*4.8+nz*10);
+    return nmSmooth(0,1.8,d)*(0.82+0.18*grain);
+  }}
+};
+function normalTexFor(kind,rx,ry){
+  var key=kind+"_"+rx+"_"+ry;
+  if(NORMAL_TEX_CACHE[key]) return NORMAL_TEX_CACHE[key];
+  var def=NORMAL_KINDS[kind];
+  var w=def.w, h=def.h, heights=new Float32Array(w*h);
+  /* ノイズは粗い格子(32x32)で先に作って補間する。全ピクセルで
+     fbmを回すと生成が重いため */
+  var NG=32, noiseGrid=new Float32Array(NG*NG);
+  for(var gy=0;gy<NG;gy++)for(var gx=0;gx<NG;gx++)
+    noiseGrid[gy*NG+gx]=nmFbm(gx/NG*w,gy/NG*h,w,h,def.seed||1);
+  function noiseAt(x,y){
+    var u=x/w*NG, v=y/h*NG;
+    var ix=Math.floor(u), iy=Math.floor(v);
+    var fx=u-ix, fy=v-iy;
+    var x0=nmMod(ix,NG), x1=(x0+1)%NG, y0=nmMod(iy,NG), y1=(y0+1)%NG;
+    var a=noiseGrid[y0*NG+x0], b=noiseGrid[y0*NG+x1];
+    var c=noiseGrid[y1*NG+x0], d=noiseGrid[y1*NG+x1];
+    return (a+(b-a)*fx)*(1-fy)+(c+(d-c)*fx)*fy;
+  }
+  for(var y=0;y<h;y++)for(var x=0;x<w;x++)
+    heights[y*w+x]=def.height(x,y,w,h,noiseAt(x,y));
+  function H(x,y){ return heights[nmMod(y,h)*w+nmMod(x,w)]; }
+  var c=document.createElement("canvas"); c.width=w; c.height=h;
+  var g=c.getContext("2d"), img=g.createImageData(w,h), data=img.data;
+  for(var yy=0;yy<h;yy++)for(var xx=0;xx<w;xx++){
+    /* Sobelで勾配を取り、法線ベクトルをRGBに焼く(継ぎ目は巻いて取る) */
+    var dx=(H(xx+1,yy-1)+2*H(xx+1,yy)+H(xx+1,yy+1)
+           -H(xx-1,yy-1)-2*H(xx-1,yy)-H(xx-1,yy+1))/8;
+    var dy=(H(xx-1,yy+1)+2*H(xx,yy+1)+H(xx+1,yy+1)
+           -H(xx-1,yy-1)-2*H(xx,yy-1)-H(xx+1,yy-1))/8;
+    var nx=-dx*def.strength, ny=dy*def.strength, nz=1;
+    var len=Math.sqrt(nx*nx+ny*ny+nz*nz);
+    var i=(yy*w+xx)*4;
+    data[i]=Math.round((nx/len*0.5+0.5)*255);
+    data[i+1]=Math.round((ny/len*0.5+0.5)*255);
+    data[i+2]=Math.round((nz/len*0.5+0.5)*255);
+    data[i+3]=255;
+  }
+  g.putImageData(img,0,0);
+  var t=new THREE.CanvasTexture(c);
+  /* ノーマルマップは色ではないのでsRGB変換しない */
+  if(THREE.NoColorSpace) t.colorSpace=THREE.NoColorSpace;
+  t.anisotropy=4;
+  if(rx&&rx!==1||ry&&ry!==1){
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;
+    t.repeat.set(rx||1,ry||1);
+  }
+  NORMAL_TEX_CACHE[key]=t;
+  return t;
+}
+/* マテリアルにノーマルマップを付けて登録する。repeatは色テクスチャに
+   合わせる。オフ・画質「低」ではnormalScale=0で従来表示に戻る */
+function normalMapped(mat,kind,scale){
+  if(!mat||!NORMAL_KINDS[kind]) return mat;
+  var rx=mat.map&&mat.map.repeat?mat.map.repeat.x:1;
+  var ry=mat.map&&mat.map.repeat?mat.map.repeat.y:1;
+  mat.normalMap=normalTexFor(kind,rx,ry);
+  if(!mat.userData) mat.userData={};
+  mat.userData.normalScaleBase=scale||1;
+  var sc=(scale||1)*normalStrength();
+  mat.normalScale=new THREE.Vector2(sc,sc);
+  if(NORMAL_MATS.indexOf(mat)<0) NORMAL_MATS.push(mat);
+  return mat;
+}
+/* 使い古し感: プロシージャルノイズで場所ごとに違う汚れ方を付ける。
+   floor=すり減り・汚れ / wall=色あせ / tray=傷 / counter=天板の傷。
+   金属の傷・指紋・曇りはmetalMapsのテクスチャ側に描く。
+   汚しすぎず「使われてる店」程度。設定「使い古し感」で一括オンオフ */
+var WEAR_KINDS={machine:0,washer:1,counter:2,floor:3,wall:4,tray:5};
+var WEAR_MATS=[];
+function wearStrength(){
+  if(!SHADER_FX.wear.on) return 0;
+  return QUALITY.level==="low"?0.75:1;
+}
+function wearShaderify(mat,kind){
+  if(!mat) return mat;
+  var kv=WEAR_KINDS[kind]!=null?WEAR_KINDS[kind]:0;
+  if(!mat.userData) mat.userData={};
+  mat.userData.wearKindVal=kv;
+  if(mat.userData.wearShader){
+    if(mat.userData.wearKindUniform) mat.userData.wearKindUniform.value=kv;
+    return mat;
+  }
+  mat.userData.wearShader=true;
+  if(WEAR_MATS.indexOf(mat)<0) WEAR_MATS.push(mat);
+  var prevCompile=mat.onBeforeCompile;
+  mat.onBeforeCompile=function(shader){
+    if(prevCompile) prevCompile(shader);
+    shader.uniforms.uWearOn={value:wearStrength()};
+    shader.uniforms.uWearKind={value:mat.userData.wearKindVal};
+    mat.userData.wearUniform=shader.uniforms.uWearOn;
+    mat.userData.wearKindUniform=shader.uniforms.uWearKind;
+    shader.vertexShader="varying vec2 vWearUv;\n"+shader.vertexShader.replace(
+      "#include <begin_vertex>","#include <begin_vertex>\nvWearUv=uv;");
+    shader.fragmentShader=
+      "uniform float uWearOn; uniform float uWearKind; varying vec2 vWearUv;\n"
+      +"float wearHash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }\n"
+      +"float wearNoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);\n"
+      +"  return mix(mix(wearHash(i),wearHash(i+vec2(1.0,0.0)),f.x),\n"
+      +"             mix(wearHash(i+vec2(0.0,1.0)),wearHash(i+vec2(1.0,1.0)),f.x),f.y); }\n"
+      +"float wearFbm(vec2 p){ float v=0.0,a=0.55;\n"
+      +"  for(int i=0;i<3;i++){ v+=a*wearNoise(p); p*=2.13; a*=0.5; } return v; }\n"
+      +shader.fragmentShader.replace("#include <color_fragment>",
+        "#include <color_fragment>\n"
+        +"if(uWearOn>0.001){\n"
+        +"  vec2 wuv=vWearUv;\n"
+        +"  float wBlotch=wearFbm(wuv*5.0);\n"
+        +"  float wFine=wearFbm(wuv*22.0);\n"
+        +"  vec3 wCol=diffuseColor.rgb;\n"
+        +"  if(uWearKind<0.5){\n" /* 機器: 指紋の曇り */
+        +"    float sm=smoothstep(0.45,0.85,wBlotch)*0.5+smoothstep(0.6,0.95,wFine)*0.25;\n"
+        +"    wCol=mix(wCol,wCol*1.10+vec3(0.035,0.033,0.030),sm*0.55);\n"
+        +"  }else if(uWearKind<1.5){\n" /* ウォッシャー: 水垢の縦筋+下部の白い付着 */
+        +"    float streak=wearNoise(vec2(wuv.x*46.0,wuv.y*2.5));\n"
+        +"    float bottom=smoothstep(0.5,0.05,wuv.y);\n"
+        +"    float scale=smoothstep(0.55,0.9,streak)*0.35\n"
+        +"      +bottom*smoothstep(0.4,0.85,wBlotch)*0.55;\n"
+        +"    wCol=mix(wCol,vec3(0.80,0.83,0.80),clamp(scale,0.0,1.0)*0.6);\n"
+        +"    wCol*=1.0-bottom*smoothstep(0.6,0.95,wFine)*0.18;\n"
+        +"  }else if(uWearKind<2.5){\n" /* カウンター: 傷+茶色い汚れ */
+        +"    float scr=smoothstep(0.48,0.5,abs(fract(wuv.x*70.0+wBlotch*3.0)-0.5));\n"
+        +"    float scr2=smoothstep(0.48,0.5,abs(fract(wuv.y*55.0+wFine*2.0)-0.5));\n"
+        +"    wCol=mix(wCol,wCol*1.25+vec3(0.04),max(scr,scr2)*0.35);\n"
+        +"    wCol=mix(wCol,wCol*vec3(0.82,0.74,0.62),smoothstep(0.55,0.9,wBlotch)*0.45);\n"
+        +"  }else if(uWearKind<3.5){\n" /* 床: 汚れの斑+すり減りの明るさ */
+        +"    wCol=mix(wCol,wCol*0.78,smoothstep(0.5,0.9,wBlotch)*0.5);\n"
+        +"    wCol=mix(wCol,wCol*1.12+vec3(0.02),smoothstep(0.55,0.9,wFine)*0.3);\n"
+        +"  }else if(uWearKind<4.5){\n" /* 壁: 色あせの斑 */
+        +"    wCol=mix(wCol,wCol*vec3(1.06,1.02,0.92)+vec3(0.015),\n"
+        +"      smoothstep(0.35,0.85,wearFbm(wuv*2.6))*0.55);\n"
+        +"    wCol*=1.0-smoothstep(0.65,0.95,wFine)*0.08;\n"
+        +"  }else{\n" /* トレー: 斜めの傷+汚れ */
+        +"    float scr=smoothstep(0.46,0.5,abs(fract((wuv.x+wuv.y)*60.0+wBlotch*4.0)-0.5));\n"
+        +"    wCol=mix(wCol,wCol*1.3+vec3(0.05,0.04,0.02),scr*0.4);\n"
+        +"    wCol=mix(wCol,wCol*0.8,smoothstep(0.55,0.9,wBlotch)*0.4);\n"
+        +"  }\n"
+        +"  diffuseColor.rgb=mix(diffuseColor.rgb,wCol,uWearOn*0.8);\n"
+        +"}\n");
+  };
+  var prevKey=mat.customProgramCacheKey;
+  mat.customProgramCacheKey=function(){
+    return "wear1"+(prevKey?":"+prevKey.call(mat):"");
+  };
+  return mat;
+}
+function applyWearFx(){
+  var seen=[];
+  function syncWearMat(m){
+    if(!m||!m.userData||!m.userData.wearShader||seen.indexOf(m)>=0) return;
+    seen.push(m);
+    if(m.userData.wearUniform) m.userData.wearUniform.value=wearStrength();
+    if(m.userData.wearKindUniform&&m.userData.wearKindVal!=null)
+      m.userData.wearKindUniform.value=m.userData.wearKindVal;
+  }
+  WEAR_MATS.forEach(syncWearMat);
+  if(typeof GL!=="undefined"&&GL.scene) GL.scene.traverse(function(o){
+    if(!o.material) return;
+    (Array.isArray(o.material)?o.material:[o.material]).forEach(syncWearMat);
+  });
+}
+/* AO(ベイク風近似): 接地面・隅に暗いグラデーション板を敷く。
+   機器の下・棚の奥・カウンター接地面・椅子脚元など。
+   設定「接地面の影（AO）」と画質(低=弱め)で濃さを切り替える */
+var AO_ITEMS=[];
+function aoStrength(){
+  if(!SHADER_FX.ao.on) return 0;
+  return QUALITY.level==="low"?0.45:(QUALITY.level==="mid"?0.75:1);
+}
+function applyAoFx(){
+  var k=aoStrength();
+  AO_ITEMS.forEach(function(it){
+    it.mesh.visible=k>0;
+    it.mat.opacity=it.base*k;
+  });
+}
+var AO_TEX=null, AO_STRIP_TEX=null;
+function aoTextures(){
+  if(AO_TEX) return;
+  AO_TEX=canvasTex(128,128,function(g,w,h){
+    var gr=g.createRadialGradient(64,64,8,64,64,64);
+    gr.addColorStop(0,"rgba(8,10,14,0.85)");
+    gr.addColorStop(0.55,"rgba(8,10,14,0.45)");
+    gr.addColorStop(1,"rgba(8,10,14,0)");
+    g.fillStyle=gr; g.fillRect(0,0,w,h);
+  });
+  AO_STRIP_TEX=canvasTex(16,128,function(g,w,h){
+    var gr=g.createLinearGradient(0,0,0,h);
+    gr.addColorStop(0,"rgba(8,10,14,0)");
+    gr.addColorStop(1,"rgba(8,10,14,0.8)");
+    g.fillStyle=gr; g.fillRect(0,0,w,h);
+  });
+}
+function aoFloor(w,d,x,z,opacity){
+  aoTextures();
+  var mat=new THREE.MeshBasicMaterial({map:AO_TEX,transparent:true,
+    opacity:opacity,depthWrite:false});
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);
+  m.rotation.x=-Math.PI/2; m.position.set(x,0.008,z);
+  m.renderOrder=1; GL.scene.add(m);
+  AO_ITEMS.push({mesh:m,mat:mat,base:opacity});
+  return m;
+}
+function aoWall(w,h,x,y,z,ry,opacity){
+  aoTextures();
+  var mat=new THREE.MeshBasicMaterial({map:AO_STRIP_TEX,transparent:true,
+    opacity:opacity,depthWrite:false});
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);
+  m.position.set(x,y,z); if(ry) m.rotation.y=ry;
+  m.renderOrder=1; GL.scene.add(m);
+  AO_ITEMS.push({mesh:m,mat:mat,base:opacity});
+  return m;
+}
+function buildAo(){
+  if(AO_ITEMS.length) return;
+  /* カウンター・機器の接地面 */
+  aoFloor(1.5,5.3,-1.55,-1.0,0.55);   /* 左カウンター */
+  aoFloor(1.5,6.4,1.55,-1.2,0.55);    /* 右カウンター(冷蔵庫含む) */
+  aoFloor(1.35,1.2,-1.55,2.0,0.6);    /* 製氷機 */
+  aoFloor(1.3,1.15,-1.5,3.55,0.65);   /* ウォッシャー */
+  aoFloor(1.25,1.3,-1.68,-3.92,0.6);  /* 大型冷蔵庫 */
+  aoFloor(0.85,0.85,2.92,1.72,0.5);   /* 椅子脚元 */
+  aoFloor(0.95,0.95,2.92,1.08,0.45);  /* テーブル脚元 */
+  /* 壁際・隅の暗がり */
+  aoWall(8.6,0.55,-2.16,0.275,-0.2,Math.PI/2,0.5);   /* 青タイル壁の足元 */
+  aoWall(8.6,0.55,3.30,0.275,-0.2,-Math.PI/2,0.45);  /* 客側の壁の足元 */
+  aoWall(5.6,0.55,0.55,0.275,3.98,Math.PI,0.5);      /* 南壁(ウォッシャー側) */
+  aoWall(5.6,0.55,0.55,0.275,-4.40,0,0.45);          /* 奥の壁 */
+  /* 棚の奥・カウンター背面の隅 */
+  aoWall(1.7,0.5,-2.16,1.50,-0.15,Math.PI/2,0.55);   /* ステンレス棚の下 */
+  aoWall(4.9,0.45,-2.16,1.17,-1.0,Math.PI/2,0.4);    /* 左カウンター背面 */
+  applyAoFx();
+}
+/* 反射: 店内の景色を描いた環境マップ(プロシージャル生成)を
+   床・ウォッシャー・金属機器に映す近似。設定「反射」と画質で強さ切替 */
+var REFLECT_MATS=[], ENV_TEX=null;
+function reflectStrength(){
+  if(!SHADER_FX.reflect.on) return 0;
+  return QUALITY.level==="low"?0.4:(QUALITY.level==="mid"?0.7:1);
+}
+function reflectShaderify(mat,intensity){
+  if(!mat) return mat;
+  if(!mat.userData) mat.userData={};
+  /* ステンレス面は映り込みが命なので、指定値より強めに映す */
+  if(mat.userData.metalKind) intensity=(intensity||0.65)*2.25;
+  mat.userData.reflectBase=intensity||0.65;
+  if(REFLECT_MATS.indexOf(mat)<0) REFLECT_MATS.push(mat);
+  if(ENV_TEX&&mat.envMap!==ENV_TEX){ mat.envMap=ENV_TEX; mat.needsUpdate=true; }
+  mat.envMapIntensity=mat.userData.reflectBase*reflectStrength();
+  if(typeof metalnessForReflect==="function")
+    metalnessForReflect(mat,reflectStrength());
+  return mat;
+}
+function ensureEnvTex(){
+  if(ENV_TEX||typeof GL==="undefined"||!GL.renderer) return ENV_TEX;
+  try{
+    var c=document.createElement("canvas"); c.width=512; c.height=256;
+    var g=c.getContext("2d");
+    /* 金属の映り込みは明暗の差で決まる。天井は暗く、照明は明るい帯、
+       機器・棚は暗い帯にして、天板に明暗の筋が映るようにする */
+    var gr=g.createLinearGradient(0,0,0,256);
+    gr.addColorStop(0,"#30363e");    /* 暗い天井 */
+    gr.addColorStop(0.12,"#4a535c");
+    gr.addColorStop(0.17,"#fff3d8"); /* 照明の帯 */
+    gr.addColorStop(0.23,"#f5e6c4");
+    gr.addColorStop(0.28,"#67737d");
+    gr.addColorStop(0.38,"#7e97a9"); /* 青タイル壁 */
+    gr.addColorStop(0.47,"#31383f"); /* 機器・棚の暗い帯 */
+    gr.addColorStop(0.56,"#857052"); /* 木のカウンター */
+    gr.addColorStop(0.68,"#3a3630");
+    gr.addColorStop(1,"#171411");    /* 床 */
+    g.fillStyle=gr; g.fillRect(0,0,512,256);
+    /* 照明器具: 明るい矩形を暗い天井に点在させる */
+    for(var i=0;i<5;i++){
+      var x=40+i*105;
+      var lg=g.createRadialGradient(x,50,2,x,50,58);
+      lg.addColorStop(0,"rgba(255,252,240,0.95)");
+      lg.addColorStop(1,"rgba(255,252,240,0)");
+      g.fillStyle=lg; g.fillRect(x-58,0,116,116);
+      g.fillStyle="rgba(255,255,248,0.95)"; g.fillRect(x-34,40,68,13);
+    }
+    /* 暗い機器・柱のシルエット(縦の明暗を作る) */
+    g.fillStyle="rgba(8,10,12,0.55)";
+    [8,150,262,392].forEach(function(dx){ g.fillRect(dx,64,54,104); });
+    g.fillStyle="rgba(190,220,240,0.65)"; g.fillRect(330,72,104,58); /* 窓明かり */
+    g.fillStyle="rgba(255,190,120,0.40)"; g.fillRect(20,100,84,38);
+    var tex=new THREE.CanvasTexture(c);
+    tex.mapping=THREE.EquirectangularReflectionMapping;
+    if(THREE.SRGBColorSpace) tex.colorSpace=THREE.SRGBColorSpace;
+    var pm=new THREE.PMREMGenerator(GL.renderer);
+    ENV_TEX=pm.fromEquirectangular(tex).texture;
+    tex.dispose(); pm.dispose();
+  }catch(e){ ENV_TEX=null; }
+  return ENV_TEX;
+}
+function applyReflectFx(){
+  ensureEnvTex();
+  var k=reflectStrength(), seen=[];
+  function sync(m){
+    if(!m||!m.userData||m.userData.reflectBase==null||seen.indexOf(m)>=0) return;
+    seen.push(m);
+    if(ENV_TEX&&m.envMap!==ENV_TEX){ m.envMap=ENV_TEX; m.needsUpdate=true; }
+    m.envMapIntensity=m.userData.reflectBase*k;
+    if(typeof metalnessForReflect==="function") metalnessForReflect(m,k);
+  }
+  REFLECT_MATS.forEach(sync);
+  if(typeof GL!=="undefined"&&GL.scene) GL.scene.traverse(function(o){
+    if(!o.material) return;
+    (Array.isArray(o.material)?o.material:[o.material]).forEach(sync);
+  });
+}
+/* 屈折近似: コップ・氷・ビーカー越しに景色が歪んで見える感じを、
+   フレネルで強くなる色ずれ(シアン/マゼンタの縁)と上下反転した
+   明暗の帯で表す。設定「屈折」と画質で強さ切替 */
+var REFR_MATS=[];
+function refractStrength(){
+  if(!SHADER_FX.refract.on) return 0;
+  return QUALITY.level==="low"?0.5:(QUALITY.level==="mid"?0.75:1);
+}
+function refrShaderify(mat,strength){
+  if(!mat) return mat;
+  if(!mat.userData) mat.userData={};
+  mat.userData.refrBase=strength||1;
+  if(mat.userData.refrShader){
+    if(mat.userData.refrUniform)
+      mat.userData.refrUniform.value=refractStrength()*mat.userData.refrBase;
+    return mat;
+  }
+  mat.userData.refrShader=true;
+  if(REFR_MATS.indexOf(mat)<0) REFR_MATS.push(mat);
+  var prevCompile=mat.onBeforeCompile;
+  mat.onBeforeCompile=function(shader){
+    if(prevCompile) prevCompile(shader);
+    shader.uniforms.uRefrOn={value:refractStrength()*mat.userData.refrBase};
+    mat.userData.refrUniform=shader.uniforms.uRefrOn;
+    shader.vertexShader="varying vec3 vRefrN; varying vec3 vRefrV;\n"
+      +shader.vertexShader.replace("#include <begin_vertex>",
+        "#include <begin_vertex>\n"
+        +"vRefrN=normalize(normalMatrix*normal);\n"
+        +"vRefrV=-(modelViewMatrix*vec4(position,1.0)).xyz;");
+    shader.fragmentShader=
+      "uniform float uRefrOn; varying vec3 vRefrN; varying vec3 vRefrV;\n"
+      +shader.fragmentShader.replace("#include <color_fragment>",
+        "#include <color_fragment>\n"
+        +"if(uRefrOn>0.001){\n"
+        +"  vec3 rN=normalize(vRefrN); vec3 rV=normalize(vRefrV);\n"
+        +"  float rFres=pow(1.0-abs(dot(rN,rV)),2.2);\n"
+        /* 上下反転して映る明暗の帯(レンズ越しの景色の歪み) */
+        +"  float rBand=sin(rN.y*7.0+rN.x*3.0)*0.5+0.5;\n"
+        +"  diffuseColor.rgb=mix(diffuseColor.rgb,\n"
+        +"    diffuseColor.rgb*(0.82+0.36*rBand)+vec3(0.03,0.045,0.05),\n"
+        +"    uRefrOn*(0.25+0.55*rFres));\n"
+        /* 縁の色ずれ */
+        +"  diffuseColor.rgb+=vec3(-0.05,0.02,0.07)*rFres*uRefrOn\n"
+        +"    *step(0.0,rN.x);\n"
+        +"  diffuseColor.rgb+=vec3(0.07,0.01,-0.05)*rFres*uRefrOn\n"
+        +"    *step(rN.x,0.0);\n"
+        +"  diffuseColor.a=clamp(diffuseColor.a+rFres*0.18*uRefrOn,0.0,1.0);\n"
+        +"}\n");
+  };
+  var prevKey=mat.customProgramCacheKey;
+  mat.customProgramCacheKey=function(){
+    return "refr1"+(prevKey?":"+prevKey.call(mat):"");
+  };
+  return mat;
+}
+function applyRefractFx(){
+  var seen=[];
+  function sync(m){
+    if(!m||!m.userData||!m.userData.refrShader||seen.indexOf(m)>=0) return;
+    seen.push(m);
+    if(m.userData.refrUniform)
+      m.userData.refrUniform.value=refractStrength()*(m.userData.refrBase||1);
+  }
+  REFR_MATS.forEach(sync);
+  if(typeof GL!=="undefined"&&GL.scene) GL.scene.traverse(function(o){
+    if(!o.material) return;
+    (Array.isArray(o.material)?o.material:[o.material]).forEach(sync);
+  });
+}
+/* ボリューメトリックライト近似: 照明から落ちる光の筋を
+   加算ブレンドの円錐で表す。円周方向の筋と緩やかな明滅を付け、
+   スチーム中は湯気まわりの筋が強くなって湯気が光る。
+   設定「光の筋」と画質(低=弱め)で濃さ切替 */
+var VOL_ITEMS=[];
+function volumStrength(){
+  if(!SHADER_FX.volum.on) return 0;
+  return QUALITY.level==="low"?0.45:(QUALITY.level==="mid"?0.75:1);
+}
+function applyVolumFx(){
+  var k=volumStrength();
+  VOL_ITEMS.forEach(function(it){
+    it.mesh.visible=k>0;
+    it.mat.uniforms.uOpacity.value=it.base*k;
+  });
+}
+function lightShaft(x,y,z,rTop,rBottom,h,opacity,color,steam){
+  var mat=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    side:THREE.DoubleSide,
+    uniforms:{uOpacity:{value:opacity},uColor:{value:new THREE.Color(color)},
+      uTime:{value:0},uSeed:{value:VOL_ITEMS.length*1.37}},
+    vertexShader:[
+      "varying vec2 vUv; varying vec3 vN; varying vec3 vV;",
+      "void main(){ vUv=uv;",
+      "  vec4 mv=modelViewMatrix*vec4(position,1.0);",
+      "  vN=normalize(normalMatrix*normal); vV=-mv.xyz;",
+      "  gl_Position=projectionMatrix*mv; }"
+    ].join("\n"),
+    fragmentShader:[
+      "uniform float uOpacity; uniform vec3 uColor;",
+      "uniform float uTime; uniform float uSeed;",
+      "varying vec2 vUv; varying vec3 vN; varying vec3 vV;",
+      "void main(){",
+      "  float edge=pow(abs(dot(normalize(vN),normalize(vV))),1.3);",
+      /* 円周方向の筋がゆっくり流れる+緩やかな明滅 */
+      "  float streak=0.72+0.28*sin(vUv.x*44.0+uSeed*7.0+uTime*0.22",
+      "    +sin(vUv.x*13.0-uTime*0.13)*1.6);",
+      "  float breathe=0.9+0.1*sin(uTime*0.6+uSeed*3.1);",
+      "  float a=uOpacity*pow(vUv.y,1.6)*edge*streak*breathe;",
+      "  gl_FragColor=vec4(uColor,a);",
+      "  #include <colorspace_fragment>",
+      "}"
+    ].join("\n")
+  });
+  var m=new THREE.Mesh(
+    new THREE.CylinderGeometry(rTop,rBottom,h,24,1,true),mat);
+  m.position.set(x,y,z); m.renderOrder=9; GL.scene.add(m);
+  VOL_ITEMS.push({mesh:m,mat:mat,base:opacity,steam:!!steam});
+  return m;
+}
+function buildVolumetric(){
+  if(VOL_ITEMS.length) return;
+  /* 天井照明からの光の筋 */
+  [-3.4,-1.6,0.2,2.0,3.4].forEach(function(z){
+    lightShaft(0.1,1.85,z,0.10,0.58,1.75,0.10,0xfff2d8);
+  });
+  /* 湯気まわり(ホット・スチーム側)とウォッシャーの暖色の筋。
+     スチーム/ホット側は湯気が出ている間だけ強くなる */
+  lightShaft(-1.55,1.55,-1.2,0.16,0.5,1.2,0.13,0xffe3b8);
+  lightShaft(-1.5,1.5,3.55,0.18,0.55,1.25,0.12,0xffe9c4);
+  lightShaft(-1.18,1.62,-1.96,0.10,0.34,1.05,0.10,0xffe6c0,true);
+  lightShaft(-1.24,1.62,-2.45,0.10,0.32,1.05,0.09,0xffe6c0,true);
+  applyVolumFx();
+}
+/* コースティクスの円盤は2026-12-28に完全削除(白い円盤に見えたため)。
+   円盤メッシュ自体を作らない */
 function tileTex(){
   /* 実物: 面取りのある青いサブウェイタイル。中央が盛り上がって光る */
   return canvasTex(512,512,function(g,w,h){
@@ -10620,18 +11761,41 @@ function diamondPlateTex(){
     }
   },2,14);
 }
-function steelTex(){
-  return canvasTex(256,256,function(g,w,h){
-    g.fillStyle="#b9c4cb"; g.fillRect(0,0,w,h);
-    for(var i=0;i<260;i++){
-      g.strokeStyle="rgba("+(Math.random()<.5?"255,255,255":"90,105,115")+","+(0.05+Math.random()*0.1)+")";
-      var x=Math.random()*w; g.beginPath(); g.moveTo(x,0); g.lineTo(x+(Math.random()*6-3),h); g.stroke();
-    }
-  },2,1);
-}
 function cabinetTex(){
   return canvasTex(512,256,function(g,w,h){
-    g.fillStyle="#aebbc3"; g.fillRect(0,0,w,h);
+    g.fillStyle="#93a1aa"; g.fillRect(0,0,w,h);
+    var rnd=seededRnd(4211);
+    /* ヘアラインは縦一方向の細い直線をごく薄く。傷・指紋・曇りもテクスチャ側 */
+    for(var x=0;x<w;x++){
+      var a=0.010+rnd()*0.026;
+      g.fillStyle=(rnd()<0.52?"rgba(255,255,255,":"rgba(34,44,52,")+a+")";
+      g.fillRect(x,0,1,h);
+    }
+    for(var bi=0;bi<18;bi++){
+      var ba=0.008+rnd()*0.013;
+      g.fillStyle=(rnd()<0.5?"rgba(255,255,255,":"rgba(34,44,52,")+ba+")";
+      g.fillRect(Math.floor(rnd()*w),0,8+Math.floor(rnd()*19),h);
+    }
+    for(var si=0;si<18;si++){
+      var sx=rnd()*w, sy=rnd()*h, sl=26+rnd()*110, sa=(rnd()-0.5)*0.55;
+      g.strokeStyle=(rnd()<0.62?"rgba(255,255,255,":"rgba(70,86,97,")+(0.03+rnd()*0.05)+")";
+      g.lineWidth=1;
+      g.beginPath(); g.moveTo(sx,sy);
+      g.lineTo(sx+Math.sin(sa)*sl,sy+Math.cos(sa)*sl); g.stroke();
+    }
+    for(var fi=0;fi<9;fi++){
+      var fx=rnd()*w, fy=rnd()*h;
+      for(var k=5;k>=1;k--){
+        g.fillStyle="rgba(255,255,255,0.012)";
+        g.beginPath(); g.ellipse(fx,fy,(10+k*9),(7+k*6),0,0,7); g.fill();
+      }
+      g.strokeStyle="rgba(255,255,255,0.055)"; g.lineWidth=1.1;
+      for(k=1;k<=4;k++){
+        g.beginPath();
+        g.ellipse(fx,fy,4+k*3.2,6+k*4.4,0,Math.PI*0.15,Math.PI*1.55);
+        g.stroke();
+      }
+    }
     for(var i=0;i<4;i++){
       g.strokeStyle="rgba(70,85,95,.7)"; g.lineWidth=4;
       g.strokeRect(i*128+8,14,112,h-40);
@@ -10741,32 +11905,32 @@ function menuBoardTex(){
 function buildRoom(){
   var s=GL.scene;
   var floor=new THREE.Mesh(new THREE.PlaneGeometry(5.6,8.6),
-    new THREE.MeshStandardMaterial({map:floorTex(),roughness:0.82,metalness:0.04}));
+    reflectShaderify(wearShaderify(normalMapped(new THREE.MeshStandardMaterial({map:floorTex(),roughness:0.82,metalness:0.04}),"floor",0.85),"floor"),0.4));
   floor.rotation.x=-Math.PI/2; floor.position.set(0.55,0,-0.2);
   floor.receiveShadow=true; s.add(floor);
   /* 作業通路は狭く、中央に縞鋼板・両側はコンクリート(実物写真) */
   var plate=plane(s,1.08,7.9,0,0.006,-0.15,
-    new THREE.MeshStandardMaterial({map:diamondPlateTex(),roughness:0.42,metalness:0.72}),
+    reflectShaderify(normalMapped(new THREE.MeshStandardMaterial({map:diamondPlateTex(),roughness:0.42,metalness:0.72}),"plate",0.22),0.35),
     0,-Math.PI/2);
   plate.receiveShadow=true;
   [-0.57,0.57].forEach(function(x){
     box(s,0.045,0.014,7.9,x,0.007,-0.15,stdMat(0x9aa2a8,0.35,0.8));
   });
-  var tileMat=new THREE.MeshStandardMaterial({map:tileTex(),roughness:0.35,metalness:0.05});
+  var tileMat=normalMapped(new THREE.MeshStandardMaterial({map:tileTex(),roughness:0.35,metalness:0.05}),"tile",0.9);
   plane(s,8.6,2.75,-2.18,1.375,-0.2,tileMat,Math.PI/2);            /* 青タイル壁(左) */
-  var cream=stdMat(0xe8dcc8,0.9,0);
+  var cream=wearShaderify(normalMapped(stdMat(0xe8dcc8,0.9,0),"plaster",0.6),"wall");
   plane(s,8.6,2.75,3.32,1.375,-0.2,cream,-Math.PI/2);              /* 客側の壁 */
-  plane(s,5.6,2.75,0.55,1.375,-4.42,stdMat(0xd9cfb8,0.9,0),0);     /* 奥の壁 */
-  plane(s,5.6,2.75,0.55,1.375,4.02,stdMat(0xd9cfb8,0.9,0),Math.PI);/* 手前の壁 */
+  plane(s,5.6,2.75,0.55,1.375,-4.42,wearShaderify(normalMapped(stdMat(0xd9cfb8,0.9,0),"plaster",0.6),"wall"),0); /* 奥の壁 */
+  plane(s,5.6,2.75,0.55,1.375,4.02,wearShaderify(normalMapped(stdMat(0xd9cfb8,0.9,0),"plaster",0.6),"wall"),Math.PI);/* 手前の壁 */
   /* 天井+照明は俯瞰リプレイでまとめて消せるようグループにする */
   var roof=new THREE.Group(); s.add(roof); GL.roof=roof;
   /* 天井は実物通り: レジ・厨房側は黒、客席側は木目で、白い梁で分かれる */
-  var ceil=plane(roof,4.35,8.6,-0.12,2.75,-0.2,stdMat(0x1c1e22,0.95,0),0,Math.PI/2);
+  var ceil=plane(roof,4.35,8.6,-0.12,2.75,-0.2,normalMapped(stdMat(0x1c1e22,0.95,0),"plaster",0.45),0,Math.PI/2);
   ceil.receiveShadow=false;
   var ceilWood=plane(roof,1.35,8.6,2.72,2.82,-0.2,
-    new THREE.MeshStandardMaterial({map:woodTex(),roughness:0.8}),0,Math.PI/2);
+    normalMapped(new THREE.MeshStandardMaterial({map:woodTex(),roughness:0.8}),"woodV",0.7),0,Math.PI/2);
   ceilWood.receiveShadow=false;
-  box(roof,0.20,0.24,8.6,2.05,2.66,-0.2,stdMat(0xe8e2d4,0.85,0)); /* 白い梁 */
+  box(roof,0.20,0.24,8.6,2.05,2.66,-0.2,normalMapped(stdMat(0xe8e2d4,0.85,0),"plaster",0.5)); /* 白い梁 */
   var lampMat=stdMat(0xffffff,0.4,0,{emissive:new THREE.Color(0xfff6e0),emissiveIntensity:1.6});
   [-3.4,-1.6,0.2,2.0,3.4].forEach(function(z){
     cyl(roof,0.09,0.11,0.05,20,0.1,2.72,z,lampMat,false);
@@ -10774,34 +11938,34 @@ function buildRoom(){
   });
   /* 客側: メニューボード+木パネル */
   plane(s,1.15,1.45,3.30,1.75,-2.5,new THREE.MeshStandardMaterial({map:menuBoardTex(),roughness:0.8}),-Math.PI/2);
-  plane(s,8.6,0.95,3.31,0.475,-0.2,new THREE.MeshStandardMaterial({map:woodTex(),roughness:0.8}),-Math.PI/2);
+  plane(s,8.6,0.95,3.31,0.475,-0.2,normalMapped(new THREE.MeshStandardMaterial({map:woodTex(),roughness:0.8}),"woodV",0.7),-Math.PI/2);
 }
 function counterBody(x,z0,z1,frontTexMat,frontX,frontRy){
   var s=GL.scene, len=z1-z0, zc=(z0+z1)/2;
-  var steel=new THREE.MeshStandardMaterial({map:steelTex(),roughness:0.38,metalness:0.75});
+  var steel=reflectShaderify(metalFinish(new THREE.MeshStandardMaterial({roughness:0.38,metalness:0.75}),"counter",6,1),0.6);
   box(s,1.1,0.92,len,x,0.46,zc,steel,false);
-  box(s,1.18,0.05,len+0.04,x,0.925,zc,stdMat(0xaeb9c1,0.35,0.8),false); /* 天板 */
+  box(s,1.18,0.05,len+0.04,x,0.925,zc,reflectShaderify(metalFinish(stdMat(0xaeb9c1,0.35,0.8),"counter",1,3),0.72),false); /* 天板 */
   plane(s,len,0.86,frontX,0.45,zc,frontTexMat,frontRy);                  /* 通路側の扉面 */
 }
 function buildLeftCounter(){
   var s=GL.scene;
-  var cab=new THREE.MeshStandardMaterial({map:cabinetTex(),roughness:0.45,metalness:0.6});
+  var cab=reflectShaderify(metalFinish(new THREE.MeshStandardMaterial({map:cabinetTex(),roughness:0.45,metalness:0.6}),"counter"),0.45);
   counterBody(-1.55,-3.48,1.45,cab,-0.995,Math.PI/2);
   buildStainlessBack(); buildHotMachine(); buildIceCoffeeMachine();
   buildDrinkDeskProps(); buildMixer();
 }
 function buildRightCounter(){
   var s=GL.scene;
-  var cab=new THREE.MeshStandardMaterial({map:cabinetTex(),roughness:0.45,metalness:0.6});
-  var steel=new THREE.MeshStandardMaterial({map:steelTex(),roughness:0.38,metalness:0.75});
+  var cab=reflectShaderify(metalFinish(new THREE.MeshStandardMaterial({map:cabinetTex(),roughness:0.45,metalness:0.6}),"counter"),0.45);
+  var steel=reflectShaderify(metalFinish(new THREE.MeshStandardMaterial({roughness:0.38,metalness:0.75}),"counter",6,1),0.6);
   /* 奥〜提供途中まで躯体、冷蔵庫部分(z0.6..1.8)は天板+側板だけにして庫内を作る */
   /* 躯体。俯瞰ではパン棚の開口を塞ぐので隠し、棚の背板で受ける */
   GL.counterBody=box(s,1.1,0.92,4.85,1.55,0.46,-1.825,steel,false);
   plane(s,4.85,0.86,0.995,0.45,-1.825,cab,-Math.PI/2);
-  box(s,1.18,0.05,6.1,1.55,0.925,-1.2,stdMat(0xaeb9c1,0.35,0.8),false);
+  box(s,1.18,0.05,6.1,1.55,0.925,-1.2,reflectShaderify(metalFinish(stdMat(0xaeb9c1,0.35,0.8),"counter",1,3),0.72),false);
   box(s,1.1,0.92,0.08,1.55,0.46,1.76,steel,false);
   /* 客側の木目前面。俯瞰ではパン棚を面一に埋め込んだ前面に差し替える */
-  GL.counterFront=plane(s,6.05,0.92,2.105,0.46,-1.22,new THREE.MeshStandardMaterial({map:woodTex(),roughness:0.8}),Math.PI/2);
+  GL.counterFront=plane(s,6.05,0.92,2.105,0.46,-1.22,normalMapped(new THREE.MeshStandardMaterial({map:woodTex(),roughness:0.8}),"woodV",0.75),Math.PI/2);
   buildFridge(); buildTagTray(); buildRegister(); buildServeProps();
 }
 
@@ -10834,7 +11998,7 @@ function buildStainlessBack(){ /* 奥の並び(実物写真): ホット→ソフ
       g.strokeStyle="rgba(70,85,95,.7)"; g.lineWidth=4; g.strokeRect(8,8,w-16,h-16);
     }),roughness:0.5,metalness:0.5}),Math.PI/2);                  /* 注意書き板 */
   /* 大型冷蔵庫(床置き・2台並び。扉2枚+操作パネル2つで表す) */
-  var fridgeSteel=new THREE.MeshStandardMaterial({map:steelTex(),roughness:0.30,metalness:0.85});
+  var fridgeSteel=reflectShaderify(metalFinish(new THREE.MeshStandardMaterial({roughness:0.30,metalness:0.85}),"machine",2,4),0.62);
   box(s,0.85,2.05,0.92,-1.68,1.025,-3.92,fridgeSteel,true);
   [-4.15,-3.69].forEach(function(dz){
     plane(s,0.42,1.78,-1.252,1.02,dz,fridgeSteel,Math.PI/2);      /* 扉面 */
@@ -11183,7 +12347,6 @@ function buildFrontArea(){
   plane(s,0.44,0.54,-1.04,1.56,1.80,new THREE.MeshStandardMaterial({map:grillTex(),roughness:0.8}),Math.PI/2); /* 黒ルーバー(右) */
   box(s,0.05,0.24,0.30,-1.03,2.00,1.82,dark,true,true);           /* 操作パネル */
   plane(s,0.22,0.15,-1.002,2.01,1.82,stdMat(0x141c22,0.4,0.3),Math.PI/2);
-  plane(s,0.20,0.11,-1.04,1.34,2.16,stdMat(0xf2f2ee,0.8,0),Math.PI/2); /* 注意ラベル */
   /* 左上: 穴あきスコップ入れが斜めに掛かる */
   var hang=cyl(s,0.085,0.07,0.24,28,-0.98,2.02,2.26,perfMat,true);
   hang.rotation.z=0.7; hang.rotation.x=0.25;
@@ -11242,7 +12405,6 @@ function buildFrontArea(){
   /* 蓋の左右ガイドレール */
   box(s,0.04,0.78,0.03,-1.02,0.84,1.625,stdMat(0x5b6a73,0.5,0.6),false);
   box(s,0.04,0.78,0.03,-1.02,0.84,2.375,stdMat(0x5b6a73,0.5,0.6),false);
-  box(s,0.20,0.025,0.24,-0.96,0.965,1.80,steel,false); /* コップ置き棚(窓の脇) */
   /* 蓋の下右: 白フック3個+穴あきスコップ入れ2個が下向きに掛かる */
   [1.70,1.86,2.02].forEach(function(z){
     box(s,0.07,0.09,0.09,-1.00,0.40,z,stdMat(0xf2f2ee,0.7,0),false);
@@ -11336,11 +12498,11 @@ function makeDishCrate(){
 }
 function buildWasherArea(){
   var s=GL.scene;
-  var steel=new THREE.MeshStandardMaterial({map:steelTex(),roughness:0.34,metalness:0.8});
+  var steel=reflectShaderify(metalFinish(new THREE.MeshStandardMaterial({roughness:0.34,metalness:0.8}),"washer"),0.62);
   var steelPlain=stdMat(0xb9c4cb,0.35,0.8), dark=stdMat(0x39454e,0.55,0.4);
   /* 南壁は青タイル(写真通り) */
   plane(s,5.6,2.75,0.55,1.375,4.0,
-    new THREE.MeshStandardMaterial({map:tileTex(),roughness:0.35}),Math.PI);
+    normalMapped(new THREE.MeshStandardMaterial({map:tileTex(),roughness:0.35}),"tile",0.9),Math.PI);
   /* 手順ポスター+タオル+赤ランプ操作盤 */
   plane(s,0.42,0.58,0.02,1.62,3.985,
     new THREE.MeshStandardMaterial({map:posterTex(),roughness:0.85}),Math.PI);
@@ -11369,8 +12531,8 @@ function buildWasherArea(){
      閉じると左側が下りてカゴを覆い、開くと左側が持ち上がって上部へ収まる。
      上下平行移動でも、手前へ倒れる回転でもない */
   var hood=new THREE.Group(); hood.position.set(-1.50,0.90,3.55); s.add(hood);
-  var hoodMat=new THREE.MeshStandardMaterial({map:steelTex(),roughness:0.30,metalness:0.85,
-    side:THREE.DoubleSide});
+  var hoodMat=reflectShaderify(metalFinish(new THREE.MeshStandardMaterial({roughness:0.30,metalness:0.85,
+    side:THREE.DoubleSide}),"washer"),0.62);
   var SHELL_SEG=30, shellPos=[], shellIdx=[];
   function hoodProfile(t){ /* t=0:左下の自由端(取っ手) t=1:右上の天面。軸中心のローカル(x,y) */
     var arc=Math.PI/2, d=t*(arc+0.42);
@@ -12307,7 +13469,7 @@ function buildPeople(){
    提供画面を塞ぐため俯瞰専用のままにする */
 function buildStoreDressing(){
   var s=GL.scene;
-  var steel=new THREE.MeshStandardMaterial({map:steelTex(),roughness:0.34,metalness:0.8});
+  var steel=reflectShaderify(metalFinish(new THREE.MeshStandardMaterial({roughness:0.34,metalness:0.8}),"machine"),0.62);
   var steelPlain=stdMat(0xb9c4cb,0.35,0.8), dark=stdMat(0x2c363e,0.55,0.4);
   /* 青タイル壁のステンレス棚(ドリンク机〜アイスコーヒーの上)と
      白マグ・透明カップ・銀の袋の列 */
@@ -12459,13 +13621,14 @@ function buildStoreDressing(){
         g2.fillRect(rnd3()*w,rnd3()*h,2+rnd3()*8,2+rnd3()*5);
       }
     },1,2),roughness:0.92});
-  var brickMat=new THREE.MeshStandardMaterial({map:canvasTex(256,512,function(g2,w,h){
+  wearShaderify(normalMapped(grayWallMat,"plaster",0.7),"wall");
+  var brickMat=normalMapped(new THREE.MeshStandardMaterial({map:canvasTex(256,512,function(g2,w,h){
       g2.fillStyle="#211d1a"; g2.fillRect(0,0,w,h);
       for(var y=0;y<h;y+=26)for(var x=-1;x<3;x++){
         g2.fillStyle=["#38302a","#413830","#2f2822"][Math.abs(x+y/26)%3];
         g2.fillRect(x*104+((y/26)%2)*52+2,y+2,100,22);
       }
-    },1,2),roughness:0.88});
+    },1,2),roughness:0.88}),"brick",1);
   box(s,0.16,3.5,0.62,2.14,1.75,2.21,grayWallMat,true);      /* グレーの壁(正面) */
   box(s,0.80,3.5,0.10,1.82,1.75,2.53,grayWallMat,true);      /* 扉の窪みの側壁(レジ側) */
   box(s,0.80,3.5,0.10,1.82,1.75,3.37,brickMat,true);         /* 扉の窪みの側壁(レンガ側) */
@@ -12497,7 +13660,7 @@ function buildStoreDressing(){
   /* 丸窓の扉: レンガ壁の奥、段差の上。丸窓は小さく暗い(実物通り) */
   box(s,0.88,0.15,0.94,1.82,0.075,2.95,stdMat(0x8f8a80,0.85,0),true); /* 段差 */
   box(s,0.55,0.02,0.72,2.52,0.01,2.95,stdMat(0x2c2e34,0.95,0));       /* マット */
-  box(s,0.06,2.24,0.94,1.40,1.27,2.95,stdMat(0x5a564e,0.7,0.3),true); /* 扉枠 */
+  box(s,0.06,2.24,0.94,1.40,1.27,2.95,reflectShaderify(metalFinish(stdMat(0x5a564e,0.7,0.3),"machine",2,4),0.35),true); /* 扉枠 */
   box(s,0.05,2.14,0.84,1.45,1.22,2.95,steel,true);                    /* ステンレス扉 */
   var winRing=new THREE.Mesh(new THREE.TorusGeometry(0.135,0.02,12,36),
     stdMat(0x14161a,0.5,0.3));
@@ -12542,16 +13705,16 @@ function buildStoreDressing(){
       emissiveIntensity:0.5}),-Math.PI/2);
   [[2.92,1.72,2.4]].forEach(function(ch){
     var cg=new THREE.Group(); cg.position.set(ch[0],0,ch[1]); cg.rotation.y=ch[2]; s.add(cg);
-    var orange=stdMat(0xc65a30,0.55,0);
+    var orange=normalMapped(stdMat(0xc65a30,0.55,0),"vinyl",0.7);
     box(cg,0.52,0.06,0.5,0,0.47,0,orange,true,true);
     var back=box(cg,0.52,0.58,0.06,0,0.8,-0.26,orange,true,true);
     back.rotation.x=-0.18;
     [[-0.21,-0.19],[0.21,-0.19],[-0.21,0.19],[0.21,0.19]].forEach(function(lg){
-      var leg=cyl(cg,0.016,0.013,0.48,8,lg[0],0.24,lg[1],stdMat(0x8a6a4a,0.65,0));
+      var leg=cyl(cg,0.016,0.013,0.48,8,lg[0],0.24,lg[1],normalMapped(stdMat(0x8a6a4a,0.65,0),"woodV",0.4));
       leg.rotation.z=lg[0]>0?-0.08:0.08;
     });
   });
-  cyl(s,0.42,0.42,0.04,30,2.92,0.74,1.08,stdMat(0xf0eadc,0.45,0.05),true);
+  cyl(s,0.42,0.42,0.04,30,2.92,0.74,1.08,wearShaderify(normalMapped(stdMat(0xf0eadc,0.45,0.05),"laminate",0.55),"counter"),true);
   cyl(s,0.03,0.03,0.72,10,2.92,0.37,1.08,dark);
   cyl(s,0.22,0.24,0.03,22,2.92,0.02,1.08,dark);
   /* 受け渡し台の端: パンかごと小さいPOP(提供の邪魔にならない端) */
@@ -12572,6 +13735,8 @@ function buildStoreDressing(){
     new THREE.MeshStandardMaterial({map:topPosterTex(0),roughness:0.8,
       side:THREE.DoubleSide}),Math.PI/2);
   pop.rotateOnWorldAxis(new THREE.Vector3(0,0,1),-0.18);
+  buildAo(); /* 接地面・隅のAOグラデーション */
+  buildVolumetric(); /* 照明・湯気まわりの光の筋 */
 }
 
 /* ---------- 動的オブジェクト: ピッチャー/コップ/注ぎストリーム ---------- */
@@ -12584,12 +13749,15 @@ function setGroupGhost(g,on){
   if(!g.userData._ghostMats){
     var mats=[];
     g.traverse(function(o){
-      if(o.material&&mats.indexOf(o.material)<0){
-        mats.push(o.material);
-        o.material.userData._origOpacity=o.material.opacity;
-        o.material.userData._origTransparent=o.material.transparent;
-        o.material.userData._origDepthWrite=o.material.depthWrite;
-      }
+      if(!o.material) return;
+      (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
+        if(mats.indexOf(m)<0){
+          mats.push(m);
+          m.userData._origOpacity=m.opacity;
+          m.userData._origTransparent=m.transparent;
+          m.userData._origDepthWrite=m.depthWrite;
+        }
+      });
     });
     g.userData._ghostMats=mats;
   }
@@ -12607,6 +13775,105 @@ function setGroupGhost(g,on){
 }
 
 var PITCHER_FROST_TEX=null;
+/* ピッチャー液体の内側半径(本体プロファイルの少し内側) */
+function pitcherInnerR(y){
+  if(y<=0) return 0.054;
+  if(y<0.03) return 0.054+(0.062-0.054)*(y/0.03);
+  if(y<0.168) return 0.062+(0.0655-0.062)*((y-0.03)/0.138);
+  return 0.0655;
+}
+/* ピッチャー液体は「側面+液面+底」の閉じた立体。
+   液面はワールドで水平な平面で切り取り、頂点は常に容器内側に収める。
+   注ぐ時に傾けても円盤が外へ飛び出さない。
+   グループ0=側面/底、グループ1=液面(明るく光る別マテリアル) */
+var PITCHER_LIQ_SEG=44, PITCHER_LIQ_RINGS=[0,0.16,0.38,0.62,0.84,1];
+function makePitcherLiquidGeo(){
+  var N=PITCHER_LIQ_SEG, R=PITCHER_LIQ_RINGS.length;
+  var sideVerts=N*R, surfVerts=1+N, botVerts=1+N;
+  var total=sideVerts+surfVerts+botVerts;
+  var pos=new Float32Array(total*3), uv=new Float32Array(total*2);
+  var idx=[];
+  for(var r=0;r<R-1;r++)for(var i=0;i<N;i++){
+    var a=r*N+i, b=r*N+(i+1)%N, c=(r+1)*N+i, d=(r+1)*N+(i+1)%N;
+    idx.push(a,c,b, b,c,d);
+  }
+  var botBase=sideVerts+surfVerts;
+  for(var i2=0;i2<N;i2++) idx.push(botBase,botBase+1+i2,botBase+1+(i2+1)%N);
+  var sideIdxCount=idx.length;
+  var surfBase=sideVerts;
+  /* 液面は上向きに巻く(逆だと上面がカリングされて「シール貼り」に見える) */
+  for(var i3=0;i3<N;i3++) idx.push(surfBase,surfBase+1+(i3+1)%N,surfBase+1+i3);
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));
+  geo.setIndex(idx);
+  geo.addGroup(0,sideIdxCount,0);
+  geo.addGroup(sideIdxCount,idx.length-sideIdxCount,1);
+  return geo;
+}
+/* upLocal: ピッチャーローカル座標でのワールド上方向(正規化済み)。
+   h0: 液面平面が軸と交わる高さ。液面はこの平面で切り取る */
+function updatePitcherLiquid(mesh,upLocal,h0){
+  var N=PITCHER_LIQ_SEG, rings=PITCHER_LIQ_RINGS;
+  var pos=mesh.geometry.attributes.position.array;
+  var ux=upLocal.x, uy=Math.max(0.35,upLocal.y), uz=upLocal.z;
+  var topY=[], topR=[];
+  for(var i=0;i<N;i++){
+    var th=i/N*Math.PI*2, cx=Math.cos(th), sz=Math.sin(th);
+    var r=0.0655, y=h0;
+    for(var k=0;k<3;k++){
+      y=h0-r*(ux*cx+uz*sz)/uy;
+      y=Math.max(0.014,Math.min(0.202,y)); /* 容器内だけに収める */
+      r=pitcherInnerR(y);
+    }
+    topY.push(y); topR.push(r);
+  }
+  function put(v,x,y,z){ pos[v*3]=x; pos[v*3+1]=y; pos[v*3+2]=z; }
+  for(var ri=0;ri<rings.length;ri++){
+    var t=rings[ri];
+    for(var j=0;j<N;j++){
+      var th2=j/N*Math.PI*2, cx2=Math.cos(th2), sz2=Math.sin(th2);
+      var y2=0.005+(topY[j]-0.005)*t;
+      var r2=(ri===rings.length-1)?topR[j]:pitcherInnerR(y2);
+      put(ri*N+j,r2*cx2,y2,r2*sz2);
+    }
+  }
+  var surfBase=N*rings.length;
+  put(surfBase,0,h0,0);
+  for(var j2=0;j2<N;j2++){
+    var th3=j2/N*Math.PI*2;
+    put(surfBase+1+j2,topR[j2]*Math.cos(th3),topY[j2],topR[j2]*Math.sin(th3));
+  }
+  var botBase=surfBase+1+N;
+  put(botBase,0,0.005,0);
+  for(var j3=0;j3<N;j3++){
+    var th4=j3/N*Math.PI*2, rb=pitcherInnerR(0.005);
+    put(botBase+1+j3,rb*Math.cos(th4),0.005,rb*Math.sin(th4));
+  }
+  mesh.geometry.attributes.position.needsUpdate=true;
+  mesh.geometry.computeVertexNormals();
+  mesh.geometry.computeBoundingSphere();
+}
+function pitcherLiquidMats(menuId){
+  var base=new THREE.Color(MENUS[menuId].liquid);
+  var clearK=Math.max(liquidClearOf(menuId),0.45);
+  /* 側面: ほぼ不透明で深度も書く(透明ソートで真ん中が抜けない)。
+     グラデーション+縁の締まり+照り返しで円筒の立体感を出す */
+  var side=liquidShaderify(new THREE.MeshStandardMaterial({
+    color:base.clone().multiplyScalar(liquidIsClear(menuId)?0.95:1.05),
+    roughness:0.3,transparent:true,opacity:0.98,depthWrite:true}),
+    0,0.17,false,true);
+  setLiquidClear(side,clearK,menuId);
+  /* 液面: 側面より少し明るく、つるっと光る。両面描画で傾けても消えない */
+  var surf=liquidShaderify(new THREE.MeshStandardMaterial({
+    color:base.clone().lerp(new THREE.Color(0xffffff),0.38),
+    emissive:base.clone().multiplyScalar(0.20),
+    roughness:0.08,transparent:true,opacity:0.98,depthWrite:true,
+    side:THREE.DoubleSide}),
+    0,0.17,false,false);
+  setLiquidClear(surf,Math.max(liquidClearOf(menuId),0.3),menuId);
+  return [side,surf];
+}
 function makePitcher(menuId){
   var g=new THREE.Group();
   /* ピッチャーは表面がザラザラした半透明素材。コップのような透明ガラスに
@@ -12622,16 +13889,16 @@ function makePitcher(menuId){
       }
     },6,3);
   }
-  /* 実物写真基準: 液体より上は曇ったザラザラ半透明で中が見えず、
-     液体部分は比較的澄んで濃い赤茶色がはっきり見える。
-     本体は片面だけ描く(両面だと白濁が二重に重なって中身が潰れる) */
-  var clearPart=new THREE.MeshPhysicalMaterial({color:0xf2e8d8,roughness:0.38,
-    transparent:true,opacity:0.10,depthWrite:false,
-    bumpMap:PITCHER_FROST_TEX,bumpScale:0.06});
+  /* 本体下部は液体が透ける半透明、上部は曇ったザラザラ。
+     本体は片面だけ描く(両面だと白濁が二重に重なって中身が潰れる)。
+     液体(深度あり)を先に描き、本体はその上へ薄く重ねる順序に固定する */
+  var clearPart=new THREE.MeshPhysicalMaterial({color:0xf2e8d8,roughness:0.5,
+    transparent:true,opacity:0.17,depthWrite:false,
+    bumpMap:PITCHER_FROST_TEX,bumpScale:0.1});
   var bodyLow=lathe(g,[[0.001,0],[0.058,0],[0.066,0.03],[0.070,0.175]],44,0,0,0,clearPart);
   bodyLow.renderOrder=4; bodyLow.castShadow=false; /* 半透明素材は濃い影を落とさない */
   var frostPart=new THREE.MeshPhysicalMaterial({color:0xd9cfbc,roughness:0.95,
-    transparent:true,opacity:0.58,depthWrite:false,
+    transparent:true,opacity:0.52,depthWrite:false,
     bumpMap:PITCHER_FROST_TEX,bumpScale:0.22});
   var bodyUp=lathe(g,[[0.0695,0.165],[0.070,0.20],[0.068,0.232]],44,0,0,0,frostPart);
   bodyUp.renderOrder=4; bodyUp.castShadow=false;
@@ -12640,13 +13907,12 @@ function makePitcher(menuId){
     new THREE.MeshPhysicalMaterial({color:0xe8e0d0,roughness:0.3,transparent:true,
       opacity:0.32,depthWrite:false}));
   baseRing.renderOrder=4; baseRing.castShadow=false;
-  /* 液体: 上が濃い赤茶で下ほど明るい(flip)。コップより明るく出す */
-  var liquid=lathe(g,[[0.001,0],[0.055,0],[0.063,0.03],[0.066,0.168]],36,0,0.006,0,
-    liquidShaderify(new THREE.MeshStandardMaterial({color:new THREE.Color(MENUS[menuId].liquid).multiplyScalar(liquidIsClear(menuId)?0.9:1),
-      roughness:0.22,transparent:true,opacity:liquidOpacityOf(menuId),depthWrite:false}),0,0.17,false,true));
+  /* 液体: 側面+液面+底の閉じた立体。液面は水平を保ち容器内に収まる */
+  var liquid=new THREE.Mesh(makePitcherLiquidGeo(),pitcherLiquidMats(menuId));
   liquid.renderOrder=2;
-  liquid.castShadow=false;
-  setLiquidClear(liquid.material,liquidClearOf(menuId));
+  liquid.castShadow=false; liquid.receiveShadow=false;
+  g.add(liquid);
+  updatePitcherLiquid(liquid,new THREE.Vector3(0,1,0),0.168);
   /* 蓋: 凹んだ丸い形。縁が盛り上がって中央が窪む、曇った素材 */
   var lidMat=new THREE.MeshPhysicalMaterial({color:0xdcd2c0,roughness:0.9,
     transparent:true,opacity:0.8,depthWrite:false,side:THREE.DoubleSide,
@@ -12654,26 +13920,31 @@ function makePitcher(menuId){
   var lid=lathe(g,[[0.001,0.25],[0.034,0.248],[0.05,0.252],[0.062,0.264],
     [0.069,0.266],[0.072,0.254],[0.071,0.238],[0.068,0.23]],48,0,0,0,lidMat);
   lid.renderOrder=5; lid.castShadow=false;
-  /* 取っ手は透明。角のあるD型で、上下が本体に付く */
+  /* 取っ手は曇った半透明。角のあるD型で、上下が本体に付く。
+     屈折は弱めにして形が崩れて見えないようにする */
   var handle=tube(g,[[0,0.19,-0.066],[0,0.185,-0.108],[0,0.15,-0.122],
-    [0,0.09,-0.122],[0,0.062,-0.104],[0,0.058,-0.066]],0.0135,clearGlassMat(0.08,0.55));
+    [0,0.09,-0.122],[0,0.062,-0.104],[0,0.058,-0.066]],0.0135,
+    clearGlassMat(0.16,0.5,0.15,false,0.3));
   handle.castShadow=false; handle.renderOrder=4;
   /* 注ぎ口は蓋の下の小さな張り出しだけ(実物に大きな注ぎ口はない) */
   var lip=box(g,0.044,0.01,0.022,0,0.226,0.07,frostPart);
   lip.rotation.x=0.35; lip.renderOrder=4; lip.castShadow=false;
-  var labelMat=new THREE.MeshStandardMaterial({map:labelTex(menuId),roughness:0.6,transparent:true});
-  var label=plane(g,0.126,0.063,0.072,0.11,0,labelMat,Math.PI/2); /* 本体ラベルで種類が分かる大きさ */
+  /* ラベルは本体の曲面に沿わせる(平らな板だと角が浮いて剥がれて見える) */
+  var labelMat=new THREE.MeshStandardMaterial({map:labelTex(menuId),roughness:0.6,
+    transparent:true,depthWrite:false});
+  var label=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0715,0.0705,0.06,24,1,true,
+      Math.PI/2-0.78,1.56),labelMat);
+  label.position.set(0,0.108,0);
   label.renderOrder=6; /* 半透明の液体・ガラスより後に描いてラベルを潰さない */
+  g.add(label);
   g.userData={liquid:liquid,labelMat:labelMat,menu:menuId};
   return g;
 }
 function setPitcherMenu(g,menuId){
   if(g.userData.menu===menuId) return;
   g.userData.menu=menuId;
-  g.userData.liquid.material=liquidShaderify(
-    new THREE.MeshStandardMaterial({color:new THREE.Color(MENUS[menuId].liquid).multiplyScalar(liquidIsClear(menuId)?0.9:1),
-      roughness:0.22,transparent:true,opacity:liquidOpacityOf(menuId),depthWrite:false}),0,0.17,false,true);
-  setLiquidClear(g.userData.liquid.material,liquidClearOf(menuId));
+  g.userData.liquid.material=pitcherLiquidMats(menuId);
   g.userData.labelMat.map=labelTex(menuId);
   g.userData.labelMat.needsUpdate=true;
 }
@@ -12813,7 +14084,8 @@ function makeMug3D(size){ /* 白い陶器マグ・フック型取っ手・オレ
   /* 中身の液(抽出でせり上がる)。マグのテーパー内側に収まる半径にして
      外へはみ出さない。飾りマグでは非表示 */
   var liq=new THREE.Mesh(new THREE.CylinderGeometry(R*0.885,R*0.58,H*0.84,40),
-    new THREE.MeshStandardMaterial({color:0x3d2110,roughness:0.25}));
+    liquidShaderify(new THREE.MeshStandardMaterial({color:0x3d2110,roughness:0.25}),
+      -H*0.42,H*0.42,false,false,true));
   liq.position.y=H*0.48; liq.visible=false; g.add(liq);
   g.userData.liquidDisc=liq; g.userData.mugH=H; g.userData.mugR=R;
   return g;
@@ -12920,8 +14192,8 @@ function makeBeaker3D(){
   marks.position.y=0.08; marks.rotation.y=Math.PI; marks.renderOrder=5; g.add(marks);
   /* 液体: 液面が実物の目盛りと合う高さに置く(sync3Dで高さを決める) */
   var bliq=new THREE.Mesh(new THREE.CylinderGeometry(0.052,0.040,1,36),
-    new THREE.MeshStandardMaterial({color:0x6fae4e,roughness:0.3,
-      transparent:true,opacity:0.96,depthWrite:false}));
+    liquidShaderify(new THREE.MeshStandardMaterial({color:0x6fae4e,roughness:0.3,
+      transparent:true,opacity:0.96,depthWrite:false}),-0.5,0.5,false,false,true));
   bliq.position.y=0.04; bliq.visible=false; bliq.renderOrder=2; g.add(bliq);
   g.userData.liquidDisc=bliq; g.userData.mugH=0.16;
   g.userData.spout=new THREE.Vector3(-0.082,0.163,0);
@@ -13081,15 +14353,15 @@ function makeCup3D(size){
      下部は液体が見える。粒ジオメトリの岩肌にはしない */
   var iceTop=0.13*CUP_LINES[size||"M"].ice+0.004;
   var iceGroup=new THREE.Group();
-  var iceSideMat=new THREE.MeshBasicMaterial({map:iceSideTex(),transparent:true,
-    opacity:0.55,depthWrite:false});
+  var iceSideMat=refrShaderify(new THREE.MeshBasicMaterial({map:iceSideTex(),transparent:true,
+    opacity:0.55,depthWrite:false}),0.85);
   var iceBandH=iceTop*0.38;
   var iceBand=new THREE.Mesh(
     new THREE.CylinderGeometry(0.0448,0.0412,iceBandH,44,1,true),iceSideMat);
   iceBand.position.y=iceTop-iceBandH/2+0.002; iceBand.renderOrder=4;
   iceGroup.add(iceBand);
-  var iceTopMat=new THREE.MeshBasicMaterial({map:iceTopTex(),transparent:true,
-    opacity:0.78,depthWrite:false});
+  var iceTopMat=refrShaderify(new THREE.MeshBasicMaterial({map:iceTopTex(),transparent:true,
+    opacity:0.78,depthWrite:false}),0.85);
   var iceTopDisc=new THREE.Mesh(new THREE.CircleGeometry(0.0438,44),iceTopMat);
   iceTopDisc.rotation.x=-Math.PI/2; iceTopDisc.position.y=iceTop+0.0012;
   iceTopDisc.renderOrder=4; iceGroup.add(iceTopDisc);
@@ -13271,7 +14543,8 @@ function startServeFx(cup){
   GL.camera.getWorldDirection(dir); dir.y=0;
   if(dir.lengthSq()<0.001) dir.set(1,0,0);
   dir.normalize(); /* レジ前では+x=客側 */
-  var tray=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.016,0.24),stdMat(0x8a5f3d,0.8,0));
+  if(!GL.trayMat) GL.trayMat=wearShaderify(normalMapped(stdMat(0x8a5f3d,0.8,0),"woodH",0.65),"tray");
+  var tray=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.016,0.24),GL.trayMat);
   tray.castShadow=true; tray.receiveShadow=true;
   tray.position.set(from.x,from.y-0.009,from.z);
   tray.rotation.y=Math.atan2(dir.x,dir.z);
@@ -13310,10 +14583,97 @@ function updateServeFx(now){
     fx.tray.scale.set(ts,1,ts);
     if(k>=1){
       GL.scene.remove(fx.g); GL.scene.remove(fx.tray);
-      fx.tray.geometry.dispose(); fx.tray.material.dispose();
+      fx.tray.geometry.dispose(); /* マテリアルは共有なので破棄しない */
       GL.serveFx.splice(i,1);
     }
   }
+}
+/* 液体の揺れ: コップ・マグ・ビーカーごとに液面の傾きを
+   減衰振動(ばね)でシミュレーションする。運ぶ・置く・持ち替える
+   動きはワールド加速度から、注ぐ・スチーム・抽出・氷投入は
+   直接の励振で揺らす。設定「液体の揺れ」でオン/オフ */
+var SLOSH_TMP=null;
+function updateSlosh(now,t){
+  var dt=Math.min(0.033,Math.max(0.001,(now-(GL._sloshLast||now))/1000));
+  GL._sloshLast=now;
+  if(!SLOSH_TMP) SLOSH_TMP={p:new THREE.Vector3(),q:new THREE.Quaternion(),
+    v:new THREE.Vector3()};
+  var on=SHADER_FX.slosh.on&&!REDUCE_FX.on;
+  S.cups.forEach(function(cup){
+    var g=GL.cupGroups[cup.id];
+    if(!g) return;
+    var st=g.userData.slosh;
+    if(!st) st=g.userData.slosh={ax:0,az:0,vx:0,vz:0,
+      px:null,py:0,pz:0,wx:0,wz:0,iceT0:0};
+    g.updateWorldMatrix(true,false);
+    SLOSH_TMP.p.setFromMatrixPosition(g.matrixWorld);
+    var excX=0,excZ=0;
+    if(st.px!==null&&on){
+      var vx=(SLOSH_TMP.p.x-st.px)/dt, vz=(SLOSH_TMP.p.z-st.pz)/dt;
+      var vy=(SLOSH_TMP.p.y-st.py)/dt;
+      var accX=(vx-st.wx)/dt, accZ=(vz-st.wz)/dt;
+      st.wx=vx; st.wz=vz;
+      /* 加速度と逆向きに液が寄る。置く/持ち替えの跳びは上限で抑える。
+         運ぶ・置く動きで液面がはっきり波打つよう振幅を大きめに取る */
+      excX=Math.max(-0.34,Math.min(0.34,accZ*0.045));
+      excZ=Math.max(-0.34,Math.min(0.34,-accX*0.045));
+      if(Math.abs(vy)>0.25){ /* 置いた衝撃で縦揺れも少し */
+        st.vx+=Math.sin(t*31+cup.id)*Math.min(0.9,Math.abs(vy))*0.7;
+      }
+    }else{ st.wx=0; st.wz=0; }
+    st.px=SLOSH_TMP.p.x; st.py=SLOSH_TMP.p.y; st.pz=SLOSH_TMP.p.z;
+    if(on){
+      /* 注いでいる間は液面がはっきり波打つ */
+      if(S.pouring&&cup.id===S.selCup){
+        excX+=Math.sin(t*12.7)*0.13; excZ+=Math.cos(t*10.3)*0.13;
+      }
+      if(S.steamPour&&S.steamPour.mugId===cup.id){
+        excX+=Math.sin(t*11.1)*0.11; excZ+=Math.cos(t*9.4)*0.11;
+      }
+      if(cup.inMachine&&S.hot.phase==="brewing"){
+        excX+=Math.sin(t*9.7+1.3)*0.06; excZ+=Math.cos(t*8.9)*0.06;
+      }
+      if(S.steam.beakerId===cup.id){ /* スチーム中は泡立ちで揺れる */
+        excX+=Math.sin(t*14.3)*0.09; excZ+=Math.cos(t*12.1)*0.09;
+      }
+      /* 氷が落ちた瞬間に一度大きく揺れる */
+      if(GL.iceFx&&cup.id===S.selCup&&st.iceT0!==GL.iceFx.t0
+         &&(now-GL.iceFx.t0)>300){
+        st.iceT0=GL.iceFx.t0;
+        st.vx+=1.0; st.vz-=0.75;
+      }
+    }
+    /* ばね+減衰: 約2Hzで大きく揺れて2秒ほど波打つ。
+       満タンに近いほど上限を下げ、液面が縁からはみ出さないようにする */
+    var K=160, C=2.1;
+    st.vx+=(-K*(st.ax-excX)-C*st.vx)*dt;
+    st.vz+=(-K*(st.az-excZ)-C*st.vz)*dt;
+    var fillK=(typeof cupVisFill==="function")?cupVisFill(cup):50;
+    var tiltMax=fillK>88?0.16:(fillK>72?0.25:0.36);
+    st.ax=Math.max(-tiltMax,Math.min(tiltMax,st.ax+st.vx*dt));
+    st.az=Math.max(-tiltMax,Math.min(tiltMax,st.az+st.vz*dt));
+    if(!on){ st.ax*=0.8; st.az*=0.8; st.vx=0; st.vz=0; }
+    /* ワールドの傾きを容器ローカルへ(液面の高さ勾配を回す) */
+    g.getWorldQuaternion(SLOSH_TMP.q).invert();
+    SLOSH_TMP.v.set(st.az,0,-st.ax).applyQuaternion(SLOSH_TMP.q);
+    var lax=-SLOSH_TMP.v.z, laz=SLOSH_TMP.v.x;
+    var ud=g.userData;
+    if(ud.liquid&&ud.liquid.material.userData.sloshVec)
+      ud.liquid.material.userData.sloshVec.set(lax,laz);
+    if(ud.surfMat&&ud.surfMat.userData.sloshVec)
+      ud.surfMat.userData.sloshVec.set(lax,laz);
+    if(ud.liquidDisc&&ud.liquidDisc.material.userData.sloshVec)
+      ud.liquidDisc.material.userData.sloshVec.set(lax,laz);
+    /* 泡は液面に乗るのでそのまま傾ける。氷は液面を支点に少しだけ */
+    if(ud.foam) ud.foam.rotation.set(lax,0,laz);
+    if(ud.ice){
+      var sh=ud.surfH||0.1;
+      ud.ice.rotation.set(lax*0.55,0,laz*0.55);
+      ud.ice.position.set(-Math.sin(laz*0.55)*sh,
+        sh*(1-Math.cos(lax*0.55)*Math.cos(laz*0.55)),
+        -Math.sin(lax*0.55)*sh);
+    }
+  });
 }
 function sync3D(){
   if(!GL.ready) return;
@@ -13358,7 +14718,6 @@ function sync3D(){
     g.rotation.set(0,0,0);
     g.scale.set(1.42,1.42,1.42);
     var pitLiq=g.userData.pitcher.userData.liquid;
-    if(pitLiq) pitLiq.scale.y=1;
     if(fx&&fx.kind==="pitcher"&&fx.idx===i&&pourK>0){
       /* 左手のコップの右側へ持ち上がり、注ぎ口をコップへ向けて左へ傾く。
          紙パックはコップのすぐ右上まで寄せ、注ぎ口が縁の内側の真上に
@@ -13374,8 +14733,60 @@ function sync3D(){
       var qWorld=viewCam().quaternion.clone().multiply(qCam);
       g.quaternion.slerpQuaternions(new THREE.Quaternion(),qWorld,pourK);
       var psc=1.42-(1.42-1.15)*pourK; g.scale.set(psc,psc,psc);
-      if(S.pouring&&selCup()&&pitLiq)
-        pitLiq.scale.y=Math.max(0.5,1-(cupVisFill(selCup())-S.pouring.baseFill)/170);
+    }
+    /* ピッチャー液体: 液面は上面メッシュ自体を変形させて描く。
+       基本はワールドで水平な平面で切り取り、容器内だけに収める。
+       揺れは波の絵ではなく液面そのものの傾きで、持ち上げ・注ぐ・
+       置く動きをばね+減衰の振動子に入れるので、置いた後も
+       ちゃぽちゃぽと左右に振れながら減衰していく */
+    if(pitLiq){
+      var levelK=1;
+      if(fx&&fx.kind==="pitcher"&&fx.idx===i&&S.pouring&&selCup())
+        levelK=Math.max(0.72,1-(cupVisFill(selCup())-S.pouring.baseFill)/260);
+      var pk=(fx&&fx.kind==="pitcher"&&fx.idx===i)?pourK:0;
+      var h0=(0.168*(1-pk)+0.106*pk)*levelK;
+      var pst=g.userData.pitSlosh;
+      if(!pst) pst=g.userData.pitSlosh={ax:0,az:0,vx:0,vz:0,
+        px:null,py:0,pz:0,wx:0,wz:0,pk:0,t:now};
+      var pdt=Math.min(0.033,Math.max(0.001,(now-pst.t)/1000));
+      pst.t=now;
+      var sloshOn=SHADER_FX.slosh.on&&!REDUCE_FX.on;
+      var pExcX=0,pExcZ=0;
+      if(pst.px!==null&&sloshOn){
+        var pvx=(g.position.x-pst.px)/pdt, pvz=(g.position.z-pst.pz)/pdt;
+        var pvy=(g.position.y-pst.py)/pdt;
+        var pAccX=(pvx-pst.wx)/pdt, pAccZ=(pvz-pst.wz)/pdt;
+        pst.wx=pvx; pst.wz=pvz;
+        /* 運ぶ加速度と逆向きに液が寄って液面が傾く */
+        pExcX=Math.max(-0.30,Math.min(0.30,pAccZ*0.05));
+        pExcZ=Math.max(-0.30,Math.min(0.30,-pAccX*0.05));
+        if(Math.abs(pvy)>0.25) /* 置いた衝撃で一度大きく振れる */
+          pst.vx+=Math.sin(t*27+i*2.1)*Math.min(0.9,Math.abs(pvy))*0.8;
+      }else{ pst.wx=0; pst.wz=0; }
+      pst.px=g.position.x; pst.py=g.position.y; pst.pz=g.position.z;
+      if(sloshOn){
+        if(pk>0){ /* 注いでいる間は流れ込みで液面が波打つ */
+          pExcX+=Math.sin(t*10.7)*0.10*pk;
+          pExcZ+=Math.cos(t*9.1)*0.10*pk;
+        }
+        if(pst.pk>0.5&&pk===0){ /* 置き終わった瞬間のちゃぽん */
+          pst.vx+=0.85; pst.vz-=0.55;
+        }
+      }
+      pst.pk=pk;
+      /* ばね+減衰: 約1.5Hzで振れて2〜3秒かけて収まる */
+      pst.vx+=(-95*(pst.ax-pExcX)-1.7*pst.vx)*pdt;
+      pst.vz+=(-95*(pst.az-pExcZ)-1.7*pst.vz)*pdt;
+      pst.ax=Math.max(-0.24,Math.min(0.24,pst.ax+pst.vx*pdt));
+      pst.az=Math.max(-0.24,Math.min(0.24,pst.az+pst.vz*pdt));
+      if(!sloshOn){ pst.ax*=0.8; pst.az*=0.8; pst.vx=0; pst.vz=0; }
+      g.updateWorldMatrix(true,false);
+      var pq=new THREE.Quaternion(); g.getWorldQuaternion(pq);
+      /* 液面の法線=ワールド上方向を傾き分だけ倒したもの。
+         これを容器ローカルへ戻して上面メッシュの頂点を切り直す */
+      var upLocal=new THREE.Vector3(-pst.az,1,pst.ax).normalize()
+        .applyQuaternion(pq.invert());
+      updatePitcherLiquid(pitLiq,upLocal,h0);
     }
     if(GL.flying&&(GL.flying.menu?S.pitchers[i]===GL.flying.menu:GL.flying.idx===i)){
       var fp=Math.min(1,(now-GL.flying.t0)/430);
@@ -13438,6 +14849,7 @@ function sync3D(){
         bld.visible=!!cup.content&&bVis>2;
         if(bld.visible){
           bld.material.color.set(cupLiquidColor(cup));
+          setLiquidClear(bld.material,liquidClearOf(cup.content),cup.content);
           /* 液面を実物の目盛りに合わせる(fill×2.5=ml、500cc線=0.134) */
           var topY=Math.min(0.152,0.004+bVis*2.5*0.00026);
           var lh2=Math.max(0.004,topY-0.009);
@@ -13496,6 +14908,7 @@ function sync3D(){
         ld.visible=!!cup.content&&cup.fill>2;
         if(ld.visible){
           ld.material.color.set(cupLiquidColor(cup));
+          setLiquidClear(ld.material,liquidClearOf(cup.content),cup.content);
           var lh=Math.max(0.06,Math.min(1,cup.fill/100));
           ld.scale.y=lh;
           ld.scale.x=ld.scale.z=0.72+0.28*lh; /* すぼんだ内壁に液面半径を合わせる */
@@ -13555,8 +14968,8 @@ function sync3D(){
       liq.material.opacity=cup.content==="apple"?0.86:(clearK>0.6?0.97:0.99);
       /* 透明な飲み物でも写真通り濃く見せる。薄くすると明るい机が透けて
          灰色っぽくなる。氷は液体より後に描くので濃くしても透けて見える */
-      setLiquidClear(liq.material,clearK);
-      if(g.userData.surfMat) setLiquidClear(g.userData.surfMat,clearK);
+      setLiquidClear(liq.material,clearK,cup.content);
+      if(g.userData.surfMat) setLiquidClear(g.userData.surfMat,clearK,cup.content);
       var lines=CUP_LINES[cup.size];
       var visFill=cupVisFill(cup); /* 液面表示だけ連続量で滑らかに(判定は整数) */
       var baseH=0.13*lines.full*Math.min(118,visFill)/100;
@@ -13594,10 +15007,8 @@ function sync3D(){
       }
       /* 泡: コーヒー系だけ。アイスコーヒーは注ぐそばから茶色い細かい泡が
          表面一面に立ち、アイスラテは薄く。他のドリンクには泡なし */
-      var foamK=iceK;
-      if(cup.content==="iceCoffee"||cup.content==="iceLatte")
-        foamK=Math.max(iceK,Math.min(1,visFill/38));
-      var foamAmt=foamAmount(cup.content)*foamK;
+      var foamAmt=foamAmount(cup.content)*foamStateK(cup,now)
+        *Math.min(1,visFill/30);
       if(g.userData.foam){
         g.userData.foam.visible=foamAmt>0.03;
         g.userData.foam.position.y=0.004+h+0.0011;
@@ -13623,6 +15034,7 @@ function sync3D(){
       delete GL.cupGroups[id];
     }
   }
+  updateSlosh(now,t);
   updateServeFx(now);
   var sc2=selCup();
   if(GL.drinkBeakers){
@@ -13832,6 +15244,7 @@ function sync3D(){
     }
   });
   var steamOn=!!S.steam.beakerId||!!S.steamPour;
+  GL._steamOn=steamOn;
   var steamBase=S.steamPour?[-1.20,1.16,-2.14]:[-1.13,1.14,-1.96]; /* 注ぎ中はマグから湯気 */
   if(GL.steamPuffs) GL.steamPuffs.forEach(function(puff,pi){
     /* エフェクト軽減: 湯気は7個→2個に減らして薄くする */
@@ -13853,7 +15266,7 @@ function sync3D(){
         steamBase[1]+0.03+pk2*0.34,
         steamBase[2]+Math.cos(pk2*6+pi)*0.02);
       var ss=0.10+pk2*0.20; sp.mesh.scale.set(ss,ss*1.25,1);
-      sp.mat.uniforms.uAlpha.value=(REDUCE_FX.on?0.30:0.5)
+      sp.mat.uniforms.uAlpha.value=(REDUCE_FX.on?0.26:0.44)
         *Math.sin(Math.min(1,pk2*1.15)*Math.PI);
     }
   });
@@ -14160,14 +15573,14 @@ function buildTopViewProps(){
   /* 客側の床: 明るい石タイル(写真の床)。壁の外まで伸ばして画角の
      前景を舗装で埋める */
   var floor=plane(g,4.6,9.4,4.25,0.006,-0.2,
-    new THREE.MeshStandardMaterial({map:topStoneFloorTex(),roughness:0.32,metalness:0.12}),
+    normalMapped(new THREE.MeshStandardMaterial({map:topStoneFloorTex(),roughness:0.32,metalness:0.12}),"stone",0.85),
     0,-Math.PI/2);
   floor.receiveShadow=true;
   /* 木目カウンター前面(横溝)と天板の木縁。パン棚の区画(z-2.0..0.5)は
      棚の前面パネルが同じ面(x=2.12)に入るので、前面は受け渡し側と
      レジ側の2区画だけ張り、パン棚から受け渡し台まで一直線にする
      (レジ前がへこまない。実物写真基準) */
-  var counterFrontMat=new THREE.MeshStandardMaterial({map:topWoodFrontTex(),roughness:0.55});
+  var counterFrontMat=normalMapped(new THREE.MeshStandardMaterial({map:topWoodFrontTex(),roughness:0.55}),"topWood",0.8);
   plane(g,1.35,0.92,2.115,0.46,1.175,counterFrontMat,Math.PI/2);  /* 受け渡し側 */
   plane(g,2.27,0.92,2.115,0.46,-3.135,counterFrontMat,Math.PI/2); /* レジ側 */
   /* パン棚の開口の奥: 棚の背板と天井で躯体の中が見えないようにする */
@@ -14183,7 +15596,7 @@ function buildTopViewProps(){
   /* パン棚(近接写真基準): 木の棚枠、斜めのポスター板、金網カゴの
      サンドイッチ、すのこ状の棚板、前面の値札。手前(z-側)の一区画は
      空けて、すのこが見えるようにする */
-  var shelfWood=new THREE.MeshStandardMaterial({map:topWoodFrontTex(),roughness:0.55});
+  var shelfWood=normalMapped(new THREE.MeshStandardMaterial({map:topWoodFrontTex(),roughness:0.55}),"topWood",0.8);
   var shelfWoodLight=stdMat(0xc9a06a,0.55,0.05);
   var rnd=mbSeedRand(37);
   /* 棚の胴体: 下段前面の木パネルはカウンター前面と面一(x=2.12)、
@@ -14324,12 +15737,12 @@ function buildTopViewProps(){
     var back=box(cg,0.52,0.58,0.06,0,0.8,-0.26,chairMat,true,true);
     back.rotation.x=-0.18;
     [[-0.21,-0.19],[0.21,-0.19],[-0.21,0.19],[0.21,0.19]].forEach(function(lg){
-      var leg=cyl(cg,0.016,0.013,0.48,8,lg[0],0.24,lg[1],stdMat(0x8a6a4a,0.65,0));
+      var leg=cyl(cg,0.016,0.013,0.48,8,lg[0],0.24,lg[1],normalMapped(stdMat(0x8a6a4a,0.65,0),"woodV",0.4));
       leg.rotation.z=lg[0]>0?-0.08:0.08;
     });
   });
   /* ---- 実物写真の特徴的なオブジェクト(俯瞰で見て分かるもの) ---- */
-  var steelTop=new THREE.MeshStandardMaterial({map:steelTex(),roughness:0.34,metalness:0.8});
+  var steelTop=reflectShaderify(metalFinish(new THREE.MeshStandardMaterial({roughness:0.34,metalness:0.8}),"machine",4,1),0.62);
   /* 棚のマグと袋・箱(シンク上のステンレス棚2段) */
   [1.92,2.34].forEach(function(sy,si){
     box(g,1.9,0.04,0.34,-0.55,sy,3.8,steelTop,true);
@@ -14520,13 +15933,13 @@ function buildTopViewProps(){
   });
   /* 客席側の天井は木目で一段高く、白い梁で黒天井と分かれる(実物写真) */
   box(g,4.4,0.08,9.4,4.35,3.66,-0.2,
-    new THREE.MeshStandardMaterial({map:canvasTex(256,256,function(g2,w,h){
+    normalMapped(new THREE.MeshStandardMaterial({map:canvasTex(256,256,function(g2,w,h){
       g2.fillStyle="#c99a62"; g2.fillRect(0,0,w,h);
       for(var x=0;x<w;x+=22){
         g2.fillStyle="rgba(90,58,28,.55)"; g2.fillRect(x,0,4,h);
         g2.fillStyle="rgba(255,230,190,.25)"; g2.fillRect(x+4,0,3,h);
       }
-    },4,4),roughness:0.8}));
+    },4,4),roughness:0.8}),"slat",0.7));
   box(g,0.22,0.30,9.4,2.12,3.50,-0.2,stdMat(0xe8e2d4,0.85,0)); /* 白い梁 */
   /* 空調口(右上の四角い枠と羽根) */
   var vent=new THREE.Group(); vent.position.set(1.2,3.46,-1.55); g.add(vent);
@@ -14904,6 +16317,9 @@ function updateOverlay(){
    店内3Dを描画・更新しない。メニュー表示中に外観と店内の両方を描いていたのが重さの一因 */
 var SCREEN_IDS=["consentScreen","passwordScreen","rankNameScreen","loadingScreen","menuScreen","tutChapterScreen","settingsScreen","readerScreen","newsScreen","onlineScreen"];
 function stageCovered(){
+  /* 描画設定ポップアップ表示中は黒背景の裏で3Dを描き続けない。
+     描き続けるとトグルの動きやプレビュー切替がカクつく */
+  if(typeof FX_SETUP!=="undefined"&&FX_SETUP.on) return true;
   for(var i=0;i<SCREEN_IDS.length;i++){
     var el=$(SCREEN_IDS[i]);
     if(el&&!el.classList.contains("hidden")) return true;
@@ -14987,6 +16403,25 @@ function renderTop(){
   }
   renderRegiLv();
 }
+/* プロ表記の名前(Sは頭にS、Mは無印、Lは頭にL)。
+   指定済み: ブレンド/アメリカン/アイス/アイスアメリカン/アップル/ロイヤル/
+   アイスロイヤル/ほうじ茶/ラテ。指定にないものは同じ規則で推定:
+   アイスラテ/抹茶/アイス抹茶/アイスティー/アイスほうじ茶 */
+var PRO_ORDER_NAMES={
+  blend:"ブレンド", american:"アメリカン", iceCoffee:"アイス",
+  iceAmerican:"アイスアメリカン", apple:"アップル",
+  hotRoyal:"ロイヤル", iceRoyal:"アイスロイヤル",
+  hotHojicha:"ほうじ茶", cafeLatte:"ラテ",
+  iceLatte:"アイスラテ", hotMatcha:"抹茶", iceMatcha:"アイス抹茶",
+  iceTea:"アイスティー", iceHojicha:"アイスほうじ茶"
+};
+function orderNameHTML(o){
+  if(ORDER_LABEL.level!=="pro")
+    return '<span class="osize osize-'+o.size+'">'+o.size+'</span>'+MENUS[o.menu].name;
+  var base=PRO_ORDER_NAMES[o.menu]||MENUS[o.menu].name;
+  if(o.size==="M") return base;
+  return '<span class="opro opro-'+o.size+'">'+o.size+'</span>'+base;
+}
 function renderOrders(){
   var html="";
   for(var i=0;i<6;i++){
@@ -15003,7 +16438,7 @@ function renderOrders(){
     html+='<div class="order '+cls+(o.fresh?" new":"")+dim
       +((typeof MP!=="undefined"&&MP.active)?" claimable":"")+'" data-order="'+o.id+'">'
       +'<div class="tagdot" style="background:'+MENUS[o.menu].tag+'"></div>'+roleTag
-      +'<div class="oname"><span class="osize osize-'+o.size+'">'+o.size+'</span>'+MENUS[o.menu].name+'</div>'
+      +'<div class="oname">'+orderNameHTML(o)+'</div>'
       +'<div class="waitbar"><i style="width:'+(remain*100)+'%"></i></div></div>';
     o.fresh=false;
   }
@@ -15076,7 +16511,7 @@ function cupHTML(c,sizeCls,showLine){
     }
   }
   var foam="";
-  var foamK=c.iced?1:((c.content==="iceCoffee"||c.content==="iceLatte")?Math.min(1,c.fill/38):0);
+  var foamK=foamStateK(c,performance.now())*Math.min(1,c.fill/30);
   if(c.content&&foamAmount(c.content)*foamK>0.03)
     foam='<div class="foam" style="top:calc('+(100-liqH)+'% - 4px);opacity:'
       +Math.min(0.97,foamAmount(c.content)*foamK*1.12).toFixed(2)+'"></div>';
@@ -17114,7 +18549,10 @@ function tick(ts){
     else dt*=REPLAY.speed;
   }
   update3D(dt,ts);
-  if(S.phase==="countdown"){ updateCountdown(dt); return; }
+  if(S.phase==="countdown"){
+    updateAmbient(dt); /* カウントダウン開始から店内環境音をフェードイン(メニュー曲のフェードアウトとクロスフェード) */
+    updateCountdown(dt); return;
+  }
   if(S.phase!=="playing") return;
 
   /* オンライン協力は全員で共有したスタート時刻(startAt)を基準に、
@@ -17316,6 +18754,7 @@ function updateCountdown(dt){
   }
 }
 function startGame(mode,opts){
+  stopMenuBgm(); /* ゲーム中・カウントダウン・リザルトではメニュー曲を流さない */
   stopSteamSound(); stopBrewSound();
   if(typeof TOPVIEW!=="undefined"&&TOPVIEW.on) setTopView(false,true);
   if(!(opts&&opts.mp)&&typeof TOPVIEW!=="undefined") TOPVIEW.rec=null;
@@ -20212,7 +21651,7 @@ function buildMenuBgScene(){
 
   /* ---- 手前のタイル舗装と白いライン ---- */
   var walk=plane(s,46,19,0,0,6.2,
-    new THREE.MeshStandardMaterial({map:mbPavementTex(),roughness:0.34,metalness:0.14}),
+    normalMapped(new THREE.MeshStandardMaterial({map:mbPavementTex(),roughness:0.34,metalness:0.14}),"pavement",0.8),
     0,-Math.PI/2);
   walk.receiveShadow=true;
   /* 写真の白い帯: 手前左から柱の足元へ斜めに走る */
@@ -20230,7 +21669,7 @@ function buildMenuBgScene(){
 
   /* ---- 1階店内(ガラスの奥) ---- */
   var inFloor=plane(s,15,4.8,-2.6,0.012,-2.4,
-    new THREE.MeshStandardMaterial({map:mbWoodTex(),roughness:0.5}),0,-Math.PI/2);
+    normalMapped(new THREE.MeshStandardMaterial({map:mbWoodTex(),roughness:0.5}),"woodH",0.65),0,-Math.PI/2);
   inFloor.receiveShadow=true;
   plane(s,15,3.85,-2.6,1.92,-4.75,
     new THREE.MeshStandardMaterial({color:0xe8d3ae,roughness:0.9,
@@ -20243,7 +21682,7 @@ function buildMenuBgScene(){
     box(s,13.5,0.03,0.14,-2.6,3.79,z,
       stdMat(0xfff2d8,0.4,0,{emissive:new THREE.Color(0xffd9a0),emissiveIntensity:2.2}));
   });
-  var wood=new THREE.MeshStandardMaterial({map:mbWoodTex(),roughness:0.62});
+  var wood=normalMapped(new THREE.MeshStandardMaterial({map:mbWoodTex(),roughness:0.62}),"woodH",0.7);
   box(s,9.5,1.04,0.78,-2.2,0.52,-2.9,wood,true);
   box(s,9.7,0.06,0.94,-2.2,1.07,-2.9,stdMat(0xe6d7bc,0.4,0.05),true);
   var caseGlass=new THREE.MeshPhysicalMaterial({color:0xdfeef5,roughness:0.08,
@@ -20363,12 +21802,12 @@ function buildMenuBgScene(){
 
   /* ---- タイル壁(2階の下) ---- */
   box(s,14.6,2.65,0.55,-3.1,5.38,0.55,
-    new THREE.MeshStandardMaterial({map:mbTileWallTex(),roughness:0.55,metalness:0.08,
-      emissive:new THREE.Color(0x2c2620),emissiveIntensity:0.5}),true);
+    normalMapped(new THREE.MeshStandardMaterial({map:mbTileWallTex(),roughness:0.55,metalness:0.08,
+      emissive:new THREE.Color(0x2c2620),emissiveIntensity:0.5}),"mbTile",0.85),true);
   /* 右端の小口(柱の左で切れる壁の厚み) */
   box(s,0.55,2.65,1.7,4.2,5.38,-0.05,
-    new THREE.MeshStandardMaterial({map:mbTileWallTex(),roughness:0.55,metalness:0.08,
-      emissive:new THREE.Color(0x2c2620),emissiveIntensity:0.5}),true);
+    normalMapped(new THREE.MeshStandardMaterial({map:mbTileWallTex(),roughness:0.55,metalness:0.08,
+      emissive:new THREE.Color(0x2c2620),emissiveIntensity:0.5}),"mbTile",0.85),true);
 
   /* ---- 2階の窓(丸い看板・ブラインド・階段の斜め天井) ---- */
   plane(s,14.6,2.7,-3.1,8.05,-2.3,
@@ -20616,6 +22055,8 @@ $("tapToStart").addEventListener("click",function(){
   if(menuTitleGateState!=="closed") return;
   menuTitleGateState="opening";
   sndTap();
+  menuBgmDelayUntil=Date.now()+300; /* タップから0.3秒後にメニュー曲をスタート */
+  setTimeout(syncMenuBgm,300);
   var ms=$("menuScreen");
   ms.classList.add("titleGateOpen");
   var reduced=!!(window.matchMedia&&
@@ -20645,6 +22086,7 @@ function showScreen(id){
   if(id==="menuScreen"){ renderRanking(); if(!LITE){ initMenuBg(); resizeMenuBg(true); startMenuBg(); } }
   else stopMenuBg();
   if(id==="onlineScreen"&&typeof srvStatusStart==="function") srvStatusStart();
+  syncMenuBgm();
 }
 function showMenu(){
   hideCountdown(); syncWakeLock();
@@ -20663,6 +22105,10 @@ function showMenu(){
    初回起動時だけ10秒表示・スキップ不可(残り秒数を小さく表示し、localStorageで初回判定)。
    2回目以降は約4秒でフェードアウト、タップでスキップ可 */
 var warnDone=null, warnLocked=false, warnFirstPending=false;
+/* デバッグ「初回起動」再現中は、記録があっても各段を省略せず全部出す。
+   警告→同意→パスワード→2桁登録→描画設定ポップアップ→読み込み→タイトル。
+   2桁登録だけは保存済みの名前を上書きしない(再現用) */
+var FIRST_REPLAY=false;
 function showDisclaimer(onDone,forceFirst,forceNormal){
   var d=$("disclaimer"), cnt=$("warnCount");
   var first=!forceNormal&&(!!forceFirst||LS.get("sasomaruko_warned")!=="1");
@@ -20777,9 +22223,16 @@ function closeRankNameScreen(name){
     /* リザルトはオーバーレイのまま裏に残っているので、この画面だけ閉じる */
     $("rankNameScreen").classList.add("hidden");
     if(name&&typeof rankNameEntered==="function") rankNameEntered("result",name);
+  }else if(FIRST_REPLAY){
+    /* 初回起動の再現: 2桁登録→描画設定ポップアップ→読み込み→タイトル */
+    openFxSetup(function(){
+      PRELOAD.done=false;
+      runPreload(function(){ FIRST_REPLAY=false; showMenu(); },{forceShow:true});
+    });
   }else{
-    /* 起動時: 二桁登録の次は読み込み画面(初回とアップデート後だけ表示)→タイトル */
-    runPreload(function(){ showMenu(); });
+    /* 起動時: 二桁登録の次は読み込み画面(初回とアップデート後だけ表示)
+       →描画の演出の選択(初回だけ)→タイトル */
+    runPreload(function(){ maybeFxSetup(function(){ showMenu(); }); });
   }
 }
 /* ================= 読み込み画面 =================
@@ -20808,7 +22261,7 @@ var PRELOAD_FLAG="sasomaruko_preloaded";
    前回読み込んだ時のIDと違えば「アップデート後の初回起動」として
    読み込み画面を出す。IDの記録が無い既存ユーザー(この仕組みより前から
    遊んでいる人)も、初回ではなくアップデート扱いで1回だけ出す */
-var PRELOAD_BUILD="20261228-1310";
+var PRELOAD_BUILD="20261228-1835";
 /* GitHub版(github.io)だけ読み込み画面を出す。Muse版は出さない */
 var IS_GITHUB_PAGES=/(^|\.)github\.io$/i.test(location.hostname||"");
 /* この仕組みより前から遊んでいる人(同意・パスワード・2桁の記録が起動時点で
@@ -20947,6 +22400,7 @@ function runPreload(done,opts){
   if(PRELOAD.running) return;
   PRELOAD.running=true;
   var replay=!!(opts&&opts.returnToSettings);
+  var forceShow=!!(opts&&opts.forceShow); /* 初回起動の再現では読み込み画面を必ず出す */
   PRELOAD.returnToSettings=replay;
   /* 読み込み画面はGitHub版の初回起動とアップデート後の初回起動だけ。
      前回までの記録(完了記録・ビルドID)かキャッシュがあれば既存ユーザーで、
@@ -20956,8 +22410,8 @@ function runPreload(done,opts){
      デバッグ再現(replay)は常に出す */
   PRELOAD_CACHE_READY.then(function(cacheReady){
     var hadPrev=cacheReady||LS.get(PRELOAD_FLAG)==="1"||!!LS.get(PRELOAD_BUILD_KEY)||PRELOAD_HAD_PREV_USER;
-    PRELOAD.update=!replay&&IS_GITHUB_PAGES&&hadPrev&&LS.get(PRELOAD_BUILD_KEY)!==PRELOAD_BUILD;
-    PRELOAD.silent=!replay&&(!IS_GITHUB_PAGES||(hadPrev&&!PRELOAD.update));
+    PRELOAD.update=!replay&&!forceShow&&IS_GITHUB_PAGES&&hadPrev&&LS.get(PRELOAD_BUILD_KEY)!==PRELOAD_BUILD;
+    PRELOAD.silent=!replay&&!forceShow&&(!IS_GITHUB_PAGES||(hadPrev&&!PRELOAD.update));
     PRELOAD.failures=0;
     PRELOAD.startAt=Date.now();
     PRELOAD.target=0; PRELOAD.display=0;
@@ -21223,9 +22677,12 @@ async function preloadWork(){
   });
 }
 function enterAfterPw(){
+  if(FIRST_REPLAY){ openRankNameScreen("menu"); return; }
   /* 起動順: 同意→パスワード→二桁登録→読み込み(初回とアップデート後だけ画面表示)→タイトル */
   /* Muse版はランキングもサービス終了なので2桁登録も飛ばす */
-  if(savedRankName()||!ONLINE_ENABLED){ runPreload(function(){ showMenu(); }); return; }
+  if(savedRankName()||!ONLINE_ENABLED){
+    runPreload(function(){ maybeFxSetup(function(){ showMenu(); }); }); return;
+  }
   openRankNameScreen("menu");
 }
 $("rankGateTenkey").addEventListener("click",function(e){
@@ -21241,7 +22698,7 @@ $("rankGateDecideBtn").addEventListener("click",function(){
   if(rankGateLock||rankGateInput.length<2) return;
   rankGateLock=true; paintRankGate(); sndTap();
   var name=rankGateInput;
-  LS.set("sasomaruko_rank_name",name);
+  if(!FIRST_REPLAY) LS.set("sasomaruko_rank_name",name); /* 再現中は保存済みの2桁を上書きしない */
   if(typeof syncRankNameSetting==="function") syncRankNameSetting();
   closeRankNameScreen(name);
 });
@@ -25926,7 +27383,7 @@ var NEWS=[{
   title:"Muse版の更新終了について",
   sub:"Muse版はv1.6.1をもって終了いたします",
   body:(/(^|\.)github\.io$/i.test(location.hostname||"")
-    ? '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#1e7d32;background:#e6f4ea;border:3px solid #2e9e4f;border-radius:12px">今開いているバージョン　GitHub版 v1.6.2</p>'
+    ? '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#1e7d32;background:#e6f4ea;border:3px solid #2e9e4f;border-radius:12px">今開いているバージョン　GitHub版 v1.6.3</p>'
       +'<p>現在のリンクを使って開かれているサソマルコシミュレーターは、<u style="text-decoration-thickness:2px;text-underline-offset:3px">今後もご利用いただけます</u>。</p>'
       +'<p>Muse版はv1.6.1をもってサービスを終了し、オンライン機能につきましても終了いたします。今後のアップデートはGitHub版のみで実施いたします。</p>'
     : '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#c0392b;background:#fdecea;border:3px solid #e05252;border-radius:12px">今開いているバージョン　Muse版 v1.6.1</p>'
@@ -25937,7 +27394,7 @@ var NEWS=[{
     +'<p style="margin-bottom:4px">【見分け方】</p>'
     +'<ul>'
     +'<li>URLが「sanmaruko.github.io」で始まる場合はGitHub版、それ以外の場合はMuse版です。</li>'
-    +'<li>メニュー画面下部のバージョン表示が「v1.6.2 g」の場合はGitHub版、「v1.6.1 m」の場合はMuse版です。</li>'
+    +'<li>メニュー画面下部のバージョン表示が「v1.6.3 g」の場合はGitHub版、「v1.6.1 m」の場合はMuse版です。</li>'
     +'</ul>'
 },{
   tag:"アップデート",
@@ -26080,6 +27537,21 @@ var NEWS=[{
     +'<li>パン類</li></ul>'
     +'<p>これらは今後のアップデートで追加を予定しています。<br>引き続き、サソマルコシミュレーターをよろしくお願いいたします。</p>'
     +'<p>v1.0.0</p>'
+},{
+  cat:"minor",
+  tag:"修正",
+  date:"2026-12-28",
+  title:"軽微な修正を行いました",
+  sub:"v1.6.3 メニュー曲・描画の演出・液体",
+  body:'<ul>'
+    +'<li>メニュー画面で曲が流れるようになりました。設定「音」でオン／オフできます。</li>'
+    +'<li>注文リスト表記に「プロ」を追加しました。設定「一般」で「標準」と切り替えられます。プロはS・Lだけ頭に付けて、Mは無印になります。</li>'
+    +'<li>描画の演出を「ものの質感」「光と影」「飲み物の見た目」「動きと湯気」の4つにまとめました。設定「表示」からそれぞれオン／オフできます。</li>'
+    +'<li>初回起動時に、実際の画面を見ながら描画の演出を「全部ON」か「全部オフ」で選べる画面が出るようになりました。</li>'
+    +'<li>液体が揺れたり、泡立ったりするようになりました。</li>'
+    +'<li>金属の質感を修正しました。</li>'
+    +'</ul>'
+    +'<p>v1.6.3</p>'
 },{
   cat:"minor",
   tag:"修正",
@@ -26593,15 +28065,19 @@ function syncSettingsUI(){
   t.classList.toggle("on",SOUND.on);
   $("volumeRange").value=Math.round(SOUND.volume*100);
   $("infoVersion").textContent=$("versionTag").textContent;
-  [["fpsToggle",FPS_SHOW.on],["vibrateToggle",VIBRATE.on],
+  [["bgmToggle",BGM_SET.on],["fpsToggle",FPS_SHOW.on],["vibrateToggle",VIBRATE.on],
    ["reduceFxToggle",REDUCE_FX.on],["darkToggle",DARK_MODE.on],
    ["wakeToggle",WAKE_SET.on],["bigTapToggle",BIG_TAP.on],
-   ["pushToggle",PUSH_SET.on],["hideMeToggle",HIDE_ME.on],
-   ["shaderSteamToggle",SHADER_FX.steam.on],["shaderLiquidToggle",SHADER_FX.liquid.on],
-   ["shaderPostToggle",SHADER_FX.post.on],
-   ["shaderShadowToggle",SHADER_FX.shadow.on]].forEach(function(pair){
+   ["pushToggle",PUSH_SET.on],["hideMeToggle",HIDE_ME.on]].forEach(function(pair){
     var el=$(pair[0]); el.textContent=pair[1]?"ON":"OFF"; el.classList.toggle("on",pair[1]);
-  });
+   });
+   document.querySelectorAll("[data-fx-cat]").forEach(function(el){
+     var st=fxCategoryState(el.getAttribute("data-fx-cat"));
+     el.textContent=st==="on"?"ON":(st==="off"?"OFF":"一部");
+     el.classList.toggle("on",st==="on");
+     el.classList.toggle("part",st==="part");
+     el.setAttribute("aria-pressed",st==="on"?"true":"false");
+   });
   document.querySelectorAll("[data-hold-sens]").forEach(function(el){
     var on=el.getAttribute("data-hold-sens")===HOLD_SENS.level;
     el.classList.toggle("on",on); el.setAttribute("aria-pressed",on?"true":"false");
@@ -26612,6 +28088,10 @@ function syncSettingsUI(){
   });
   document.querySelectorAll("[data-size-color]").forEach(function(el){
     var on=el.getAttribute("data-size-color")===SIZE_COLOR.level;
+    el.classList.toggle("on",on); el.setAttribute("aria-pressed",on?"true":"false");
+  });
+  document.querySelectorAll("[data-order-label]").forEach(function(el){
+    var on=el.getAttribute("data-order-label")===ORDER_LABEL.level;
     el.classList.toggle("on",on); el.setAttribute("aria-pressed",on?"true":"false");
   });
   if(typeof syncRankNameSetting==="function") syncRankNameSetting();
@@ -26678,6 +28158,7 @@ function bindSettingToggle(id,obj,key,after){
     syncSettingsUI(); sndTap();
   });
 }
+bindSettingToggle("bgmToggle",BGM_SET,"sasomaruko_bgm",function(){ syncMenuBgm(); });
 bindSettingToggle("fpsToggle",FPS_SHOW,"sasomaruko_fps",applyFpsMeter);
 bindSettingToggle("vibrateToggle",VIBRATE,"sasomaruko_vibrate",function(){ if(VIBRATE.on) buzz(25); });
 bindSettingToggle("reduceFxToggle",REDUCE_FX,"sasomaruko_reduce_fx",applyDisplaySettings);
@@ -26692,23 +28173,25 @@ $("pushToggle").addEventListener("click",function(){
   if(PUSH_SET.on) pushDisable();
   else pushEnable();
 });
-bindSettingToggle("shaderSteamToggle",SHADER_FX.steam,"sasomaruko_shader_steam",applyShaderFx);
-bindSettingToggle("shaderLiquidToggle",SHADER_FX.liquid,"sasomaruko_shader_liquid",applyShaderFx);
-bindSettingToggle("shaderPostToggle",SHADER_FX.post,"sasomaruko_shader_post",applyShaderFx);
-bindSettingToggle("shaderShadowToggle",SHADER_FX.shadow,"sasomaruko_shader_shadow",applyShaderFx);
+document.querySelectorAll("[data-fx-cat]").forEach(function(el){
+  el.addEventListener("click",function(){
+    var cat=el.getAttribute("data-fx-cat");
+    setFxCategory(cat,fxCategoryState(cat)!=="on");
+    applyShaderFx(); syncSettingsUI(); sndTap();
+  });
+});
 
 /* ---------- デバッグ: シェーダー確認(実画面) ----------
    設定→一般のデバッグ行から開く。店内3Dを大きく出したまま下のパネルで
    見る場所(湯気/液体/店内全体)を切り替え、湯気を出す・液体を注ぐボタンで
-   演出を出して、シェーダー4種を設定「表示」と同じ状態でオン/オフする。
+   演出を出して、シェーダー6種を設定「表示」と同じ状態でオン/オフする。
    確認専用の状態を組み立てるだけで、スコア・ランキングには触らない */
 var SHADER_CHECK={on:false,view:"steam",steamOut:false,beakerId:null,cupId:null,liquidIdx:0,fpsRaf:null};
-var SC_LS_KEYS={steam:"sasomaruko_shader_steam",liquid:"sasomaruko_shader_liquid",
-  post:"sasomaruko_shader_post",shadow:"sasomaruko_shader_shadow"};
+var SC_LS_KEYS=FX_LS_KEYS;
 var SC_NOTES={
   steam:"スチーム管のビーカーから湯気が出てる状態。湯気シェーダーOFFだと従来の丸いパフになる。",
-  liquid:"手元コップとピッチャーの液体。コップは縁と反射だけ見えて、氷の塊が透け、泡が細かく一面に立つ。「液体を注ぐ」でアイスコーヒー→アイスティー→アップル→ほうじ茶と切り替わる。",
-  store:"店内全体。画面の雰囲気（暖色・ビネット・にじみ）と、柔らかい影の効き具合を見る場所。"
+  liquid:"手元コップとピッチャーの液体。コップは縁と反射だけ見えて、氷の塊が透け、泡が細かく一面に立つ。「液体を注ぐ」でアイスコーヒー→アイスラテ→牛乳→アイスティー→アップル→ほうじ茶と切り替わる。透け感（SSS）は光が液体の中を散って縁や液面近くが柔らかく光る効果で、牛乳・ラテで一番分かりやすい。",
+  store:"店内全体。画面の雰囲気（暖色・ビネット・にじみ）と柔らかい影、青タイル・レンガ・木目・床の質感の凹凸（ノーマルマップ）の効き具合を見る場所。"
 };
 function syncShaderCheckUI(){
   if(typeof SHADER_CHECK==="undefined"||!SHADER_CHECK) return;
@@ -26774,7 +28257,7 @@ function shaderCheckView(view){
   }
   syncShaderCheckUI();
 }
-var SC_LIQUIDS=["iceTea","apple","iceHojicha","iceCoffee"];
+var SC_LIQUIDS=["iceTea","apple","iceHojicha","iceCoffee","iceLatte","milk"];
 function shaderCheckLiquid(){
   if(SHADER_CHECK.view!=="liquid") shaderCheckView("liquid");
   SHADER_CHECK.liquidIdx=(SHADER_CHECK.liquidIdx+1)%SC_LIQUIDS.length;
@@ -26854,11 +28337,184 @@ function closeShaderCheck(){
   });
 }
 function setAllShaderCheck(on){
-  ["steam","liquid","post","shadow"].forEach(function(key){
+  ["steam","liquid","sss","normal","post","shadow","wear","ao",
+   "reflect","refract","volum","blur"].forEach(function(key){
     SHADER_FX[key].on=!!on; LS.set(SC_LS_KEYS[key],on?"1":"0");
   });
   applyShaderFx(); syncSettingsUI(); sndTap();
 }
+/* ---------- 初回起動: 描画の演出を選ぶポップアップ ----------
+   2桁登録のあと、読み込みが終わって店内3Dが出せる状態になってから、
+   アイスコーヒーマシンとホットマシン・手前のコップが入る画角で
+   「全部ON」と「全部オフ」のスクショを撮り、ポップアップの中で
+   トグルを切り替えて見比べる。決定ボタンで保存して閉じる。
+   初回だけ表示し、決定したら記録して二度と出さない
+   (以後は設定「表示」で4カテゴリ個別に変更できる)。
+   デバッグの「描画設定の初回画面（再表示）」でいつでも再表示できる */
+var FX_SETUP={on:false,done:null,choice:"on",shots:{on:"",off:""}};
+/* 現在の設定が全部ONなら"on"、全部オフなら"off"、混ざっていたらnull */
+function fxSetupChoiceState(){
+  var states=Object.keys(FX_CATEGORIES).map(function(cat){
+    return fxCategoryState(cat);
+  });
+  if(states.every(function(st){ return st==="on"; })) return "on";
+  if(states.every(function(st){ return st==="off"; })) return "off";
+  return null;
+}
+function syncFxSetupUI(){
+  var on=FX_SETUP.choice==="on";
+  var sw=$("fxSetupSwitch");
+  sw.classList.toggle("on",on);
+  sw.setAttribute("aria-checked",on?"true":"false");
+  $("fxSetupSideOn").classList.toggle("sel",on);
+  $("fxSetupSideOff").classList.toggle("sel",!on);
+  $("fxSetupBadge").textContent=on?"全部ON":"全部オフ";
+  /* 画像は2枚重ねて不透明度だけで切り替える。src差し替えだと
+     切り替えるたびにJPEGを再デコードしてカクつくため */
+  $("fxSetupShot").classList.toggle("sel",on);
+  $("fxSetupShotOff").classList.toggle("sel",!on);
+  $("fxSetupNote").textContent=on
+    ?"全部ONの見た目です。"
+    :"全部オフの見た目です（軽め）。";
+}
+/* 添付スクショの画角: 左にアイスコーヒーマシン、右にホットマシン、
+   手前に氷入りコップ。横長(8:5)で描いてON/OFFの2枚を撮る。
+   撮影中だけ演出を切り替え、保存はしない(決定時に保存する) */
+function captureFxSetupShots(){
+  FX_SETUP.shots={on:"",off:""};
+  if(!GL.ready||!GL.renderer) return;
+  var saved={};
+  Object.keys(SHADER_FX).forEach(function(k){ saved[k]=SHADER_FX[k].on; });
+  var camP=GL.camera.position.clone(), camL=GL.look.clone();
+  try{
+    S.pos="icecoffee";
+    GL.camAnim=null;
+    GL.iceCamZ=GL.iceCamTargetZ=-1.90; /* アイスコーヒー位置のカメラ寄りを止める */
+    GL.handPose={x:HAND_POSE.icecoffee.x,y:HAND_POSE.icecoffee.y,z:HAND_POSE.icecoffee.z};
+    GL.handDip=0; GL._blurAmt=0;
+    GL.camera.position.set(0.02,1.56,-1.90);
+    GL.look.set(-1.45,1.22,-1.90);
+    GL.camera.lookAt(GL.look);
+    GL._prevCamPos=GL.camera.position.clone();
+    GL._prevCamQuat=GL.camera.quaternion.clone();
+    GL.renderer.setPixelRatio(1);
+    GL.renderer.setSize(800,500,false);
+    GL.camera.aspect=800/500; GL.camera.updateProjectionMatrix();
+    ["on","off"].forEach(function(choice){
+      Object.keys(SHADER_FX).forEach(function(k){ SHADER_FX[k].on=(choice==="on"); });
+      applyShaderFx();
+      sync3D();
+      renderStage(performance.now());
+      FX_SETUP.shots[choice]=GL.renderer.domElement.toDataURL("image/jpeg",0.85);
+    });
+  }catch(e){ /* 撮れなくてもポップアップ自体は出す */ }
+  Object.keys(SHADER_FX).forEach(function(k){ SHADER_FX[k].on=saved[k]; });
+  applyShaderFx();
+  GL.camera.position.copy(camP); GL.look.copy(camL);
+  GL.camera.lookAt(GL.look);
+  GL.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,qualityPreset().mainPR));
+  GL.w=0; GL.h=0; resize3D(true);
+}
+function applyFxSetupChoice(){
+  var on=FX_SETUP.choice==="on";
+  Object.keys(FX_CATEGORIES).forEach(function(cat){ setFxCategory(cat,on); });
+  applyShaderFx(); syncSettingsUI();
+}
+function openFxSetup(done){
+  if(FX_SETUP.on) return;
+  if(typeof MP!=="undefined"&&MP.active&&typeof mpLeave==="function") mpLeave();
+  if(typeof TOPVIEW!=="undefined"&&TOPVIEW.on) setTopView(false,true);
+  stopSteamSound(); stopBrewSound(); hideCountdown();
+  /* プレビュー用の状態: スチーム管にビーカー(湯気あり)、マシンにマグ、
+     氷入りコップ、机にピッチャー3本、客3人。プレイは始まらない */
+  resetState("normal"); S.phase="ready";
+  S.pitchers=["iceTea","milk","apple"];
+  var bk={id:S.nextId++,rseq:S.nextCupSeq++,uid:"fx-setup-beaker",size:"M",
+    vessel:"beaker",content:"hotRoyal",fill:88,iced:false,base:0,milk:0,
+    brewing:true,steamSec:12,steamDone:false,atSteam:true};
+  S.cups.push(bk);
+  S.steam.beakerId=bk.id;
+  S.cups.push({id:S.nextId++,rseq:S.nextCupSeq++,uid:"fx-setup-mug",size:"M",
+    vessel:"mug",content:null,fill:0,iced:false,base:0,milk:0,placedHot:true});
+  var cup={id:S.nextId++,rseq:S.nextCupSeq++,uid:"fx-setup-cup",size:"M",
+    common:true,vessel:"ice",content:"iceCoffee",fill:82,iced:true,base:0,milk:0};
+  S.cups.push(cup); S.selCup=cup.id;
+  S.orders=[{id:S.nextId++,menu:"iceTea",size:"M",age:0,patience:80},
+            {id:S.nextId++,menu:"blend",size:"M",age:0,patience:80},
+            {id:S.nextId++,menu:"apple",size:"L",age:0,patience:80}];
+  FX_SETUP.on=true; FX_SETUP.done=done||null;
+  FX_SETUP.choice=fxSetupChoiceState()||"on";
+  document.body.classList.add("fxSetup");
+  showScreen(null);
+  $("resultOverlay").classList.add("hidden");
+  $("pauseOverlay").classList.add("hidden");
+  $("tutorialOverlay").classList.add("hidden");
+  renderAll();
+  captureFxSetupShots(); /* ON/OFFのスクショを撮ってからポップアップを出す */
+  /* 2枚とも先に読み込んでデコードまで済ませてから表示する。
+     表示後に切り替えても再デコードが走らず滑らかに切り替わる */
+  var imgOn=$("fxSetupShot"), imgOff=$("fxSetupShotOff");
+  if(FX_SETUP.shots.on) imgOn.src=FX_SETUP.shots.on; else imgOn.removeAttribute("src");
+  if(FX_SETUP.shots.off) imgOff.src=FX_SETUP.shots.off; else imgOff.removeAttribute("src");
+  syncFxSetupUI();
+  var showFx=function(){ if(FX_SETUP.on) $("fxSetupOverlay").classList.remove("hidden"); };
+  var dec=[imgOn,imgOff].filter(function(im){ return im.getAttribute("src")&&im.decode; })
+    .map(function(im){ return im.decode().catch(function(){}); });
+  if(dec.length&&window.Promise) Promise.all(dec).then(showFx); else showFx();
+}
+function closeFxSetup(){
+  if(!FX_SETUP.on) return;
+  FX_SETUP.on=false;
+  LS.set("sasomaruko_fx_setup_done","1");
+  document.body.classList.remove("fxSetup");
+  $("fxSetupOverlay").classList.add("hidden");
+  FX_SETUP.shots={on:"",off:""}; $("fxSetupShot").removeAttribute("src"); $("fxSetupShotOff").removeAttribute("src");
+  resetState(selectedMode); renderAll();
+  if(GL.ready){ startCamMove(S.pos,true); GL.w=0; GL.h=0; }
+  syncSettingsUI();
+  requestAnimationFrame(function(){
+    if(GL.renderer){ GL.w=0; GL.h=0; resize3D(true); }
+  });
+  var done=FX_SETUP.done; FX_SETUP.done=null;
+  if(done) done();
+}
+/* 初回だけ描画選択を挟む。選択済みならそのまま次へ進む */
+function maybeFxSetup(done){
+  if(LS.get("sasomaruko_fx_setup_done")==="1"){ done(); return; }
+  openFxSetup(done);
+}
+$("fxSetupSwitch").addEventListener("click",function(){
+  /* トグルを切り替えるとプレビューのスクショが切り替わる(保存は決定時) */
+  FX_SETUP.choice=FX_SETUP.choice==="on"?"off":"on";
+  sndTap(); syncFxSetupUI();
+});
+$("fxSetupDecide").addEventListener("click",function(){
+  sndTap();
+  applyFxSetupChoice(); /* 選んだ全部ON/全部オフを保存して閉じる */
+  closeFxSetup();
+});
+/* デバッグ: 初回画面を再表示する(終わったら設定へ戻る) */
+$("fxSetupReplayBtn").addEventListener("click",function(){
+  if(!DEBUG_UNLOCKED) return;
+  sndTap();
+  openFxSetup(function(){
+    syncSettingsUI(); showSetCategory("general"); showScreen("settingsScreen");
+  });
+});
+/* デバッグ: 初回起動フローを最初から再現する。
+   警告(初回扱い・10秒スキップ不可)→同意→パスワード→2桁登録
+   →描画設定ポップアップ→読み込み→タイトル。記録は消さない */
+$("firstLaunchBtn").addEventListener("click",function(){
+  if(!DEBUG_UNLOCKED||PRELOAD.running||FX_SETUP.on) return;
+  sndTap();
+  FIRST_REPLAY=true;
+  if(typeof MP!=="undefined"&&MP.active&&typeof mpLeave==="function") mpLeave();
+  stopSteamSound(); stopBrewSound(); hideCountdown();
+  showScreen(null);
+  showDisclaimer(function(){
+    consentReset(); showScreen("consentScreen");
+  },true);
+});
 $("shaderCheckBtn").addEventListener("click",function(){
   if(!DEBUG_UNLOCKED) return;
   sndTap(); openShaderCheck();
@@ -26872,19 +28528,24 @@ function seDebugMuted(){
   return true;
 }
 var seLong=null; /* {key,btn,label,stop,timer,interval} */
-function seStopLong(){
+function seStopLong(keepDucked){
   if(!seLong) return;
   var a=seLong; seLong=null;
   clearTimeout(a.timer); clearInterval(a.interval);
   try{ a.stop(); }catch(e){}
   a.btn.classList.remove("playing"); a.btn.textContent=a.label;
+  /* 試聴が終わったらメニュー曲を戻す(別の試聴へ切り替える時は止めたまま) */
+  if(keepDucked!==true) unduckMenuBgmAfterPreview();
 }
-function seToggleLong(key,btn,label,durMs,startFn){
+function seToggleLong(key,btn,label,durMs,startFn){ /* durMs=0は自動停止なし(曲候補のループ用) */
   if(seLong&&seLong.key===key){ seStopLong(); return; }
-  seStopLong();
-  var stop=startFn()||function(){};
+  seStopLong(true);
+  duckMenuBgmForPreview(); /* 試聴とメニュー曲が重ならないように止める */
+  var stop;
+  try{ stop=startFn()||function(){}; }
+  catch(e){ unduckMenuBgmAfterPreview(); throw e; }
   seLong={key:key,btn:btn,label:label,stop:stop,
-    timer:setTimeout(seStopLong,durMs),interval:null};
+    timer:durMs?setTimeout(function(){ seStopLong(); },durMs):null,interval:null};
   btn.classList.add("playing"); btn.textContent="■ 停止";
 }
 /* スチームの段階プレビュー: 開始秒から実時間で進めて updateSteamSound を回す */
@@ -26936,7 +28597,1098 @@ function seAmbientPart(kind){
     };
   };
 }
+/* メニュー曲(オーケストラ系)。WebAudioシンセで
+   弦パッド(デチューンした複数オシレータ+ローパス+ビブラート)・木管・
+   ブラス・ピチカート・ハープ/ピアノのアルペジオ・ティンパニを組み立てる。
+   各曲16小節でループする。音量設定に追随する。
+   候補1〜4はデバッグの効果音一覧に試聴用として残す。メニュー曲は
+   下記の「メニュー曲（MIDI再現＋ドラム）」を流す */
+var MENU_SONG_CANDIDATES=[
+ {id:"morning",title:"候補1「朝の開店」",bpm:112,beats:4,style:"morning",
+  padTargets:[60,64,67,71],
+  prog:"C Am7 F G C Am7 Dm7 G F Em7 Am7 D7 C F Dm7 G",
+  lines:[
+   {inst:"flute",vol:0.125,notes:"e5:1 g5:1 a5:1 g5:1|e5:2 d5:1 e5:1|f5:1 a5:1 g5:1 f5:1|d5:2 b4:1 d5:1|e5:1 g5:1 c6:1 b5:1|a5:2 g5:1 e5:1|f5:1 a5:1 g5:1 f5:1|e5:1 d5:1 b4:2|a5:1 c6:1 a5:1 f5:1|g5:2 e5:1 d5:1|e5:1 a5:1 g5:1 e5:1|f#5:2 e5:1 d5:1|c6:1 b5:1 a5:1 g5:1|a5:2 f5:1 a5:1|a5:1 g5:1 f5:1 e5:1|d5:1 b4:1 d5:2"},
+   {inst:"violin",vol:0.07,notes:"r:4|r:4|r:4|r:4|r:4|r:4|r:4|r:4|f5:1 a5:1 f5:1 d5:1|e5:2 d5:1 b4:1|c5:1 e5:1 d5:1 c5:1|d5:2 c5:1 b4:1|e5:1 d5:1 c5:1 b4:1|f5:2 d5:1 f5:1|f5:1 e5:1 d5:1 c5:1|b4:1 d5:1 g4:2"}
+  ]},
+ {id:"waltz",title:"候補2「夕方のカフェ」ワルツ",bpm:138,beats:3,style:"waltz",
+  padTargets:[59,62,65,69],
+  prog:"F Dm7 Bb C F Dm7 Gm7 C Bb Am7 Dm7 Gm7 F Dm7 Bb C",
+  lines:[
+   {inst:"violin",vol:0.125,notes:"a4:1 c5:1 f5:1|e5:2 d5:1|d5:1 f5:1 a#4:1|c5:2 e5:1|f5:1 e5:1 d5:1|d5:2 a4:1|a#4:1 d5:1 g5:1|e5:2 d5:1|f5:1 d5:1 a#4:1|c5:2 e5:1|f5:1 e5:1 d5:1|d5:2 a#4:1|a4:1 c5:1 f5:1|a5:1 g5:1 f5:1|g5:1 f5:1 d5:1|e5:1 d5:1 c5:1"},
+   {inst:"clarinet",vol:0.075,notes:"r:1 f4:2|r:1 a4:2|r:1 d5:2|r:1 g4:2|r:1 a4:2|r:1 f4:2|r:1 a#4:2|r:1 e5:2|r:1 d5:2|r:1 e5:2|r:1 f4:2|r:1 a#4:2|r:1 f4:2|r:1 a4:2|r:1 d5:2|r:1 g4:2"}
+  ]},
+ {id:"night",title:"候補3「夜の店舗」",bpm:72,beats:4,style:"night",
+  padTargets:[53,57,60,64],
+  prog:"Am7 Fmaj7 Cmaj7 E7 Am7 Fmaj7 Dm7 E7 Fmaj7 Em7 Am7 Dm7 Fmaj7 E7 Am7 E7",
+  lines:[
+   {inst:"cello",vol:0.135,notes:"a3:2 e4:2|f4:2 e4:1 d4:1|e4:2 g4:1 e4:1|d4:2 b3:2|c4:2 b3:1 a3:1|a3:2 c4:2|d4:2 f4:1 e4:1|e4:2 d4:1 b3:1|f4:2 a4:1 g4:1|g4:2 e4:1 d4:1|e4:2 c4:1 b3:1|a3:2 d4:2|c4:2 a3:1 f3:1|g#3:2 b3:2|a3:3 e4:1|d4:2 b3:2"},
+   {inst:"flute",vol:0.07,notes:"r:4|r:4|r:4|r:4|r:4|r:4|r:4|r:4|a5:2 r:2|g5:2 r:2|e5:2 r:2|f5:2 r:2|a5:2 g5:2|b5:2 r:2|c6:2 r:2|b5:2 r:2"}
+  ]},
+ {id:"grand",title:"候補4「大型アップデート」",bpm:104,beats:4,style:"grand",
+  padTargets:[57,62,66,70],brassTargets:[54,57,62,66],
+  prog:"D Bm7 G A D Bm7 Em7 A G F#m7 Bm7 E7 G A D A",
+  lines:[
+   {inst:"horn",vol:0.14,notes:"a4:1 d5:1 f#5:2|e5:1 d5:1 b4:2|d5:1 g5:1 f#5:1 e5:1|e5:2 c#5:1 e5:1|f#5:1 a5:1 g5:1 f#5:1|e5:2 d5:1 b4:1|e5:1 g5:1 f#5:1 e5:1|c#5:2 e5:2|b4:1 d5:1 g5:2|a5:2 f#5:1 e5:1|d5:1 f#5:1 e5:1 d5:1|e5:2 d5:1 b4:1|d5:1 b4:1 d5:1 g5:1|a5:2 g5:1 e5:1|f#5:2 d5:2|e5:1 c#5:1 a4:2"},
+   {inst:"trumpet",vol:0.09,notes:"r:4|r:4|r:4|r:2 e5:0.5 a5:0.5 c#6:1|r:4|r:4|r:4|r:2 e5:0.5 a5:0.5 c#6:1|r:4|r:4|r:4|r:2 b4:0.5 e5:0.5 g#5:1|r:4|r:4|d6:1 r:1 a5:1 f#5:1|r:2 e5:0.5 a5:0.5 c#6:1"}
+  ]}
+];
+function msFreq(midi){ return 440*Math.pow(2,(midi-69)/12); }
+function msParseNoteName(name){
+  if(name==="r") return null;
+  var pc={c:0,d:2,e:4,f:5,g:7,a:9,b:11}[name.charAt(0)];
+  var i=1;
+  if(name.charAt(i)==="#"){ pc++; i++; }
+  else if(name.charAt(i)==="b"){ pc--; i++; }
+  var oct=parseInt(name.charAt(i),10);
+  return (oct+1)*12+pc;
+}
+function msParseLine(str){
+  return str.split("|").map(function(bar){
+    return bar.trim().split(/\s+/).map(function(tok){
+      var p=tok.split(":");
+      return {midi:msParseNoteName(p[0]),beats:parseFloat(p[1])};
+    });
+  });
+}
+function msParseChord(name){
+  var m=/^([A-G])(#|b)?(.*)$/.exec(name);
+  var pc={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]];
+  if(m[2]==="#") pc++; else if(m[2]==="b") pc--;
+  pc=((pc%12)+12)%12;
+  var q=m[3], iv;
+  if(q==="maj7") iv=[0,4,7,11];
+  else if(q==="m7") iv=[0,3,7,10];
+  else if(q==="7") iv=[0,4,7,10];
+  else if(q==="m") iv=[0,3,7];
+  else iv=[0,4,7];
+  var bass=36+pc; if(bass<38) bass+=12;
+  return {rootPc:pc,intervals:iv,bass:bass,
+    pcs:iv.map(function(v){ return (pc+v)%12; })};
+}
+/* コードトーンを指定音域に置く。前小節の配置に近いものを選んで声部を滑らかに */
+function msVoicing(chord,targets,prev){
+  var notes=chord.pcs.map(function(pc,i){
+    var target=targets[Math.min(i,targets.length-1)];
+    var best=null,bestScore=1e9;
+    for(var oct=3;oct<=6;oct++){
+      var cand=oct*12+pc;
+      if(cand<48||cand>76) continue;
+      var score=Math.abs(cand-target);
+      if(prev&&prev[i]!=null) score+=Math.abs(cand-prev[i])*0.8;
+      if(score<bestScore){ bestScore=score; best=cand; }
+    }
+    return best;
+  });
+  notes.sort(function(a,b){ return a-b; });
+  return notes;
+}
+var MS_INST={
+ strings:{type:"sawtooth",detunes:[-8,0,8],cutoff:1750,attack:0.38,release:0.45,vib:5.0,vibDepth:5,verb:0.55},
+ stringsLow:{type:"sawtooth",detunes:[-8,0,8],cutoff:1050,attack:0.5,release:0.6,vib:4.6,vibDepth:5,verb:0.6},
+ stringsShort:{type:"sawtooth",detunes:[-6,6],cutoff:1900,attack:0.025,release:0.08,vib:0,vibDepth:0,verb:0.3},
+ violin:{type:"sawtooth",detunes:[-5,5],cutoff:2700,attack:0.09,release:0.2,vib:5.5,vibDepth:7,verb:0.45},
+ cello:{type:"sawtooth",detunes:[-6,6],cutoff:950,attack:0.15,release:0.28,vib:4.8,vibDepth:6,verb:0.5},
+ flute:{type:"sine",detunes:[0],cutoff:5200,attack:0.07,release:0.18,vib:5.2,vibDepth:6,verb:0.5,partial:0.16,breath:0.05},
+ clarinet:{type:"square",detunes:[0],cutoff:1250,attack:0.06,release:0.15,vib:4.8,vibDepth:4,verb:0.45,partial:0.35},
+ oboe:{type:"sawtooth",detunes:[0],cutoff:2300,attack:0.06,release:0.15,vib:5.4,vibDepth:6,verb:0.45,formant:1150},
+ horn:{type:"sawtooth",detunes:[-4,4],cutoff:1150,attack:0.14,release:0.25,vib:4.6,vibDepth:4,verb:0.55,brassSweep:true},
+ trumpet:{type:"sawtooth",detunes:[-3,3],cutoff:3100,attack:0.045,release:0.16,vib:5.0,vibDepth:4,verb:0.45,brassSweep:true},
+ brass:{type:"sawtooth",detunes:[-5,5],cutoff:1550,attack:0.1,release:0.22,vib:0,vibDepth:0,verb:0.5,brassSweep:true},
+ pizz:{type:"triangle",detunes:[0],cutoff:1600,attack:0.006,release:0.05,vib:0,vibDepth:0,verb:0.3,decay:true,partial:0.4},
+ harp:{type:"triangle",detunes:[0],cutoff:4200,attack:0.005,release:0.05,vib:0,vibDepth:0,verb:0.55,decay:true,partial:0.25},
+ piano:{type:"triangle",detunes:[-2,2],cutoff:2600,attack:0.005,release:0.05,vib:0,vibDepth:0,verb:0.45,decay:true,partial:0.45}
+};
+function startMenuSongCandidate(id,forMenuBgm){
+  ensureAC();
+  var song=null;
+  MENU_SONG_CANDIDATES.forEach(function(s){ if(s.id===id) song=s; });
+  if(!song) return function(){};
+  var spb=60/song.bpm, barDur=spb*song.beats;
+  var chords=song.prog.split(/\s+/).map(msParseChord);
+  var lines=song.lines.map(function(l){
+    return {inst:l.inst,vol:l.vol,bars:msParseLine(l.notes),prev:null};
+  });
+  /* 出力: マスター(音量設定に追随)→コンプレッサー→出力。残響は生成インパルス */
+  var comp=AC.createDynamicsCompressor();
+  comp.threshold.value=-18; comp.ratio.value=4;
+  comp.connect(AC.destination);
+  var master=AC.createGain(); master.gain.value=0;
+  master.connect(comp);
+  function songGain(){
+    return (forMenuBgm?BGM_SET.on:SOUND.on)?0.9*SOUND.volume:0;
+  }
+  master.gain.linearRampToValueAtTime(songGain(),AC.currentTime+0.55);
+  var verb=AC.createConvolver();
+  var irLen=Math.floor(AC.sampleRate*2.4);
+  var ir=AC.createBuffer(2,irLen,AC.sampleRate);
+  for(var ch=0;ch<2;ch++){
+    var d=ir.getChannelData(ch);
+    for(var i=0;i<irLen;i++)
+      d[i]=(Math.random()*2-1)*Math.pow(1-i/irLen,2.6);
+  }
+  verb.buffer=ir;
+  var wet=AC.createGain(); wet.gain.value=0.5;
+  verb.connect(wet); wet.connect(master);
+  var bus=AC.createGain(); bus.gain.value=1; bus.connect(master);
+  var active=[], stopped=false;
+  function reg(src){
+    active.push(src);
+    src.onended=function(){
+      var k=active.indexOf(src); if(k>=0) active.splice(k,1);
+    };
+  }
+  function tone(instName,midi,t,dur,vol,glideFrom){
+    if(stopped) return;
+    var inst=MS_INST[instName], freq=msFreq(midi);
+    var g=AC.createGain();
+    var f=AC.createBiquadFilter(); f.type="lowpass"; f.Q.value=0.4;
+    var cutoff=inst.cutoff*Math.max(0.65,Math.min(1.7,freq/440));
+    if(inst.brassSweep){
+      f.frequency.setValueAtTime(cutoff*0.42,t);
+      f.frequency.exponentialRampToValueAtTime(cutoff,t+inst.attack*1.6);
+    }else f.frequency.value=cutoff;
+    var head=f;
+    if(inst.formant){
+      var pk=AC.createBiquadFilter(); pk.type="peaking";
+      pk.frequency.value=inst.formant; pk.Q.value=1.1; pk.gain.value=6;
+      f.connect(pk); head=pk;
+    }
+    head.connect(g); g.connect(bus);
+    if(inst.verb>0){
+      var send=AC.createGain(); send.gain.value=inst.verb;
+      g.connect(send); send.connect(verb);
+    }
+    var peak=Math.max(0.0002,vol*(0.94+Math.random()*0.12));
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(peak,t+inst.attack);
+    var end;
+    if(inst.decay){
+      g.gain.exponentialRampToValueAtTime(0.0001,t+Math.max(0.12,dur));
+      end=t+Math.max(0.12,dur)+0.06;
+    }else{
+      g.gain.setTargetAtTime(peak*0.86,t+inst.attack,0.3);
+      g.gain.setTargetAtTime(0.0001,t+dur,inst.release/3);
+      end=t+dur+inst.release+0.15;
+    }
+    var lfo=null,lfoGain=null;
+    if(inst.vibDepth>0){
+      lfo=AC.createOscillator(); lfo.type="sine";
+      lfo.frequency.value=inst.vib*(0.95+Math.random()*0.1);
+      lfoGain=AC.createGain(); lfoGain.gain.value=0;
+      lfoGain.gain.setValueAtTime(0,t+0.1);
+      lfoGain.gain.linearRampToValueAtTime(inst.vibDepth,t+0.45);
+      lfo.connect(lfoGain); lfo.start(t); lfo.stop(end); reg(lfo);
+    }
+    inst.detunes.forEach(function(det){
+      var o=AC.createOscillator(); o.type=inst.type;
+      if(glideFrom!=null&&Math.abs(midi-glideFrom)<=7){
+        o.frequency.setValueAtTime(msFreq(glideFrom),t);
+        o.frequency.exponentialRampToValueAtTime(freq,t+0.07);
+      }else o.frequency.value=freq;
+      o.detune.value=det;
+      if(lfoGain) lfoGain.connect(o.detune);
+      var og=AC.createGain(); og.gain.value=1/inst.detunes.length;
+      o.connect(og); og.connect(f);
+      o.start(t); o.stop(end); reg(o);
+    });
+    if(inst.partial){
+      var po=AC.createOscillator(); po.type="sine";
+      po.frequency.value=freq*2;
+      var pg=AC.createGain(); pg.gain.value=inst.partial;
+      po.connect(pg); pg.connect(f);
+      po.start(t); po.stop(end); reg(po);
+    }
+    if(inst.breath){
+      var ns=AC.createBufferSource(); ns.buffer=getNoiseBuf(); ns.loop=true;
+      var bp=AC.createBiquadFilter(); bp.type="bandpass";
+      bp.frequency.value=freq*2; bp.Q.value=1.4;
+      var ng=AC.createGain(); ng.gain.value=inst.breath;
+      ns.connect(bp); bp.connect(ng); ng.connect(g);
+      ns.start(t); ns.stop(end); reg(ns);
+    }
+  }
+  function timpani(midi,t,vol){
+    if(stopped) return;
+    var freq=msFreq(midi);
+    var o=AC.createOscillator(); o.type="sine";
+    o.frequency.setValueAtTime(freq,t);
+    o.frequency.exponentialRampToValueAtTime(freq*0.8,t+0.35);
+    var g=AC.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol,t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+1.25);
+    o.connect(g); g.connect(bus);
+    var send=AC.createGain(); send.gain.value=0.5;
+    g.connect(send); send.connect(verb);
+    o.start(t); o.stop(t+1.35); reg(o);
+    var ns=AC.createBufferSource(); ns.buffer=getNoiseBuf(); ns.loop=true;
+    var lp=AC.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=420;
+    var ng=AC.createGain();
+    ng.gain.setValueAtTime(vol*0.35,t);
+    ng.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+    ns.connect(lp); lp.connect(ng); ng.connect(bus);
+    ns.start(t); ns.stop(t+0.2); reg(ns);
+  }
+  var prevVoicing=null, prevBrass=null;
+  function scheduleBar(bar,t){
+    var chord=chords[bar%chords.length];
+    var voicing=msVoicing(chord,song.padTargets,prevVoicing);
+    prevVoicing=voicing;
+    /* フレーズ内のクレッシェンドと中盤の盛り上がり */
+    var dyn=(0.84+0.16*((bar%4)/3))*(bar>=8&&bar<12?1.07:1);
+    var i,step;
+    if(song.style==="morning"){
+      voicing.forEach(function(n){ tone("strings",n,t,barDur+0.2,0.03*dyn); });
+      tone("pizz",chord.bass,t,0.55,0.17*dyn);
+      tone("pizz",chord.bass+7,t+2*spb,0.5,0.11*dyn);
+      [1,3].forEach(function(b){
+        voicing.forEach(function(n){
+          tone("pizz",n,t+b*spb,0.32,0.034*dyn);
+        });
+      });
+      var arp=[0,1,2,3,2,3,1,2];
+      for(step=0;step<8;step++)
+        tone("harp",voicing[arp[step]%voicing.length]+12,
+          t+step*spb/2,0.95,(step===0?0.06:0.044)*dyn);
+    }else if(song.style==="waltz"){
+      voicing.forEach(function(n){ tone("strings",n,t,barDur+0.2,0.032*dyn); });
+      tone("cello",chord.bass+12,t,barDur,0.045*dyn);
+      tone("pizz",chord.bass,t,0.85,0.17*dyn);
+      [1,2].forEach(function(b){
+        voicing.forEach(function(n){
+          tone("pizz",n,t+b*spb,0.4,0.04*dyn);
+        });
+      });
+      [0,2,1].forEach(function(idx,b){
+        tone("harp",voicing[idx%voicing.length]+12,t+b*spb,1.15,0.05*dyn);
+      });
+    }else if(song.style==="night"){
+      voicing.forEach(function(n){
+        tone("stringsLow",n,t,barDur+0.3,0.034*dyn);
+      });
+      tone("cello",chord.bass,t,barDur+0.1,0.075*dyn);
+      tone("pizz",chord.bass,t,0.9,0.08*dyn);
+      [0,2,1,3].forEach(function(idx,b){
+        tone("piano",voicing[idx%voicing.length]+12,t+b*spb,1.7,0.068*dyn);
+      });
+      [0.5,2.5].forEach(function(b,i2){
+        tone("harp",voicing[(i2+2)%voicing.length]+12,t+b*spb,1.3,0.034*dyn);
+      });
+    }else{ /* grand */
+      voicing.forEach(function(n){ tone("strings",n,t,barDur+0.2,0.034*dyn); });
+      var brassV=msVoicing(chord,song.brassTargets,prevBrass);
+      prevBrass=brassV;
+      [0,2].forEach(function(b){
+        brassV.forEach(function(n){
+          tone("brass",n,t+b*spb,1.75*spb,0.046*dyn);
+        });
+      });
+      brassV.forEach(function(n){
+        tone("brass",n,t+3.5*spb,0.42*spb,0.04*dyn);
+      });
+      timpani(chord.bass,t,0.34*dyn);
+      timpani(chord.bass+7,t+2*spb,0.24*dyn);
+      timpani(chord.bass,t+3*spb,0.2*dyn);
+      timpani(chord.bass,t+3.5*spb,0.26*dyn);
+      tone("pizz",chord.bass,t,0.6,0.15*dyn);
+      tone("pizz",chord.bass+7,t+2*spb,0.55,0.11*dyn);
+      var ost=[0,1,2,3,2,1,2,3];
+      for(step=0;step<8;step++)
+        tone("stringsShort",voicing[ost[step]%voicing.length],
+          t+step*spb/2,0.24*spb,0.03*dyn);
+      if(bar%4===0){
+        for(i=0;i<10;i++)
+          tone("harp",voicing[i%voicing.length]+12+12*Math.floor(i/4),
+            t+i*spb/10,1.1,0.05*dyn);
+      }
+    }
+    lines.forEach(function(line){
+      var notes=line.bars[bar%line.bars.length], beat=0;
+      notes.forEach(function(note){
+        if(note.midi!=null){
+          tone(line.inst,note.midi,t+beat*spb,
+            Math.max(0.12,note.beats*spb*0.96),line.vol*dyn,line.prev);
+          line.prev=note.midi;
+        }else if(note.beats>=1) line.prev=null;
+        beat+=note.beats;
+      });
+    });
+  }
+  var nextBar=0, nextTime=AC.currentTime+0.08;
+  function pump(){
+    if(stopped) return;
+    while(nextTime<AC.currentTime+0.4){
+      scheduleBar(nextBar,nextTime);
+      nextBar++; nextTime+=barDur;
+    }
+    /* 音量設定への追随 */
+    master.gain.setTargetAtTime(songGain(),AC.currentTime,0.16);
+  }
+  pump();
+  var timer=setInterval(pump,110);
+  return function(){
+    if(stopped) return;
+    stopped=true;
+    clearInterval(timer);
+    try{
+      master.gain.cancelScheduledValues(AC.currentTime);
+      master.gain.setTargetAtTime(0,AC.currentTime,0.15); /* プツッと切れないよう約0.45秒かけてフェードアウト */
+    }catch(e){}
+    var srcs=active.slice();
+    setTimeout(function(){
+      srcs.forEach(function(s){ try{ s.stop(); }catch(e){} });
+      try{ master.disconnect(); comp.disconnect(); }catch(e){}
+    },750);
+  };
+}
+/* メニュー曲(MIDI再現＋ドラム)の再生管理。
+   タイトル画面をタップした後のメニュー系画面(メニュー・設定・お知らせ・
+   オンライン・チュートリアル選択・読み取り)でループ再生する。
+   ゲーム開始(カウントダウン含む)で止め、ゲーム中・ポーズ中・リザルト中は
+   流さない。メニューに戻ったら最初から再開する。
+   画面遷移(showScreen)とタイトルタップ、設定のBGM切替から syncMenuBgm を呼ぶ。
+   すでに流れている時は止め直さないので、設定やお知らせを開閉しても曲は途切れない */
+function stopMenuBgm(){
+  if(!menuBgmStop) return;
+  var stop=menuBgmStop; menuBgmStop=null;
+  try{ stop(); }catch(e){}
+}
+function menuBgmShouldPlay(){
+  if(!BGM_SET.on||menuBgmDucked) return false;
+  /* タイトル画面のタップ前は流さない(タップが再生開始の合図) */
+  if(typeof menuTitleGateState==="undefined"
+     ||(menuTitleGateState!=="opening"&&menuTitleGateState!=="done")) return false;
+  if(document.visibilityState==="hidden") return false;
+  var screens=["menuScreen","settingsScreen","newsScreen","onlineScreen",
+    "tutChapterScreen","readerScreen"];
+  for(var i=0;i<screens.length;i++){
+    var el=$(screens[i]);
+    if(el&&!el.classList.contains("hidden")) return true;
+  }
+  return false;
+}
+function syncMenuBgm(){
+  try{
+    if(menuBgmShouldPlay()&&Date.now()<menuBgmDelayUntil){
+      setTimeout(syncMenuBgm,menuBgmDelayUntil-Date.now());
+      return;
+    }
+    if(menuBgmShouldPlay()){
+      if(!menuBgmStop) menuBgmStop=startPercussionSong("perc-midi",true);
+    }else stopMenuBgm();
+  }catch(e){ menuBgmStop=null; }
+}
+/* デバッグの効果音一覧で長い音や曲候補を試聴する間だけメニュー曲を止める */
+function duckMenuBgmForPreview(){ menuBgmDucked=true; stopMenuBgm(); }
+function unduckMenuBgmAfterPreview(){
+  if(!menuBgmDucked) return;
+  menuBgmDucked=false; syncMenuBgm();
+}
+/* 画面が見えなくなったら止め、戻ってきたらメニュー系画面なら再開する */
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden") stopMenuBgm();
+  else syncMenuBgm();
+});
+/* メニュー曲と候補曲。ティンパニ/スネア/バスドラム/シンバル/タム/
+   和太鼓/コンガ/シェイカー/カホン/エレピ/ベル/ベースなどを
+   WebAudioシンセで組み立てる。候補P1〜P4は各曲16小節ループで、
+   デバッグの効果音一覧で聞き比べる。「参考再現」は試聴専用。
+   メニュー曲は参考曲そのままの「MIDI再現＋ドラム」(48小節)で、
+   そのグルーヴをもとに作り直した「オリジナル版」は一覧に残す。
+   音量はBGM設定と共通音量に追随する。全曲BPM140 */
+function percPat(str,t,spb,fn){ /* 16分音符16ステップの文字列で打つ */
+  for(var i=0;i<str.length&&i<16;i++){
+    var c=str.charAt(i); if(c===".") continue;
+    fn(t+i*spb/4,c==="X"?1:(c==="x"?0.72:(c==="o"?0.38:0.22)));
+  }
+}
+/* ユーザー提供MIDIのノートデータそのまま(48小節=768ステップ)。
+   形式: 開始(16分単位),長さ(16分),MIDIノート,ベロシティ を;区切り。
+   メニュー曲「MIDI再現＋ドラム」でそのまま使う */
+var MIDI_REF_NOTES=
+ "0,4,36,91;0,16,53,80;0,16,55,80;0,16,58,80;0,16,62,94;4,4,43,89;8,1,36,89;9,3,43,88;12,4,34,87;16,4,36,91;16,1"+
+ "6,55,80;16,16,59,80;16,16,60,80;16,16,64,94;20,4,43,89;24,1,36,89;25,3,43,88;28,4,34,87;32,4,36,91;32,16,51,80"+
+ ";32,16,55,80;32,16,56,80;32,16,60,94;36,4,43,89;40,1,36,89;41,3,43,88;44,4,34,87;48,4,36,91;48,16,53,80;48,16,"+
+ "55,80;48,16,58,80;48,16,62,94;52,4,43,89;56,1,36,89;57,3,43,88;60,4,34,87;64,4,36,91;64,16,57,80;64,16,58,80;6"+
+ "4,16,62,80;64,16,65,94;68,4,43,89;72,1,36,89;73,3,43,88;76,4,34,87;80,4,36,91;80,16,59,80;80,16,60,80;80,16,64"+
+ ",80;80,16,67,94;84,4,43,89;88,1,36,89;89,3,43,88;92,4,34,87;96,4,36,91;96,16,55,80;96,16,56,80;96,16,60,80;96,"+
+ "16,63,94;100,4,43,89;104,1,36,89;105,3,43,88;108,4,34,87;112,4,36,91;112,16,57,80;112,16,58,80;112,16,62,80;11"+
+ "2,16,65,94;116,4,43,89;120,1,36,89;121,3,43,88;124,4,34,87;128,4,36,91;128,16,53,80;128,16,55,80;128,16,58,80;"+
+ "128,16,62,94;132,4,43,89;136,1,36,89;137,3,43,88;140,4,34,87;144,4,36,91;144,16,55,80;144,16,59,80;144,16,60,8"+
+ "0;144,16,64,94;148,4,43,89;152,1,36,89;153,3,43,88;156,4,34,87;160,4,36,91;160,16,51,80;160,16,55,80;160,16,56"+
+ ",80;160,16,60,94;164,4,43,89;168,1,36,89;169,3,43,88;172,4,34,87;176,4,36,91;176,16,53,80;176,16,55,80;176,16,"+
+ "58,80;176,16,62,94;180,4,43,89;184,1,36,89;185,3,43,88;188,4,34,87;192,4,36,91;192,16,57,80;192,16,58,80;192,1"+
+ "6,62,80;192,16,65,94;196,4,43,89;200,1,36,89;201,3,43,88;204,4,34,87;208,4,36,91;208,16,59,80;208,16,60,80;208"+
+ ",16,64,80;208,16,67,94;212,4,43,89;216,1,36,89;217,3,43,88;220,4,34,87;224,4,36,91;224,16,55,80;224,16,56,80;2"+
+ "24,16,60,80;224,16,63,94;228,4,43,89;232,1,36,89;233,3,43,88;236,4,34,87;240,4,36,91;240,16,57,80;240,16,58,80"+
+ ";240,16,62,80;240,16,65,94;244,4,43,89;248,1,36,89;249,3,43,88;252,4,34,87;256,4,36,52;256,2,84,46;256,2,96,60"+
+ ";260,4,43,50;260,2,79,42;260,2,91,56;264,1,36,50;264,2,84,55;264,2,91,50;265,3,43,49;268,4,34,48;268,2,79,42;2"+
+ "68,2,91,56;272,4,36,52;272,2,84,46;272,2,96,60;276,4,43,50;276,2,79,42;276,2,91,56;280,1,36,50;280,2,84,55;280"+
+ ",2,91,50;281,3,43,49;284,4,34,48;284,2,79,53;284,2,91,48;288,4,36,52;288,1,96,54;290,1,84,49;292,4,43,50;292,1"+
+ ",91,50;294,1,79,49;295,1,84,49;296,1,36,50;297,3,43,49;297,1,72,49;298,1,84,49;300,4,34,48;300,1,79,50;302,1,9"+
+ "1,49;304,4,36,52;304,1,96,54;306,1,84,49;308,4,43,50;308,1,91,50;310,1,79,49;311,1,84,49;312,1,36,50;313,3,43,"+
+ "49;313,1,72,49;314,1,84,49;316,4,34,48;316,1,79,50;318,1,91,49;320,4,36,52;320,1,96,54;322,1,84,49;324,4,43,50"+
+ ";324,1,91,50;326,1,79,49;327,1,84,49;328,1,36,50;329,3,43,49;329,1,72,49;330,1,84,49;332,4,34,48;332,1,79,50;3"+
+ "34,1,91,49;336,4,36,52;336,1,96,54;338,1,84,49;340,4,43,50;340,1,91,51;342,1,79,52;343,1,84,53;344,1,36,51;345"+
+ ",3,43,53;345,1,72,54;346,1,84,55;348,4,34,53;348,1,79,56;350,1,91,57;352,4,36,55;352,1,96,59;354,1,84,60;356,4"+
+ ",43,60;356,1,91,61;358,1,79,63;359,1,84,63;360,1,36,60;361,3,43,62;361,1,72,65;362,1,84,65;364,4,34,62;364,1,7"+
+ "9,67;366,1,91,68;368,4,36,64;368,1,96,69;370,1,84,70;372,4,43,69;372,1,91,72;374,1,79,73;375,1,84,74;376,1,36,"+
+ "69;377,3,43,72;377,1,72,75;378,1,84,76;380,4,34,71;380,1,79,77;382,1,91,78;384,4,36,91;384,16,53,80;384,16,55,"+
+ "80;384,16,58,80;384,16,62,94;388,4,43,89;392,1,36,89;393,3,43,88;396,4,34,87;400,4,36,91;400,16,55,80;400,16,5"+
+ "9,80;400,16,60,80;400,16,64,94;404,4,43,89;408,1,36,89;409,3,43,88;412,4,34,87;416,4,36,91;416,16,51,80;416,16"+
+ ",55,80;416,16,56,80;416,16,60,94;420,4,43,89;424,1,36,89;425,3,43,88;428,4,34,87;432,4,36,91;432,16,53,80;432,"+
+ "16,55,80;432,16,58,80;432,16,62,94;436,4,43,89;440,1,36,89;441,3,43,88;444,4,34,87;448,4,36,91;448,16,57,80;44"+
+ "8,16,58,80;448,16,62,80;448,16,65,94;452,4,43,89;456,1,36,89;457,3,43,88;460,4,34,87;464,4,36,91;464,16,59,80;"+
+ "464,16,60,80;464,16,64,80;464,16,67,94;468,4,43,89;472,1,36,89;473,3,43,88;476,4,34,87;480,4,36,91;480,16,55,8"+
+ "0;480,16,56,80;480,16,60,80;480,16,63,94;484,4,43,89;488,1,36,89;489,3,43,88;492,4,34,87;496,4,36,91;496,16,57"+
+ ",80;496,16,58,80;496,16,62,80;496,16,65,94;500,4,43,89;504,1,36,89;505,3,43,88;508,4,34,87;512,4,36,91;512,16,"+
+ "53,80;512,16,55,80;512,16,58,80;512,16,62,94;516,4,43,89;520,1,36,89;521,3,43,88;524,4,34,87;528,4,36,91;528,1"+
+ "6,55,80;528,16,59,80;528,16,60,80;528,16,64,94;532,4,43,89;536,1,36,89;537,3,43,88;540,4,34,87;544,4,36,91;544"+
+ ",16,51,80;544,16,55,80;544,16,56,80;544,16,60,94;548,4,43,89;552,1,36,89;553,3,43,88;556,4,34,87;560,4,36,91;5"+
+ "60,16,53,80;560,16,55,80;560,16,58,80;560,16,62,94;564,4,43,89;568,1,36,89;569,3,43,88;572,4,34,87;576,4,36,91"+
+ ";576,16,57,80;576,16,58,80;576,16,62,80;576,16,65,94;580,4,43,89;584,1,36,89;585,3,43,88;588,4,34,87;592,4,36,"+
+ "91;592,16,59,80;592,16,60,80;592,16,64,80;592,16,67,94;596,4,43,89;600,1,36,89;601,3,43,88;604,4,34,87;608,4,3"+
+ "6,91;608,16,55,80;608,16,56,80;608,16,60,80;608,16,63,94;612,4,43,89;616,1,36,89;617,3,43,88;620,4,34,87;624,4"+
+ ",36,91;624,16,57,80;624,16,58,80;624,16,62,80;624,16,65,94;628,4,43,89;632,1,36,89;633,3,43,88;636,4,34,87;640"+
+ ",4,36,52;640,2,84,46;640,2,96,60;644,4,43,50;644,2,79,42;644,2,91,56;648,1,36,50;648,2,84,55;648,2,91,50;649,3"+
+ ",43,49;652,4,34,48;652,2,79,42;652,2,91,56;656,4,36,52;656,2,84,46;656,2,96,60;660,4,43,50;660,2,79,42;660,2,9"+
+ "1,56;664,1,36,50;664,2,84,55;664,2,91,50;665,3,43,49;668,4,34,48;668,2,79,53;668,2,91,48;672,4,36,52;672,1,96,"+
+ "54;674,1,84,49;676,4,43,50;676,1,91,50;678,1,79,49;679,1,84,49;680,1,36,50;681,3,43,49;681,1,72,49;682,1,84,49"+
+ ";684,4,34,48;684,1,79,50;686,1,91,49;688,4,36,52;688,1,96,54;690,1,84,49;692,4,43,50;692,1,91,50;694,1,79,49;6"+
+ "95,1,84,49;696,1,36,50;697,3,43,49;697,1,72,49;698,1,84,49;700,4,34,48;700,1,79,50;702,1,91,49;704,4,36,52;704"+
+ ",1,96,54;706,1,84,49;708,4,43,50;708,1,91,50;710,1,79,49;711,1,84,49;712,1,36,50;713,3,43,49;713,1,72,49;714,1"+
+ ",84,49;716,4,34,48;716,1,79,50;718,1,91,49;720,4,36,52;720,1,96,54;722,1,84,49;724,4,43,50;724,1,91,51;726,1,7"+
+ "9,52;727,1,84,53;728,1,36,51;729,3,43,53;729,1,72,54;730,1,84,55;732,4,34,53;732,1,79,56;734,1,91,57;736,4,36,"+
+ "55;736,1,96,59;738,1,84,60;740,4,43,60;740,1,91,61;742,1,79,63;743,1,84,63;744,1,36,60;745,3,43,62;745,1,72,65"+
+ ";746,1,84,65;748,4,34,62;748,1,79,67;750,1,91,68;752,4,36,64;752,1,96,69;754,1,84,70;756,4,43,69;756,1,91,72;7"+
+ "58,1,79,73;759,1,84,74;760,1,36,69;761,3,43,72;761,1,72,75;762,1,84,76;764,4,34,71;764,1,79,77;766,1,91,78";
+var MIDI_REF_PARSED=null;
+function midiRefNotes(){
+  if(!MIDI_REF_PARSED)
+    MIDI_REF_PARSED=MIDI_REF_NOTES.split(";").map(function(x){
+      var p=x.split(","); return [+p[0],+p[1],+p[2],+p[3]];
+    });
+  return MIDI_REF_PARSED;
+}
+var PERC_SONGS=[
+ {id:"menu-original",title:"オリジナル版（旧メニュー曲）",bpm:140,bars:32,
+  schedule:function(bar,t,spb,I){
+    /* 「MIDI再現＋ドラム」のグルーヴ(BPM140・16分ハイハット・
+       キック/スネア配置・ベースのうねり)をもとにしたオリジナル曲。
+       コード進行・ベースライン・高音の刻みは作り直し、参考曲の
+       旋律や進行は使わない。32小節ループ:
+       前半16小節=エレピのコード刻み、次8小節=ベルの高音刻みで
+       盛り上げ、最後8小節=コード刻みにシェイカーを足して戻る。
+       進行はBm7-Gmaj7-Dmaj7-Aadd9-Em9-F#m7-Gmaj7-A7sus系の
+       明るいカフェ寄りで、待機画面の軽快さを残す */
+    var CH=[
+      /* 前半16小節 */
+      {root:35,notes:[59,62,66,69]},{root:43,notes:[55,59,62,66]},
+      {root:38,notes:[54,57,61,66]},{root:45,notes:[57,59,61,64]},
+      {root:40,notes:[55,59,62,66]},{root:42,notes:[54,57,61,64]},
+      {root:43,notes:[55,59,62,66]},{root:45,notes:[52,57,62,64]},
+      {root:35,notes:[59,62,66,69]},{root:43,notes:[55,59,62,66]},
+      {root:38,notes:[54,57,61,66]},{root:42,notes:[54,57,61,64]},
+      {root:40,notes:[55,59,62,66]},{root:43,notes:[55,59,62,66]},
+      {root:45,notes:[57,59,61,64]},{root:45,notes:[52,57,62,64]},
+      /* ベル8小節 */
+      {root:43,notes:[55,59,62,66]},{root:38,notes:[54,57,61,66]},
+      {root:35,notes:[59,62,66,69]},{root:42,notes:[54,57,61,64]},
+      {root:40,notes:[55,59,62,66]},{root:38,notes:[54,57,61,66]},
+      {root:43,notes:[55,59,62,66]},{root:45,notes:[57,59,61,64]},
+      /* 後半8小節 */
+      {root:35,notes:[59,62,66,69]},{root:40,notes:[55,59,62,66]},
+      {root:43,notes:[55,59,62,66]},{root:38,notes:[54,57,61,66]},
+      {root:35,notes:[59,62,66,69]},{root:42,notes:[54,57,61,64]},
+      {root:40,notes:[55,59,62,66]},{root:45,notes:[52,57,62,64]}
+    ];
+    var ch=CH[bar%32], next=CH[(bar+1)%32];
+    var sec=bar<16?0:(bar<24?1:2), stepDur=spb/4;
+    var dyn=sec===1?0.72+0.33*((bar-16)/7):(sec===2?1.03:0.96);
+    /* ドラム: ハイハット16分の刻みと2・4拍目の最強アクセント、
+       オープンの抜き、キックの裏跳ね、スネアのゴーストまで
+       グルーヴの骨格はそのまま残す */
+    var hatVel=[0.62,0.34,0.5,0.4,1,0.36,0.56,0.44,
+                0.66,0.36,0.52,0.42,1,0.38,0.58,0.72];
+    for(var step=0;step<16;step++){
+      var ht=t+step*stepDur;
+      var open=step===14||(bar%2===1&&step===6)
+        ||(bar%4===3&&step===15);
+      if(open) I.hihat(ht,0.042*dyn*(step===14?1:0.8),true,false);
+      else I.hihat(ht,0.06*hatVel[step]*dyn,false,
+        step===4||step===12);
+      if(sec===2&&step%2===1) /* 後半だけシェイカーで厚みを足す */
+        I.shaker(ht,0.013*dyn*((step===7||step===15)?1.3:1));
+    }
+    I.bassDrum(t,0.3*dyn);
+    I.bassDrum(t+10*stepDur,0.22*dyn);
+    if(bar%4===1) I.bassDrum(t+7*stepDur,0.13*dyn);
+    if(bar%4===3) I.bassDrum(t+14*stepDur,0.16*dyn);
+    I.snare(t+4*stepDur,0.155*dyn);
+    I.snare(t+12*stepDur,0.16*dyn);
+    if(sec!==1&&bar%2===1){
+      I.snare(t+7*stepDur,0.032*dyn);
+      I.snare(t+15*stepDur,0.04*dyn);
+    }
+    if(bar%8===7){
+      I.snare(t+14*stepDur,0.07*dyn);
+      I.snare(t+15*stepDur,0.1*dyn);
+      I.cymbalSwell(t+8*stepDur,spb*2,0.07);
+    }
+    /* ベースライン: ルートのうねりは残しつつ、跳ねる位置と
+       次のコードへのアプローチ音(step15)で作り直す */
+    var oct=ch.root+12<=55?12:7;
+    var ap=next.root;
+    while(ap<=ch.root) ap+=12;
+    ap-=1; if(ap>57) ap-=12;
+    var bassPats=[
+      [[0,ch.root,0.175,3.4],[3,ch.root+oct,0.105,1.6],
+       [6,ch.root+7,0.13,2.2],[8,ch.root,0.155,2.8],
+       [11,ch.root+oct,0.11,1.6],[14,ch.root+7,0.12,2.2]],
+      [[0,ch.root,0.175,2.2],[2,ch.root,0.095,1.4],
+       [6,ch.root+oct,0.12,2],[8,ch.root+7,0.135,2.2],
+       [10,ch.root,0.14,2.4],[14,ch.root+oct,0.105,1.6],
+       [15,ap,0.095,1.4]],
+      [[0,ch.root,0.175,3],[3,ch.root+7,0.11,1.8],
+       [7,ch.root+oct,0.1,1.4],[8,ch.root,0.155,2.8],
+       [11,ch.root+oct,0.11,1.6],[14,ch.root+7,0.12,2.2]],
+      [[0,ch.root,0.175,3.4],[6,ch.root+7,0.13,2.2],
+       [8,ch.root,0.155,2.4],[10,ch.root+oct,0.115,1.8],
+       [13,ch.root+7,0.105,1.6],[15,ap,0.1,1.6]]
+    ];
+    var bassPat=sec===1
+      ?[[0,ch.root,0.16,4],[8,ch.root+7,0.12,3],
+        [14,ch.root+oct,0.1,2]]
+      :bassPats[bar%4];
+    bassPat.forEach(function(n){
+      I.grooveBass(msFreq(n[1]),t+n[0]*stepDur,
+        n[2]*dyn,n[3]*stepDur);
+    });
+    /* エレピ: 全音符で伸ばさず、step0/6/10のシンコペーションで
+       刻む。頭だけ僅かにずらして手弾き感を出す。ベル区間は
+       薄く長く支える */
+    if(sec===1){
+      ch.notes.forEach(function(m,i){
+        I.epiano(msFreq(m),t+i*0.014,0.052*dyn,spb*3.4);
+      });
+      ch.notes.forEach(function(m){
+        I.epiano(msFreq(m),t+10*stepDur,0.04*dyn,spb*1.4);
+      });
+    }else{
+      [[0,6,0.066],[6,3,0.05],[10,5,0.058]].forEach(function(hit){
+        ch.notes.forEach(function(m,i){
+          I.epiano(msFreq(m),
+            t+hit[0]*stepDur+(hit[0]===0?i*0.014:0),
+            hit[2]*dyn,hit[1]*stepDur*1.7);
+        });
+      });
+    }
+    /* 高音の刻み: ベル区間はコードトーンの上を跳ねる新しい
+       パターン。後半は小節終わりの合いの手だけ残す */
+    if(sec===1){
+      var bellPat=(bar%2===0)
+        ?[[0,3,1],[2,2,0.8],[5,3,0.9],[7,1,0.75],
+          [10,2,0.85],[12,3,1],[14,2,0.8]]
+        :[[0,2,0.9],[3,3,1],[6,1,0.75],[8,2,0.85],
+          [11,3,0.95],[14,1,0.8],[15,2,0.9]];
+      bellPat.forEach(function(n){
+        I.bell(msFreq(ch.notes[n[1]]+12),
+          t+n[0]*stepDur,0.042*dyn*n[2],stepDur*3.2);
+      });
+      if(bar%4===0)
+        I.bell(msFreq(ch.notes[3]+24),t,0.02*dyn,stepDur*5);
+    }else if(sec===2||bar%4===3){
+      I.bell(msFreq(ch.notes[3]+12),t+14*stepDur,
+        0.03*dyn,stepDur*3);
+    }
+  }},
+ {id:"perc-midi",title:"メニュー曲（MIDI再現＋ドラム）",bpm:140,bars:48,
+  schedule:function(bar,t,spb,I){
+    var stepDur=spb/4, barStart=bar*16;
+    midiRefNotes().forEach(function(n){
+      if(n[0]<barStart||n[0]>=barStart+16) return;
+      var tt=t+(n[0]-barStart)*stepDur, dur=n[1]*stepDur;
+      var freq=msFreq(n[2]), vel=n[3]/127;
+      if(n[2]<50) /* 低音: ベース */
+        I.grooveBass(freq,tt,0.24*vel,Math.max(0.14,dur*0.95));
+      else if(n[2]<70) /* 中音: エレピ/ローズ風コード */
+        I.epiano(freq,tt,0.11*vel,Math.max(0.3,dur));
+      else /* 高音: ベル */
+        I.bell(freq,tt,0.085*vel,Math.max(0.16,dur*1.6));
+    });
+    /* ドラム: 提供MIDIには入っていないため、フル採譜の編成
+       (Drumset×2＋Reverse Cymbal)と音源解析の傾向から重ねる。
+       16分ハイハットを途切れさせず刻み、2・4拍目の頭(step4/12)を
+       最強アクセントに、スネアも2・4拍目、キックは小節頭と裏。
+       48小節=24小節×2周で、各周の前半16小節がコード、後半8小節が
+       ベル。ベル区間はベロシティの上昇に合わせてドラムも
+       弱めから盛り上げる */
+    var barIn24=bar%24, bellSec=barIn24>=16;
+    var dyn=bellSec?0.66+0.34*((barIn24-16)/7):1;
+    var hatVel=[0.62,0.34,0.5,0.4,1,0.36,0.56,0.44,
+                0.66,0.36,0.52,0.42,1,0.38,0.58,0.72];
+    for(var step=0;step<16;step++){
+      var ht=t+step*stepDur;
+      /* オープンは要所だけ: 毎小節step14、2小節に1回step6、
+         4小節の区切りはstep15も開いて次小節へつなぐ */
+      var open=step===14||(bar%2===1&&step===6)
+        ||(bar%4===3&&step===15);
+      if(open) I.hihat(ht,0.042*dyn*(step===14?1:0.8),true,false);
+      else I.hihat(ht,0.06*hatVel[step]*dyn,false,
+        step===4||step===12);
+    }
+    /* キック: 小節頭(step0)を軸に裏(step10)で跳ねる。
+       4小節サイクルで食い込み(step7/14)を足し引きする */
+    I.bassDrum(t,0.3*dyn);
+    I.bassDrum(t+10*stepDur,0.22*dyn);
+    if(bar%4===1) I.bassDrum(t+7*stepDur,0.13*dyn);
+    if(bar%4===3) I.bassDrum(t+14*stepDur,0.16*dyn);
+    /* スネア: 2・4拍目(step4/12)。コード区間だけ薄いゴーストを
+       step7/15に入れ、セクション末小節は小さなフィルで締める */
+    I.snare(t+4*stepDur,0.155*dyn);
+    I.snare(t+12*stepDur,0.16*dyn);
+    if(!bellSec&&bar%2===1){
+      I.snare(t+7*stepDur,0.032*dyn);
+      I.snare(t+15*stepDur,0.04*dyn);
+    }
+    if(barIn24===15||barIn24===23){
+      I.snare(t+14*stepDur,0.07*dyn);
+      I.snare(t+15*stepDur,0.1*dyn);
+    }
+    /* 逆シンバル: セクション頭(コード→ベル、ベル→次の周の頭)の
+       直前2拍で膨らませて頭に着地させる。曲の最初の頭だけは
+       前小節がないので2周目以降のループで入る */
+    if(barIn24===15||barIn24===23)
+      I.cymbalSwell(t+8*stepDur,spb*2,0.075);
+  }},
+ {id:"perc-reference",ref:true,title:"参考再現（試聴のみ）",bpm:140,
+  schedule:function(bar,t,spb,I){
+    var sec=Math.floor(bar/4), stepDur=spb/4;
+    var dyn=[0.9,1,1.06,1.02][sec];
+    /* ハイハットが主役: 16分を途切れさせず刻み続け、
+       2拍目・4拍目の頭(step4/12)を最強のアクセントにする。
+       step14(と後半はstep6)はオープンで抜いて気持ちよくつなぐ */
+    var hatVel=[0.62,0.34,0.5,0.4,1,0.36,0.56,0.44,
+                0.66,0.36,0.52,0.42,1,0.38,0.58,0.72];
+    for(var step=0;step<16;step++){
+      var tt=t+step*stepDur;
+      var open=step===14||(sec>=1&&step===6)
+        ||(bar%4===3&&step===15);
+      if(open) I.hihat(tt,0.04*dyn*(step===14?1:0.8),true,false);
+      else I.hihat(tt,0.058*hatVel[step]*dyn,false,
+        step===4||step===12);
+      /* シェイカーは裏拍のゴーストとして薄く重ねる */
+      if(step%2===1)
+        I.shaker(tt,0.015*dyn*((step===7||step===15)?1.3:1));
+      else if(sec>=2) I.shaker(tt,0.008*dyn);
+    }
+    /* ベースは控えめに支える: G2(98Hz)を軸にD3(147Hz)・
+       G3(196Hz)へ跳ねるうねり。B3/C4への高い跳躍は後半だけ。
+       ハイハットのアクセント(step4/12)には重ねない */
+    var bassPats=[
+      [[0,98,0.175,1.7],[3,98,0.105,0.8],[6,147,0.135,1.1],
+       [8,98,0.155,1.4],[11,196,0.115,0.8],[14,147,0.125,1.1]],
+      [[0,98,0.175,1.7],[3,147,0.105,0.8],[6,98,0.125,1],
+       [8,98,0.155,1.2],[10,147,0.115,0.8],[11,196,0.11,0.7],
+       [15,147,0.095,0.8]],
+      [[0,98,0.175,1.5],[2,98,0.09,0.7],[6,147,0.135,1],
+       [7,196,0.1,0.7],[8,98,0.155,1.3],[11,196,0.11,0.7],
+       [14,147,0.12,1]],
+      [[0,98,0.175,1.7],[3,98,0.105,0.8],[6,147,0.135,1.1],
+       [8,98,0.155,1.2],[10,196,0.115,0.8],[14,98,0.12,1],
+       [15,147,0.105,0.8]]
+    ];
+    var bassPat=bassPats[bar%4];
+    if(sec>=2&&bar%4===2)
+      bassPat=[[0,98,0.175,1.5],[2,98,0.09,0.7],[6,147,0.135,1],
+        [7,196,0.1,0.7],[8,98,0.155,1.3],[11,247,0.1,0.7],
+        [14,262,0.095,0.8],[15,196,0.1,0.8]];
+    if(bar===15)
+      bassPat=[[0,98,0.175,1.7],[3,98,0.105,0.8],[6,147,0.135,1.1],
+        [8,98,0.155,1.2],[10,196,0.115,0.8],[14,196,0.12,0.9],
+        [15,147,0.105,0.8]];
+    bassPat.forEach(function(n){
+      I.grooveBass(n[1],t+n[0]*stepDur,n[2]*dyn,n[3]*stepDur);
+    });
+    if(sec>=2&&bar%4===0)
+      I.grooveBass(196,t+15*stepDur,0.07*dyn,stepDur*0.8);
+    /* コンガ/ボンゴも控えめに。重い打楽器は使わない */
+    I.conga(147,t+10*stepDur,0.075*dyn);
+    I.conga(196,t+6*stepDur,0.06*dyn);
+    if(sec>=1){
+      I.conga(147,t+3*stepDur,0.042*dyn);
+      I.conga(196,t+15*stepDur,0.058*dyn);
+    }
+    if(sec>=2){
+      I.bongo(262,t+11*stepDur,0.045*dyn);
+      I.bongo(220,t+13*stepDur,0.038*dyn);
+    }
+    if(bar%4===3&&sec>=1){ /* 区切りの小さなフィル */
+      I.bongo(220,t+12*stepDur,0.05*dyn);
+      I.bongo(262,t+13*stepDur,0.055*dyn);
+      I.conga(147,t+15*stepDur,0.065*dyn);
+    }
+    /* 低いパルスは小節頭だけ薄く */
+    if(sec>=1) I.cajonBass(t,0.07*dyn);
+  }},
+ {id:"perc-grand",title:"候補P1「ティンパニ壮大」",bpm:140,
+  schedule:function(bar,t,spb,I){
+    var sec=Math.floor(bar/4), roots=[43,43,46,50], root=roots[bar%4];
+    if(bar%4===0) I.crash(t,sec===0?0.07:0.12);
+    if(bar%4===0&&sec>0) I.cymbalSwell(t,spb*2,0.05);
+    /* ティンパニ: ルートと5度で重く刻む */
+    percPat(sec>=2?"X.....x.X.....x.":"X.......X.......",t,spb,
+      function(tt,v){ I.timpani(root,tt,0.34*v); });
+    if(sec>=1) percPat("....x.......x...",t,spb,
+      function(tt,v){ I.timpani(root+7,tt,0.24*v); });
+    percPat(sec===0?"X...............":"X.......X.......",t,spb,
+      function(tt,v){ I.bassDrum(tt,0.4*v); });
+    if(sec===1) percPat("....X.......X...",t,spb,
+      function(tt,v){ I.snare(tt,0.16*v); });
+    if(sec===2) percPat("o.o.X.o.o.o.X.o.",t,spb,
+      function(tt,v){ I.snare(tt,0.17*v); });
+    if(sec===3) percPat("XooxXooxXooxXoox",t,spb,
+      function(tt,v){ I.snare(tt,0.18*v); });
+    if(sec>=2) percPat("x...x...x...x...",t,spb,
+      function(tt,v){ I.ride(tt,0.05*v); });
+    /* 低音のうねり: 8分でルートと5度を行き来する */
+    [0,2,4,6,8,10,12,14].forEach(function(step,i){
+      I.bass(msFreq(root+(i%4===2?7:0)),t+step*spb/4,sec===0?0.13:0.17);
+    });
+    if(bar%4===3) I.tomFill(t+spb*2,spb,[50,48,46,45,43,41,40,38]);
+    if(bar===15) I.snareRoll(t+spb*3,spb,0.05,0.2);
+  }},
+ {id:"perc-march",title:"候補P2「スネア・マーチ」",bpm:140,
+  schedule:function(bar,t,spb,I){
+    var sec=Math.floor(bar/4);
+    if(bar%4===0) I.crash(t,0.1);
+    if(sec>=1&&bar>0) I.snare(t-0.035,0.05); /* フラム */
+    var snarePat=["X...X...X...X...",
+                  "X..oX..oX..oX..o",
+                  "XooXXooXXooXXooX",
+                  "XooXooXoXooXooXo"][sec];
+    percPat(snarePat,t,spb,function(tt,v){ I.snare(tt,0.2*v); });
+    percPat(sec>=2?"X.....x.X.......":"X.......X.......",t,spb,
+      function(tt,v){ I.bassDrum(tt,0.38*v); });
+    if(sec>=2) percPat("....x.......x...",t,spb,
+      function(tt,v){ I.crash(tt,0.06*v); });
+    if(sec===2) percPat("..x...x...x...x.",t,spb,
+      function(tt,v){ I.tom(45,tt,0.16*v); });
+    if(sec===3) percPat("..x.x...x.x.....",t,spb,
+      function(tt,v){ I.tom(43,tt,0.16*v); });
+    [98,98,147,98].forEach(function(f,i){
+      I.bass(f,t+i*spb,0.17);
+    });
+    if(sec>=2) I.bass(147,t+spb*3.5,0.15);
+    if(bar%4===3) I.snareRoll(t+spb*3,spb,0.06,0.22);
+    if(bar===15) I.tomFill(t+spb*2,spb,[48,46,45,43,41,40,38,36]);
+  }},
+ {id:"perc-taiko",title:"候補P3「和太鼓」",bpm:140,
+  schedule:function(bar,t,spb,I){
+    var sec=Math.floor(bar/4);
+    if(bar===0) percPat("x...x...x...x.xx",t,spb,
+      function(tt,v){ I.wood(tt,0.09*v); }); /* 拍子木で合図 */
+    /* 大太鼓: 重い一打とシンコペーション */
+    percPat(sec===0?"X.......X.......":"X.....x.X.....x.",t,spb,
+      function(tt,v){ I.odaiko(tt,0.55*v); });
+    var nagado=["x..x..x.x..x..x.",
+                "x..x.x..x..x.x..",
+                "xx.x..x.xx.x..x.",
+                "x.xx.x..xx.x.x.."][sec];
+    percPat(nagado,t,spb,function(tt,v){ I.nagado(tt,0.26*v); });
+    if(sec===1) percPat("x.x.x.x.x.x.x.x.",t,spb,
+      function(tt,v){ I.shime(tt,0.1*v); });
+    if(sec>=2) percPat("XoooXoooXoooXooo",t,spb,
+      function(tt,v){ I.shime(tt,0.11*v); });
+    if(sec===3) percPat("x.......x.......",t,spb,
+      function(tt,v){ I.kane(tt,0.025*v); }); /* 当たり鉦を控えめに */
+    (sec===0?[[0,98],[8,98]]:[[0,98],[6,147],[8,98],[14,147]])
+      .forEach(function(x){ I.bass(x[1],t+x[0]*spb/4,0.19); });
+    if(bar%4===3&&bar<15) I.nagadoRoll(t+spb*3,spb,0.08,0.26);
+    if(bar===15){ I.nagadoRoll(t+spb*2,spb*1.5,0.08,0.3);
+      I.odaiko(t+spb*3.5,0.6); }
+  }},
+ {id:"perc-cafe",title:"候補P4「カフェ・パーカッション」",bpm:140,
+  schedule:function(bar,t,spb,I){
+    var sec=Math.floor(bar/4);
+    /* シェイカー: 8分から16分へ */
+    percPat(sec===0?"X.x.X.x.X.x.X.x.":"XoXoXoXoXoXoXoXo",t,spb,
+      function(tt,v){ I.shaker(tt,0.045*v); });
+    /* カホン: 低音とスラップ */
+    percPat(sec>=1?"X......xX.......":"X.......X.......",t,spb,
+      function(tt,v){ I.cajonBass(tt,0.3*v); });
+    percPat("....X.......X...",t,spb,
+      function(tt,v){ I.cajonSlap(tt,0.14*v); });
+    if(sec>=1){ /* コンガのトゥンバオ風 */
+      percPat("......x.......x.",t,spb,
+        function(tt,v){ I.conga(196,tt,0.17*v); });
+      percPat("x.........x.....",t,spb,
+        function(tt,v){ I.conga(147,tt,0.15*v); });
+      percPat("....o.......o...",t,spb,
+        function(tt,v){ I.congaSlap(tt,0.1*v); });
+    }
+    if(sec>=2) percPat("x..x..x...x.x...",t,spb, /* クラーベ(3-2) */
+      function(tt,v){ I.wood(tt,0.085*v); });
+    if(sec===3) percPat("x...............",t,spb,
+      function(tt,v){ I.triangle(tt,0.03*v); });
+    (sec===0?[[0,98],[8,147]]:[[0,98],[6,147],[8,98],[14,147]])
+      .forEach(function(x){ I.bass(x[1],t+x[0]*spb/4,0.15); });
+    if(bar%4===3) I.bongoFill(t+spb*3,spb);
+  }}
+];
+function startPercussionSong(id,forMenuBgm){
+  ensureAC();
+  var song=null;
+  PERC_SONGS.forEach(function(s){ if(s.id===id) song=s; });
+  if(!song) return function(){};
+  var spb=60/song.bpm, barDur=spb*4;
+  var comp=AC.createDynamicsCompressor();
+  comp.threshold.value=-18; comp.ratio.value=4;
+  comp.connect(AC.destination);
+  var master=AC.createGain(); master.gain.value=0;
+  master.connect(comp);
+  function songGain(){
+    return (forMenuBgm?BGM_SET.on:SOUND.on)?0.9*SOUND.volume:0;
+  }
+  master.gain.linearRampToValueAtTime(songGain(),AC.currentTime+0.55);
+  var verb=AC.createConvolver();
+  var irLen=Math.floor(AC.sampleRate*2.2);
+  var ir=AC.createBuffer(2,irLen,AC.sampleRate);
+  for(var ch=0;ch<2;ch++){
+    var d=ir.getChannelData(ch);
+    for(var i=0;i<irLen;i++)
+      d[i]=(Math.random()*2-1)*Math.pow(1-i/irLen,2.8);
+  }
+  verb.buffer=ir;
+  var wet=AC.createGain(); wet.gain.value=0.45;
+  verb.connect(wet); wet.connect(master);
+  var bus=AC.createGain(); bus.gain.value=1; bus.connect(master);
+  var active=[], stopped=false;
+  function reg(src){
+    active.push(src);
+    src.onended=function(){
+      var k=active.indexOf(src); if(k>=0) active.splice(k,1);
+    };
+  }
+  function out(verbAmt){
+    var g=AC.createGain(); g.connect(bus);
+    if(verbAmt>0){
+      var send=AC.createGain(); send.gain.value=verbAmt;
+      g.connect(send); send.connect(verb);
+    }
+    return g;
+  }
+  function noiseHit(t,dur,type,freq,q,vol,verbAmt,attack){
+    if(stopped) return;
+    var src=AC.createBufferSource(); src.buffer=getNoiseBuf(); src.loop=true;
+    var f=AC.createBiquadFilter(); f.type=type; f.frequency.value=freq; f.Q.value=q;
+    var g=out(verbAmt);
+    var a=attack||0.002;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol),t+a);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    src.connect(f); f.connect(g);
+    src.start(t); src.stop(t+dur+0.05); reg(src);
+  }
+  function toneHit(t,f0,f1,dur,vol,verbAmt,type){
+    if(stopped) return;
+    var o=AC.createOscillator(); o.type=type||"sine";
+    o.frequency.setValueAtTime(f0,t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+Math.min(dur,0.4));
+    var g=out(verbAmt);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol),t+0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); o.start(t); o.stop(t+dur+0.05); reg(o);
+  }
+  var I={
+    timpani:function(midi,t,vol){
+      var f=msFreq(midi);
+      toneHit(t,f,f*0.82,1.25,vol,0.55);
+      noiseHit(t,0.16,"lowpass",420,0.5,vol*0.3,0.3);
+    },
+    bassDrum:function(t,vol){
+      toneHit(t,128,42,0.45,vol,0.12);
+      noiseHit(t,0.05,"lowpass",900,0.5,vol*0.25,0.05);
+    },
+    snare:function(t,vol){
+      noiseHit(t,0.17,"bandpass",1900,0.7,vol,0.35);
+      toneHit(t,192,150,0.09,vol*0.55,0.15,"triangle");
+    },
+    snareRoll:function(t,dur,v0,v1){
+      var n=Math.max(4,Math.round(dur/0.045));
+      for(var i=0;i<n;i++)
+        I.snare(t+dur*i/n,v0+(v1-v0)*(i/(n-1)));
+    },
+    crash:function(t,vol){
+      noiseHit(t,2.3,"highpass",5400,0.4,vol,0.5,0.004);
+      noiseHit(t,1.4,"bandpass",9200,0.8,vol*0.6,0.5,0.004);
+    },
+    cymbalSwell:function(t,dur,vol){
+      if(stopped) return;
+      var src=AC.createBufferSource(); src.buffer=getNoiseBuf(); src.loop=true;
+      var f=AC.createBiquadFilter(); f.type="highpass"; f.frequency.value=6000;
+      var g=out(0.5);
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol),t+dur*0.85);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+dur+0.4);
+      src.connect(f); f.connect(g);
+      src.start(t); src.stop(t+dur+0.5); reg(src);
+    },
+    ride:function(t,vol){
+      noiseHit(t,0.38,"highpass",7800,0.4,vol,0.3);
+      noiseHit(t,0.22,"bandpass",6300,7,vol*0.8,0.3);
+    },
+    tom:function(midi,t,vol){
+      var f=msFreq(midi);
+      toneHit(t,f*1.35,f,0.5,vol,0.4);
+      noiseHit(t,0.06,"bandpass",f*4,0.8,vol*0.35,0.2);
+    },
+    tomFill:function(t,spb,midis){
+      var step=spb*2/midis.length;
+      midis.forEach(function(m,i){ I.tom(m,t+i*step,0.15+0.05*(i/midis.length)); });
+    },
+    odaiko:function(t,vol){
+      toneHit(t,84,38,1.15,vol,0.45);
+      noiseHit(t,0.12,"lowpass",320,0.5,vol*0.3,0.25);
+    },
+    nagado:function(t,vol){
+      toneHit(t,152,82,0.48,vol,0.35);
+      noiseHit(t,0.07,"bandpass",1100,0.7,vol*0.4,0.2);
+    },
+    nagadoRoll:function(t,dur,v0,v1){
+      var n=Math.max(4,Math.round(dur/0.055));
+      for(var i=0;i<n;i++)
+        I.nagado(t+dur*i/n,v0+(v1-v0)*(i/(n-1)));
+    },
+    shime:function(t,vol){
+      toneHit(t,330,215,0.18,vol,0.25);
+      noiseHit(t,0.05,"bandpass",2600,0.9,vol*0.7,0.15);
+    },
+    kane:function(t,vol){
+      toneHit(t,1568,1560,0.7,vol,0.4);
+      toneHit(t,2349,2340,0.45,vol*0.6,0.4);
+    },
+    wood:function(t,vol){
+      toneHit(t,840,760,0.08,vol,0.2);
+      noiseHit(t,0.03,"bandpass",2400,2,vol*0.5,0.1);
+    },
+    shaker:function(t,vol){
+      noiseHit(t,0.075,"highpass",6500,0.4,vol,0.12,0.012);
+    },
+    hihat:function(t,vol,open,accent){
+      if(open){ /* オープン: 長く抜けるシズル */
+        noiseHit(t,0.34,"highpass",7400,0.4,vol,0.14,0.003);
+        noiseHit(t,0.22,"bandpass",9200,0.7,vol*0.55,0.12,0.003);
+      }else{ /* クローズ: 短いチック。アクセントは少し長く強く */
+        noiseHit(t,accent?0.075:0.042,"highpass",8200,0.4,vol,0.08);
+        noiseHit(t,accent?0.05:0.03,"bandpass",10500,0.8,vol*0.45,0.06);
+      }
+    },
+    bongo:function(freq,t,vol){
+      toneHit(t,freq*0.9,freq*0.98,0.2,vol,0.18);
+      noiseHit(t,0.04,"bandpass",freq*6,0.8,vol*0.35,0.08);
+    },
+    grooveBass:function(freq,t,vol,dur){
+      toneHit(t,freq*1.01,freq*0.99,Math.max(0.12,dur),vol,0.05);
+      toneHit(t,freq*2,freq*1.98,Math.min(0.22,dur),vol*0.32,0.03,
+        "triangle");
+    },
+    epiano:function(freq,t,vol,dur){
+      if(stopped) return;
+      var g=out(0.3);
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol),t+0.008);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol*0.38),
+        t+Math.min(0.55,dur*0.45));
+      g.gain.setValueAtTime(Math.max(0.0002,vol*0.38),
+        Math.max(t+0.01,t+dur-0.12));
+      g.gain.exponentialRampToValueAtTime(0.0001,t+dur+0.08);
+      [[freq,"sine",1],[freq*2,"sine",0.32],[freq*3.98,"triangle",0.1]]
+      .forEach(function(p){
+        var o=AC.createOscillator(); o.type=p[1];
+        o.frequency.value=p[0];
+        var og=AC.createGain(); og.gain.value=p[2];
+        o.connect(og); og.connect(g);
+        o.start(t); o.stop(t+dur+0.15); reg(o);
+      });
+    },
+    bell:function(freq,t,vol,dur){
+      toneHit(t,freq,freq*0.999,dur,vol,0.22);
+      toneHit(t,freq*2.76,freq*2.75,dur*0.55,vol*0.35,0.18);
+      toneHit(t,freq*5.4,freq*5.38,dur*0.3,vol*0.14,0.12);
+    },
+    cajonBass:function(t,vol){
+      toneHit(t,98,54,0.32,vol,0.15);
+      noiseHit(t,0.05,"lowpass",700,0.5,vol*0.3,0.05);
+    },
+    cajonSlap:function(t,vol){
+      noiseHit(t,0.13,"bandpass",950,0.8,vol,0.2);
+      toneHit(t,225,170,0.09,vol*0.5,0.1,"triangle");
+    },
+    conga:function(freq,t,vol){
+      toneHit(t,freq*0.82,freq*0.94,0.38,vol,0.25);
+      noiseHit(t,0.05,"bandpass",freq*5,0.8,vol*0.3,0.1);
+    },
+    congaSlap:function(t,vol){
+      noiseHit(t,0.11,"bandpass",1500,0.9,vol,0.2);
+      toneHit(t,320,240,0.07,vol*0.5,0.1,"triangle");
+    },
+    bongoFill:function(t,spb){
+      [392,330,294,392].forEach(function(f,i){
+        I.conga(f,t+i*spb/4,0.13+0.02*i);
+      });
+    },
+    bass:function(freq,t,vol){ /* 低音のうねり(98Hz/147Hz中心) */
+      toneHit(t,freq,freq*0.98,0.34,vol,0.08);
+      toneHit(t,freq*2,freq*1.96,0.2,vol*0.35,0.05,"triangle");
+    },
+    triangle:function(t,vol){
+      toneHit(t,5230,5220,0.85,vol,0.35);
+      toneHit(t,7840,7830,0.5,vol*0.55,0.35);
+    }
+  };
+  var nextBar=0, nextTime=AC.currentTime+0.08;
+  function pump(){
+    if(stopped) return;
+    while(nextTime<AC.currentTime+0.4){
+      song.schedule(nextBar%(song.bars||16),nextTime,spb,I);
+      nextBar++; nextTime+=barDur;
+    }
+    master.gain.setTargetAtTime(songGain(),AC.currentTime,0.16);
+  }
+  pump();
+  var timer=setInterval(pump,110);
+  return function(){
+    if(stopped) return;
+    stopped=true;
+    clearInterval(timer);
+    try{
+      master.gain.cancelScheduledValues(AC.currentTime);
+      master.gain.setTargetAtTime(0,AC.currentTime,0.15); /* プツッと切れないよう約0.45秒かけてフェードアウト */
+    }catch(e){}
+    var srcs=active.slice();
+    setTimeout(function(){
+      srcs.forEach(function(s){ try{ s.stop(); }catch(e){} });
+      try{ master.disconnect(); comp.disconnect(); }catch(e){}
+    },750);
+  };
+}
+
 var SE_GROUPS=[
+ ["参考再現（試聴のみ・BPM140・ループ再生）",
+  PERC_SONGS.filter(function(s){ return s.ref; }).map(function(s){
+    return [s.title,function(){ return startPercussionSong(s.id); },0];
+  })],
+ ["メニュー曲・候補（パーカッション・BPM140・ループ再生）",
+  PERC_SONGS.filter(function(s){ return !s.ref; }).map(function(s){
+    return [s.title,function(){ return startPercussionSong(s.id); },0];
+  })],
+ ["メニュー曲候補（オーケストラ・ループ再生）",
+  MENU_SONG_CANDIDATES.map(function(s){
+    return [s.title,function(){ return startMenuSongCandidate(s.id); },0];
+  })],
  ["基本・UI",[
   ["提供成功音（ぴんぽん）",function(){ sndServe(); }],
   ["提供トレー（提供成功音と同一）",function(){ sndServe(); }],
@@ -27020,7 +29772,7 @@ var SE_GROUPS=[
         if(!DEBUG_UNLOCKED||seDebugMuted()) return;
         try{
           ensureAC();
-          if(durMs) seToggleLong(label,btn,label,durMs,fn);
+          if(durMs!==undefined) seToggleLong(label,btn,label,durMs,fn);
           else fn();
         }catch(e){}
       });
@@ -27129,6 +29881,14 @@ document.querySelectorAll("[data-size-color]").forEach(function(el){
     applyDisplaySettings(); syncSettingsUI(); sndTap();
   });
 });
+document.querySelectorAll("[data-order-label]").forEach(function(el){
+  el.addEventListener("click",function(){
+    ORDER_LABEL.level=el.getAttribute("data-order-label");
+    LS.set("sasomaruko_order_label",ORDER_LABEL.level);
+    syncSettingsUI(); sndTap();
+    if(typeof S!=="undefined"&&S&&S.orders) renderOrders();
+  });
+});
 document.querySelectorAll("[data-quality]").forEach(function(el){
   el.addEventListener("click",function(){
     QUALITY.level=el.getAttribute("data-quality");
@@ -27161,7 +29921,8 @@ $("warnAgainBtn").addEventListener("click",function(){ sndTap(); showDisclaimer(
 /* 同意画面: 3項目すべてチェックで「同意します」が有効。
    同意記録があれば次回以降は省略。「同意しません」は警告文へ戻るループ */
 function afterConsent(){
-  if(LS.get("sasomaruko_pw")==="1") enterAfterPw();
+  if(FIRST_REPLAY){ pwReset(); showScreen("passwordScreen"); }
+  else if(LS.get("sasomaruko_pw")==="1") enterAfterPw();
   else { pwReset(); showScreen("passwordScreen"); }
 }
 function consentReset(){
