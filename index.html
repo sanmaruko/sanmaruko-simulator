@@ -13,7 +13,7 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261228-2340";
+var BUILD_ID="20261229-0001";
 /* バージョン表示: GitHub版(github.ioホスト)は「v1.6.3 g」、それ以外は「v1.6.3 m」。
    Muse本番はv1.6.1 mが最終版で、この版はGitHub版のみへ反映する
    【運用】軽微アップデートごとに末尾数字+1（例 v1.6.0→v1.6.1→…。末尾は二桁以上も可）。
@@ -3344,6 +3344,8 @@ html.lite #menuScreen .modeBtn.locked{background:rgba(8,6,4,.62)}
 #settingsBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #newsBtn{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:122px;display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-family:inherit;font-size:14px;font-weight:800;border-radius:999px;padding:8px 14px;cursor:pointer}
 #newsBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* 未読お知らせの赤バッジ(件数)。お知らせを開くと消える */
+#newsBadge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#e05252;color:#fff;font-size:12px;font-weight:800;line-height:20px;text-align:center;border:2px solid rgba(22,15,10,.65);z-index:2}
 #menuScreen #onlineListBtn{z-index:3;background:rgba(22,15,10,.58);border-color:rgba(255,255,255,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #onlineListBtn{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:0;cursor:pointer}
 #onlineListBtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -3696,14 +3698,18 @@ body.counting #pauseBtn{position:relative;z-index:31}
 #debugRows .setBtnRow{gap:6px}
 #debugRows .setBtnRow .setBtn{font-size:11.5px;letter-spacing:-.3px;min-height:29px;margin-top:3px}
 /* デバッグ: 運営メッセージ送信ダイアログ(入力→確認→結果) */
-#adminMsgPopup{position:fixed;inset:0;z-index:85;padding:18px 18px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-#adminMsgPopup .adminMsgCard{text-align:left;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
-#adminMsgPopup h1{text-align:center}
+#adminMsgPopup,#adminSubsPopup{position:fixed;inset:0;z-index:85;padding:18px 18px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#adminMsgPopup .adminMsgCard,#adminSubsPopup .adminMsgCard{text-align:left;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#adminMsgPopup h1,#adminSubsPopup h1{text-align:center}
 .adminMsgLead{margin:4px 0 14px;font-size:13px;font-weight:700;line-height:1.6;color:#97865a;text-align:center}
 .adminMsgLabel{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:800;color:#6b5a2e;margin:10px 2px 5px}
 .adminMsgLabel .adminMsgCount{font-size:11px;color:#97865a;font-variant-numeric:tabular-nums}
 #adminMsgPopup .onInput{font-size:16px;margin-bottom:0}
 #adminMsgBody{min-height:88px}
+.adminMsgHint{margin:6px 2px 0;font-size:12px;font-weight:700;line-height:1.6;color:#97865a}
+.adminMsgHint.warn{color:#c2543a;font-weight:800}
+body.darkMode .adminMsgHint{color:#a8b8c4}
+body.darkMode .adminMsgHint.warn{color:#ff9d94}
 .adminMsgPreview{background:#f4ecd9;border-radius:12px;padding:12px 14px;margin:4px 0 10px;word-break:break-word}
 .adminMsgPreview .ampTitle{font-size:16px;font-weight:800;line-height:1.45}
 .adminMsgPreview .ampBody{font-size:14px;font-weight:700;line-height:1.6;margin-top:5px;white-space:pre-wrap}
@@ -3711,12 +3717,42 @@ body.counting #pauseBtn{position:relative;z-index:31}
 .adminMsgStatus{font-size:13px;font-weight:800;line-height:1.6;text-align:center;margin-top:10px;min-height:20px;color:#97865a;word-break:break-word}
 .adminMsgStatus.ok{color:#1e7d46}
 .adminMsgStatus.bad{color:#b3261e}
-.adminMsgDoneText{font-size:17px;font-weight:800;line-height:1.65;text-align:center;margin:10px 0 16px;word-break:break-word}
+.adminMsgDoneText{white-space:pre-wrap;font-size:17px;font-weight:800;line-height:1.65;text-align:center;margin:10px 0 16px;word-break:break-word}
 body.darkMode .adminMsgLead,body.darkMode .adminMsgLabel .adminMsgCount,body.darkMode .adminMsgStatus{color:#a8b8c4}
 body.darkMode .adminMsgLabel{color:#ffd75e}
 body.darkMode .adminMsgPreview{background:#27333f;color:#e8eef4}
 body.darkMode .adminMsgStatus.ok{color:#7bd88f}
 body.darkMode .adminMsgStatus.bad{color:#ff9d94}
+/* 運営メッセージ: 宛先(全員/個別)・相手選択・送信履歴 */
+.adminMsgTopRow{display:flex;justify-content:flex-end;margin:-6px 0 2px}
+.adminMsgTopRow .onBtn{width:auto;min-height:36px;padding:6px 16px;font-size:13.5px;margin-top:0}
+.adminTargetRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 4px}
+.adminTargetRow .adminMsgLabel{margin:0}
+.adminTargetRow .choiceBtn{min-width:76px}
+#adminMsgUserWrap{margin:6px 0 2px}
+#adminMsgUserSearch{font-size:15px;margin-bottom:6px;min-height:42px}
+.adminUserList{max-height:216px;overflow-y:auto;-webkit-overflow-scrolling:touch;border:2px solid #e3d5ac;border-radius:12px;background:#fffdf4}
+.adminUserRow{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;border-top:1px solid #eadfc2;background:transparent;font-family:inherit;color:inherit;padding:9px 10px;cursor:pointer}
+.adminUserRow:first-child{border-top:0}
+.adminUserRow.sel{background:#fff0c2}
+.adminUserRow .auShort{flex:0 0 auto;min-width:34px;text-align:center;background:#31485c;color:#ffd75e;font-weight:800;font-size:13px;border-radius:8px;padding:4px 6px}
+.adminUserRow .auName{flex:1;min-width:0;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adminUserRow .auName small{display:block;font-size:11.5px;font-weight:700;color:#97865a}
+.adminUserRow .auCheck{flex:0 0 auto;font-size:16px;font-weight:800;color:#c96f0d;visibility:hidden}
+.adminUserRow.sel .auCheck{visibility:visible}
+.adminUserEmpty{padding:16px 12px;text-align:center;font-size:13px;font-weight:700;color:#97865a;line-height:1.6}
+.adminMsgPreview .ampTarget{font-size:13px;font-weight:800;color:#c96f0d;margin-bottom:6px}
+.adminHistList{max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:4px 0 10px}
+.adminHistItem{border:2px solid #e3d5ac;border-radius:12px;background:#fffdf4;padding:10px 12px;margin-bottom:8px;word-break:break-word}
+.adminHistMeta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;font-weight:800;color:#97865a;margin-bottom:5px}
+.adminHistMeta .ahTo{color:#c96f0d}
+.adminHistTitle{font-size:15.5px;font-weight:800;line-height:1.45}
+.adminHistBody{font-size:13.5px;font-weight:700;line-height:1.6;margin-top:3px;white-space:pre-wrap}
+body.darkMode .adminUserList,body.darkMode .adminHistItem{background:#1d2935;border-color:#54687a}
+body.darkMode .adminUserRow{border-top-color:#3a4a59}
+body.darkMode .adminUserRow.sel{background:#3d3418}
+body.darkMode .adminUserRow .auName small,body.darkMode .adminUserEmpty,body.darkMode .adminHistMeta{color:#a8b8c4}
+body.darkMode .adminMsgPreview .ampTarget,body.darkMode .adminHistMeta .ahTo{color:#ffb04a}
 #readerScreen{justify-content:flex-start;overflow-y:auto;padding-top:18px}
 #readerScreen .inner{max-width:520px;align-items:stretch}
 #readerScreen h2{text-align:center;font-size:22px;letter-spacing:3px;margin-bottom:6px}
@@ -4352,6 +4388,7 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
     <button id="newsBtn" aria-label="お知らせ">
       <svg viewBox="0 0 24 24"><path d="M4 11v3l11 5V5L4 11zM15 8.5a4 4 0 0 1 0 7M7 14.5V19a1.5 1.5 0 0 0 3 0v-3.2"/></svg>
       お知らせ
+      <span id="newsBadge" class="hidden">0</span>
     </button>
     <button id="onlineListBtn" aria-label="オンラインリスト">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/></svg>
@@ -4607,6 +4644,7 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
               <button class="setBtn" id="fxSetupReplayBtn">描画設定の初回画面（再表示）</button>
               <button class="setBtn" id="firstLaunchBtn">初回起動</button>
               <button class="setBtn" id="adminMsgBtn">運営メッセージ</button>
+              <button class="setBtn" id="adminSubsBtn">通知ON一覧</button>
             </div>
           </div>
         </div>
@@ -4856,12 +4894,28 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
   <div class="overlay hidden" id="adminMsgPopup" role="dialog" aria-modal="true" aria-label="運営メッセージ">
     <div class="card adminMsgCard">
       <h1>運営メッセージ</h1>
-      <p class="adminMsgLead">通知ONの全員にプッシュ通知を送ります。</p>
+      <p class="adminMsgLead" id="adminMsgLead">通知ONの全員、または選んだ相手だけにプッシュ通知を送ります。</p>
       <div id="adminMsgEdit">
+        <div class="adminMsgTopRow">
+          <button class="onBtn sub" id="adminMsgHistoryBtn" type="button">送信履歴</button>
+        </div>
+        <div class="adminTargetRow">
+          <span class="adminMsgLabel">宛先</span>
+          <div class="choiceBtns" role="group" aria-label="宛先">
+            <button class="choiceBtn on" type="button" data-admin-target="all" aria-pressed="true">全員</button>
+            <button class="choiceBtn" type="button" data-admin-target="user" aria-pressed="false">個別</button>
+          </div>
+        </div>
+        <div id="adminMsgUserWrap" class="hidden">
+          <input class="onInput" id="adminMsgUserSearch" type="search" placeholder="名前で絞り込み" autocomplete="off" aria-label="名前で絞り込み">
+          <div class="adminUserList" id="adminMsgUserList" role="listbox" aria-label="送信先の相手"></div>
+          <div class="adminMsgStatus" id="adminMsgUserStatus" aria-live="polite"></div>
+        </div>
         <label class="adminMsgLabel" for="adminMsgTitle"><span>タイトル</span><span class="adminMsgCount" id="adminMsgTitleCount">0 / 60</span></label>
         <input class="onInput" id="adminMsgTitle" type="text" maxlength="60" placeholder="例：お知らせ" autocomplete="off">
         <label class="adminMsgLabel" for="adminMsgBody"><span>本文</span><span class="adminMsgCount" id="adminMsgBodyCount">0 / 200</span></label>
         <textarea class="onInput" id="adminMsgBody" maxlength="200" placeholder="通知の本文を入力" autocomplete="off"></textarea>
+        <p class="adminMsgHint" id="adminMsgBodyHint">目安：本文は3行まで。4行以上はiOSの通知で最後の行が見切れることがあります。</p>
         <div class="adminMsgStatus" id="adminMsgEditStatus" aria-live="polite"></div>
         <div class="onBtnRow">
           <button class="onBtn sub" id="adminMsgCloseBtn" type="button">閉じる</button>
@@ -4870,10 +4924,11 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
       </div>
       <div id="adminMsgConfirm" class="hidden">
         <div class="adminMsgPreview">
+          <div class="ampTarget" id="adminMsgPreviewTarget"></div>
           <div class="ampTitle" id="adminMsgPreviewTitle"></div>
           <div class="ampBody" id="adminMsgPreviewBody"></div>
         </div>
-        <p class="adminMsgWarn">この内容で通知ONの全員に送信します。<br>送信後は取り消せません。</p>
+        <p class="adminMsgWarn" id="adminMsgWarn">この内容で通知ONの全員に送信します。<br>送信後は取り消せません。</p>
         <div class="onBtnRow">
           <button class="onBtn sub" id="adminMsgBackBtn" type="button">戻る</button>
           <button class="onBtn" id="adminMsgSendBtn" type="button">送信する</button>
@@ -4882,7 +4937,31 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
       </div>
       <div id="adminMsgDone" class="hidden">
         <div class="adminMsgDoneText" id="adminMsgDoneText"></div>
-        <button class="onBtn" id="adminMsgDoneCloseBtn" type="button">閉じる</button>
+        <div class="onBtnRow">
+          <button class="onBtn sub" id="adminMsgDoneHistoryBtn" type="button">送信履歴</button>
+          <button class="onBtn" id="adminMsgDoneCloseBtn" type="button">閉じる</button>
+        </div>
+      </div>
+      <div id="adminMsgHistory" class="hidden">
+        <div class="adminMsgStatus" id="adminMsgHistoryStatus" aria-live="polite"></div>
+        <div class="adminHistList" id="adminMsgHistoryList"></div>
+        <div class="onBtnRow">
+          <button class="onBtn sub" id="adminMsgHistoryBackBtn" type="button">戻る</button>
+          <button class="onBtn" id="adminMsgHistoryReloadBtn" type="button">更新</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="adminSubsPopup" role="dialog" aria-modal="true" aria-label="通知ON一覧">
+    <div class="card adminMsgCard">
+      <h1>通知ON一覧</h1>
+      <p class="adminMsgLead">プッシュ通知をONにしている人の一覧です。</p>
+      <div class="adminMsgStatus" id="adminSubsStatus" aria-live="polite"></div>
+      <div class="adminHistList" id="adminSubsList"></div>
+      <div class="onBtnRow">
+        <button class="onBtn sub" id="adminSubsCloseBtn" type="button">閉じる</button>
+        <button class="onBtn" id="adminSubsReloadBtn" type="button">更新</button>
       </div>
     </div>
   </div>
@@ -22733,6 +22812,10 @@ function showMenu(){
   if(menuTitleGateState==="done"&&typeof maybeShowNewsPopup==="function")
     maybeShowNewsPopup();
   if(typeof onlinePresenceStart==="function") onlinePresenceStart();
+  /* メニューに戻るたび運営通知を取り直して未読バッジに反映する */
+  if(typeof fetchAdminNews==="function") fetchAdminNews(false);
+  if(typeof pushRetryPendingDelete==="function")
+    pushRetryPendingDelete();
 }
 
 /* 警告文: 黒画面にゆっくりフェードイン。
@@ -26260,14 +26343,43 @@ $("chatInput").addEventListener("keydown",function(e){
    ④大型アップデート(v1.6.0やv2.0.0など末尾が0の版。軽微版は対象外)の
      初回起動時。その版で最初に開いた端末が全員分を送り、サーバー側でも
      バージョンごとに重複防止する
-   ⑤運営メッセージ(type:"admin"。デバッグ設定からタイトルと本文を
-     入力して、確認ダイアログを経て通知ONの全購読者へ送る。
+   ⑤運営メッセージ(type:"admin"。デバッグ設定から宛先(全員/個別)と
+     タイトル・本文を入力して、確認ダイアログを経て送る。
      from_user_idは"system"にして送信者本人も除外されないようにする。
      サーバー側 push-send は type:"admin" の時、ヘッダー
      x-sasomaruko-user-token のアクセストークンをサーバー1の
-     Authで検証し、運営アカウントの許可リストに一致した時だけ
-     title/body を全購読者へ送ること。トークンなし・不一致は拒否する
-     (anonキーだけでは送れないようにする)) */
+     Authで検証し、運営アカウントの許可リストに一致した時だけ送ること。
+     トークンなし・不一致は拒否する(anonキーだけでは送れない)。
+     宛先: target:"all" は通知ONの全購読者へ。target:"user" の時は
+     to_user_id(=target_user_id=user_id、登録ユーザーのID)と
+     to_name(=target_name)が付くので、push_subs の user_id が一致する
+     購読だけへ送ること(全員には送らない)。
+     送信のたびに履歴テーブルへ1行保存すること:
+     {created_at,title,body,target_user_id(全員はnull),target_name(全員はnull),
+      sent_count(実際に送れた件数),sender_user_id}。
+     応答は {ok:true,sent:件数}。
+   ⑥運営メッセージ送信履歴(type:"admin_history"。デバッグ設定の
+     「送信履歴」から、limit:50 と x-sasomaruko-user-token 付きで送る。
+     サーバー側は⑤と同じ運営検証をしてから、履歴を新しい順に
+     {ok:true,history:[{id,created_at,title,body,target_user_id,
+      target_name,sent_count},...]} で返すこと)
+   ⑦お知らせ表示(scope:"news"付きの type:"admin_history")。
+     全員宛て運営通知を「その他のお知らせ」にも出すため、起動時と
+     お知らせを開いた時に取得する。運営でない人・未ログインでも
+     全員宛て(target_user_id/target_nameがnull)の分だけ返してよい。
+     個別宛ては返さないこと(クライアント側でも除外する)。
+     未読分がある間はメニューのお知らせボタンに赤バッジを出し、
+     お知らせを開いたら既読として保存して消す
+   ⑧通知ON一覧(type:"admin_subscribers"。デバッグ設定の
+     「通知ON一覧」から、limit:200 と x-sasomaruko-user-token 付きで
+     送る。サーバー側は⑤と同じ運営検証をしてから、push_subs の
+     購読を {ok:true,subscribers:[{name,user_id,endpoint,
+     created_at,updated_at},...]} で返すこと。endpointは端末の
+     区別用に末尾だけ表示する。通知OFF時はクライアントが
+     push_subs の該当endpoint行をREST DELETEで消してから購読解除
+     するので、anonキーでのDELETEを許可するか、push-send側に
+     削除typeを用意すること。削除に失敗した端末は次回起動時に
+     再試行する) */
 var PUSH_VAPID_PUBLIC_KEY="BBRe1MAaBpb273pUWXpsk17SO0TvHbhvAhV6QNmCAhrK4Oxlg7BP7XAv8V_BjX537_TwfPDAaXgN9P-BS1h9dwc";
 var PUSH_SEND_URL=BACKEND2_URL+"/functions/v1/push-send";
 var pushBusy=false, pushRefreshedKey="", pushWelcomeEndpoint="";
@@ -26336,6 +26448,8 @@ function pushUpsertSub(sub){
     }).then(function(res){
       if(res.ok){
         LS.set("sasomaruko_push_endpoint",json.endpoint);
+        if(LS.get("sasomaruko_push_pending_delete")===json.endpoint)
+          LS.del("sasomaruko_push_pending_delete");
         pushRefreshedKey=base.user_id+"|"+base.name;
         return true;
       }
@@ -26344,13 +26458,42 @@ function pushUpsertSub(sub){
   }
   return attempt(0);
 }
+/* 通知OFF時はサーバー(push_subs)の購読行を消してから購読解除する。
+   削除に失敗したらendpointを覚えておき、次回起動時・メニュー表示時に
+   再試行する(消し忘れた購読が残って通知が届き続けないように) */
 function pushDeleteSubRow(endpoint){
-  if(!endpoint) return Promise.resolve();
+  if(!endpoint) return Promise.resolve(true);
   return extFetch(BACKEND2_URL+"/rest/v1/push_subs?endpoint=eq."
       +encodeURIComponent(endpoint),{
     method:"DELETE",
     headers:chatHeaders({"Prefer":"return=minimal"})
-  }).then(function(){},function(){});
+  }).then(function(res){
+    if(res&&res.ok){
+      if(LS.get("sasomaruko_push_pending_delete")===endpoint)
+        LS.del("sasomaruko_push_pending_delete");
+      if(LS.get("sasomaruko_push_endpoint")===endpoint)
+        LS.del("sasomaruko_push_endpoint");
+      return true;
+    }
+    LS.set("sasomaruko_push_pending_delete",endpoint);
+    return false;
+  },function(){
+    LS.set("sasomaruko_push_pending_delete",endpoint);
+    return false;
+  });
+}
+function pushRetryPendingDelete(){
+  if(!ONLINE_ENABLED) return;
+  var ep=LS.get("sasomaruko_push_pending_delete")||"";
+  if(!ep&&!PUSH_SET.on)
+    ep=LS.get("sasomaruko_push_endpoint")||"";
+  if(!ep) return;
+  /* 再びONにして同じendpointで購読し直した分は消さない */
+  if(PUSH_SET.on&&ep===LS.get("sasomaruko_push_endpoint")){
+    LS.del("sasomaruko_push_pending_delete");
+    return;
+  }
+  pushDeleteSubRow(ep);
 }
 function pushSetOn(on){
   PUSH_SET.on=!!on;
@@ -26416,7 +26559,10 @@ function pushDisable(){
   pushSetOn(false);
   sndTap();
   var savedEndpoint=LS.get("sasomaruko_push_endpoint")||"";
-  LS.del("sasomaruko_push_endpoint");
+  /* 途中で閉じても次回起動時に削除を再試行できるよう先に記録する。
+     削除が成功したらpushDeleteSubRow側で両方消す */
+  if(savedEndpoint)
+    LS.set("sasomaruko_push_pending_delete",savedEndpoint);
   pushRefreshedKey="";
   if(!pushIsGithub()||!("serviceWorker" in navigator)){
     pushDeleteSubRow(savedEndpoint);
@@ -26580,27 +26726,61 @@ function pushNotifyRelease(){
   }catch(e){}
 }
 /* デバッグ: 運営メッセージ。設定「一般」のデバッグ行から開き、
-   タイトルと本文を入力→確認ダイアログ→送信(type:"admin")。
-   通知ONの全購読者に届く。送信者本人も受け取れるよう
+   宛先(全員/個別)とタイトル・本文を入力→確認ダイアログ→送信
+   (type:"admin")。個別の相手はオンラインリストと同じ登録ユーザー
+   (online_users＋Presence)から選ぶ。送信者本人も受け取れるよう
    from_user_idは"system"にする(送信者除外に引っかからない)。
    なりすまし防止のため、ログイン中のアクセストークンを
    x-sasomaruko-user-token ヘッダーで送り、サーバー側で運営
    アカウントか検証してから配信する(未ログインでは送れない)。
-   Muse版ではextFetchが通信自体を止めるので、送信結果にその旨が出る */
-var adminMsgBusy=false;
+   「送信履歴」は type:"admin_history" でサーバーに保存された
+   過去の運営通知(日時・タイトル・本文・宛先・件数)を新しい順に取る。
+   サーバー側の契約は上のプッシュ通知コメント⑤⑥を参照。
+   Muse版ではextFetchが通信自体を止めるので、その旨を表示する */
+var adminMsgBusy=false, adminTargetMode="all", adminTargetUser=null;
+var adminUsers=[], adminUsersLoaded=false, adminUsersLoading=false;
+var adminHistoryFrom="edit", adminHistoryBusy=false;
 function adminMsgShow(step){
   $("adminMsgEdit").classList.toggle("hidden",step!=="edit");
   $("adminMsgConfirm").classList.toggle("hidden",step!=="confirm");
   $("adminMsgDone").classList.toggle("hidden",step!=="done");
+  $("adminMsgHistory").classList.toggle("hidden",step!=="history");
+  $("adminMsgLead").textContent=step==="history"
+    ?"過去に送信した運営通知の一覧です（新しい順）。"
+    :"通知ONの全員、または選んだ相手だけにプッシュ通知を送ります。";
 }
 function adminMsgStatus(id,text,kind){
   var el=$(id); if(!el) return;
   el.textContent=text||"";
   el.className="adminMsgStatus"+(kind?" "+kind:"");
 }
+/* iOSの通知では本文が4行以上になると最後の行が見切れることがある。
+   改行だけでなく、長い1行が折り返す分も目安として数える
+   (全角約20文字で1行分) */
+function adminMsgBodyLines(text){
+  var t=String(text||"").replace(/\r\n?/g,"\n");
+  if(!t.trim()) return 0;
+  return t.split("\n").reduce(function(sum,line){
+    var w=0;
+    for(var i=0;i<line.length;i++) w+=line.charCodeAt(i)>0x2e7f?1:0.55;
+    return sum+Math.max(1,Math.ceil(w/20));
+  },0);
+}
 function adminMsgSyncCounts(){
   $("adminMsgTitleCount").textContent=$("adminMsgTitle").value.length+" / 60";
   $("adminMsgBodyCount").textContent=$("adminMsgBody").value.length+" / 200";
+  var hint=$("adminMsgBodyHint"); if(!hint) return;
+  var lines=adminMsgBodyLines($("adminMsgBody").value);
+  if(lines>3){
+    hint.textContent="⚠ 現在"+lines+"行分です。4行以上はiOSの通知で"
+      +"最後の行が見切れることがあります。本文は3行までに収めるのがおすすめです。";
+    hint.className="adminMsgHint warn";
+  }else{
+    hint.textContent="目安：本文は3行まで"
+      +(lines?"（現在"+lines+"行分）":"")
+      +"。4行以上はiOSの通知で最後の行が見切れることがあります。";
+    hint.className="adminMsgHint";
+  }
 }
 function adminMsgValues(){
   return {
@@ -26608,21 +26788,392 @@ function adminMsgValues(){
     body:$("adminMsgBody").value.trim().slice(0,200)
   };
 }
+function adminMsgToken(){
+  return (typeof AUTH!=="undefined"&&AUTH.session
+    &&AUTH.session.access_token)||"";
+}
+function adminMsgLoggedIn(){
+  return !!(typeof ACCT!=="undefined"&&ACCT.user&&adminMsgToken());
+}
+function adminTargetLabel(){
+  return adminTargetMode==="user"&&adminTargetUser
+    ?adminTargetUser.name+"さんだけ":"通知ONの全員";
+}
+/* ---- 宛先: 全員 / 個別 ---- */
+function adminMsgSetTargetMode(mode){
+  adminTargetMode=(mode==="user")?"user":"all";
+  var btns=document.querySelectorAll("[data-admin-target]");
+  for(var i=0;i<btns.length;i++){
+    var on=btns[i].getAttribute("data-admin-target")===adminTargetMode;
+    btns[i].classList.toggle("on",on);
+    btns[i].setAttribute("aria-pressed",on?"true":"false");
+  }
+  $("adminMsgUserWrap").classList.toggle("hidden",adminTargetMode!=="user");
+  if(adminTargetMode==="user"&&!adminUsersLoaded) adminMsgFetchUsers();
+  else if(adminTargetMode==="user") adminMsgRenderUsers();
+}
+function adminMsgMergeUsers(rows){
+  var map={};
+  (rows||[]).forEach(function(r){
+    if(!r||!r.id) return;
+    map[r.id]={id:r.id,name:r.name||"ゲスト",short:r.short||"",
+      online:!!r.online,lastSeen:r.lastSeen||0};
+  });
+  /* オンライン中の人はPresence側を優先して重ねる */
+  try{
+    var now=(typeof onlineNowMap==="function")?onlineNowMap():{};
+    Object.keys(now).forEach(function(id){
+      var u=now[id];
+      if(map[id]){
+        map[id].online=true;
+        if(u.name) map[id].name=u.name;
+        if(u.short) map[id].short=u.short;
+      }else{
+        map[id]={id:id,name:u.name||"ゲスト",short:u.short||"",
+          online:true,lastSeen:u.lastSeen||0};
+      }
+    });
+  }catch(e){}
+  if(typeof ACCT!=="undefined"&&ACCT.user&&!map[ACCT.user.id]){
+    map[ACCT.user.id]={id:ACCT.user.id,name:acctName(),
+      short:(typeof mpMyShort==="function")?mpMyShort():"",
+      online:true,lastSeen:Date.now()};
+  }
+  var list=Object.keys(map).map(function(id){ return map[id]; });
+  list.sort(function(a,b){
+    if(a.online!==b.online) return a.online?-1:1;
+    return (b.lastSeen||0)-(a.lastSeen||0);
+  });
+  return list;
+}
+function adminMsgRenderUsers(){
+  var box=$("adminMsgUserList"); if(!box) return;
+  var q=($("adminMsgUserSearch").value||"").trim();
+  var list=adminUsers.filter(function(u){
+    return !q||u.name.indexOf(q)>=0||(u.short||"").indexOf(q)>=0;
+  });
+  if(!list.length){
+    box.innerHTML='<div class="adminUserEmpty">'
+      +(adminUsersLoading?"読み込み中…"
+        :q?"見つかりませんでした。"
+        :"登録ユーザーがまだいません。")+"</div>";
+    return;
+  }
+  box.innerHTML=list.map(function(u){
+    var isMe=(typeof ACCT!=="undefined"&&ACCT.user&&u.id===ACCT.user.id);
+    var sel=!!(adminTargetUser&&adminTargetUser.id===u.id);
+    return '<button type="button" class="adminUserRow'+(sel?" sel":"")
+      +'" role="option" aria-selected="'+(sel?"true":"false")
+      +'" data-admin-uid="'+escHtml(u.id)+'">'
+      +'<span class="auShort">'+escHtml(u.short||u.name.slice(0,2))+"</span>"
+      +'<span class="auName">'+escHtml(u.name)+(isMe?"（自分）":"")
+      +"<small>"+(u.online?"オンライン中":escHtml(fmtLastSeen(u.lastSeen)))
+      +"</small></span>"
+      +'<span class="auCheck">✓</span></button>';
+  }).join("");
+}
+function adminMsgFetchUsers(){
+  if(adminUsersLoading) return;
+  if(!ONLINE_ENABLED){
+    adminUsers=adminMsgMergeUsers([]);
+    adminMsgRenderUsers();
+    adminMsgStatus("adminMsgUserStatus",
+      "確認用（Muse版）では相手を選べません。GitHub版で選べます。");
+    return;
+  }
+  adminUsersLoading=true;
+  adminMsgRenderUsers();
+  adminMsgStatus("adminMsgUserStatus","登録ユーザーを読み込んでいます…");
+  extFetch(BACKEND_URL+"/rest/v1/online_users"
+      +"?select=id,display_name,short_name,last_seen"
+      +"&order=last_seen.desc&limit=100",
+    {headers:onlineRestHeaders()})
+  .then(function(res){
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    return res.json();
+  }).then(function(rows){
+    adminUsersLoading=false;
+    adminUsersLoaded=true;
+    adminUsers=adminMsgMergeUsers((rows||[]).map(function(r){
+      return {id:r.id,name:r.display_name,short:r.short_name,
+        lastSeen:r.last_seen?Date.parse(r.last_seen):0};
+    }));
+    /* 選び直しで相手が消えていたら選択を外す */
+    if(adminTargetUser&&!adminUsers.some(function(u){
+      return u.id===adminTargetUser.id;
+    })) adminTargetUser=null;
+    adminMsgRenderUsers();
+    adminMsgStatus("adminMsgUserStatus",
+      "相手を選んでください。通知ONの端末にだけ届きます。");
+  },function(){
+    adminUsersLoading=false;
+    /* 取得できなくても、手元にあるオンラインリスト分では選べる */
+    adminUsers=adminMsgMergeUsers(
+      (typeof ONLINE!=="undefined"&&ONLINE.rows)||[]);
+    adminMsgRenderUsers();
+    adminMsgStatus("adminMsgUserStatus",adminUsers.length
+      ?"一覧の更新に失敗しました。表示中の相手から選べます。"
+      :"登録ユーザーを読み込めませんでした。通信環境をご確認ください。",
+      adminUsers.length?"":"bad");
+  });
+}
+/* ---- 送信履歴 ---- */
+function adminHistDateText(v){
+  var d=new Date(v);
+  if(isNaN(d.getTime())) return v?String(v):"日時不明";
+  return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()+" "
+    +("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+}
+function adminHistPick(obj,keys){
+  for(var i=0;i<keys.length;i++){
+    if(obj&&obj[keys[i]]!=null&&obj[keys[i]]!=="") return obj[keys[i]];
+  }
+  return null;
+}
+function adminMsgRenderHistory(rows){
+  var box=$("adminMsgHistoryList"); if(!box) return;
+  if(!rows.length){
+    box.innerHTML='<div class="adminUserEmpty">'
+      +"まだ送信履歴がありません。</div>";
+    return;
+  }
+  box.innerHTML=rows.map(function(r){
+    var toName=adminHistPick(r,["target_name","to_name","recipient_name"]);
+    var toId=adminHistPick(r,["target_user_id","to_user_id","user_id"]);
+    var count=adminHistPick(r,
+      ["sent_count","sent","delivered","count","recipients","total"]);
+    var to=toName?String(toName)+"さん"
+      :(toId?"個別（"+String(toId).slice(0,8)+"…）":"全員");
+    return '<div class="adminHistItem">'
+      +'<div class="adminHistMeta"><span>'
+      +escHtml(adminHistDateText(adminHistPick(r,
+        ["created_at","sent_at","date","at"])))
+      +'</span><span class="ahTo">宛先：'+escHtml(to)+"</span>"
+      +"<span>"+(count!=null?escHtml(String(count))+"件":"件数不明")
+      +"</span></div>"
+      +'<div class="adminHistTitle">'
+      +escHtml(adminHistPick(r,["title"])||"（タイトルなし）")+"</div>"
+      +'<div class="adminHistBody">'
+      +escHtml(adminHistPick(r,["body","message"])||"")+"</div></div>";
+  }).join("");
+}
+function adminMsgOpenHistory(from){
+  if(adminMsgBusy||adminHistoryBusy) return;
+  sndTap();
+  adminHistoryFrom=from||"edit";
+  adminMsgShow("history");
+  adminMsgFetchHistory();
+}
+function adminMsgFetchHistory(){
+  if(adminHistoryBusy) return;
+  if(!ONLINE_ENABLED){
+    $("adminMsgHistoryList").innerHTML="";
+    adminMsgStatus("adminMsgHistoryStatus",
+      "確認用（Muse版）では履歴を見られません。GitHub版で見られます。");
+    return;
+  }
+  if(!adminMsgLoggedIn()){
+    $("adminMsgHistoryList").innerHTML="";
+    adminMsgStatus("adminMsgHistoryStatus",
+      "履歴を見るにはサソマルコアカウントへのログインが必要です。","bad");
+    return;
+  }
+  adminHistoryBusy=true;
+  var reloadBtn=$("adminMsgHistoryReloadBtn");
+  reloadBtn.disabled=true;
+  adminMsgStatus("adminMsgHistoryStatus","読み込んでいます…");
+  function done(){ adminHistoryBusy=false; reloadBtn.disabled=false; }
+  pushSend({type:"admin_history",limit:50,
+    sender_user_id:ACCT.user.id
+  },{"x-sasomaruko-user-token":adminMsgToken()}).then(function(res){
+    return Promise.resolve(res&&res.text?res.text():"").then(function(text){
+      done();
+      var data=null;
+      try{ data=JSON.parse(text); }catch(e){}
+      if(res&&res.ok){
+        var rows=[];
+        if(Array.isArray(data)) rows=data;
+        else if(data){
+          rows=data.history||data.items||data.rows||data.data||[];
+        }
+        if(!Array.isArray(rows)) rows=[];
+        rows=rows.slice().sort(function(a,b){
+          var ta=Date.parse(adminHistPick(a,
+            ["created_at","sent_at","date","at"])||"")||0;
+          var tb=Date.parse(adminHistPick(b,
+            ["created_at","sent_at","date","at"])||"")||0;
+          return tb-ta;
+        });
+        adminMsgStatus("adminMsgHistoryStatus",
+          rows.length?("最新"+rows.length+"件を表示しています。"):"");
+        adminMsgRenderHistory(rows);
+      }else{
+        var detail=(data&&(data.error||data.message))||"";
+        $("adminMsgHistoryList").innerHTML="";
+        adminMsgStatus("adminMsgHistoryStatus",
+          "履歴を読み込めませんでした。"
+          +((res&&res.status)?"（HTTP "+res.status+"）":"")
+          +(detail?" "+String(detail).slice(0,120):""),"bad");
+        sndBad();
+      }
+    },function(){
+      done();
+      $("adminMsgHistoryList").innerHTML="";
+      adminMsgStatus("adminMsgHistoryStatus",
+        "履歴を読み込めませんでした。","bad");
+      sndBad();
+    });
+  },function(err){
+    done();
+    var m=String((err&&err.message)||err||"");
+    $("adminMsgHistoryList").innerHTML="";
+    adminMsgStatus("adminMsgHistoryStatus",
+      m&&m.indexOf("Muse版")===0
+        ?"確認用（Muse版）では履歴を見られません。GitHub版で見られます。"
+        :"履歴を読み込めませんでした。通信環境をご確認ください。","bad");
+    sndBad();
+  });
+}
+/* ---- 通知ON一覧(デバッグ) ---- */
+var adminSubsBusy=false;
+function adminSubsRender(rows){
+  var box=$("adminSubsList"); if(!box) return;
+  if(!rows.length){
+    adminMsgStatus("adminSubsStatus","0人・0端末が通知ONです。");
+    box.innerHTML='<div class="adminUserEmpty">'
+      +"通知ONの人はいません。</div>";
+    return;
+  }
+  var people={};
+  rows.forEach(function(r){
+    var key=String(adminHistPick(r,["user_id","id"])
+      ||adminHistPick(r,["name","display_name"])||"?");
+    people[key]=1;
+  });
+  adminMsgStatus("adminSubsStatus",
+    Object.keys(people).length+"人・"+rows.length+"端末が通知ONです。");
+  box.innerHTML=rows.map(function(r){
+    var name=String(adminHistPick(r,
+      ["name","display_name","user_name"])||"（名前なし）");
+    var uid=adminHistPick(r,["user_id"]);
+    var ep=String(adminHistPick(r,["endpoint"])||"");
+    var at=adminHistPick(r,
+      ["updated_at","created_at","last_seen","at"]);
+    return '<div class="adminHistItem">'
+      +'<div class="adminHistTitle">'+escHtml(name)+"</div>"
+      +'<div class="adminHistMeta">'
+      +(uid?"<span>ID："+escHtml(String(uid).slice(0,8))+"…</span>":"")
+      +(ep?"<span>端末：…"+escHtml(ep.slice(-6))+"</span>":"")
+      +(at?"<span>"+escHtml(adminHistDateText(at))+"</span>":"")
+      +"</div></div>";
+  }).join("");
+}
+function adminSubsFetch(){
+  if(adminSubsBusy) return;
+  if(!ONLINE_ENABLED){
+    $("adminSubsList").innerHTML="";
+    adminMsgStatus("adminSubsStatus",
+      "確認用（Muse版）では一覧を見られません。GitHub版で見られます。");
+    return;
+  }
+  if(!adminMsgLoggedIn()){
+    $("adminSubsList").innerHTML="";
+    adminMsgStatus("adminSubsStatus",
+      "一覧を見るにはサソマルコアカウントへのログインが必要です。","bad");
+    return;
+  }
+  adminSubsBusy=true;
+  var reloadBtn=$("adminSubsReloadBtn");
+  reloadBtn.disabled=true;
+  adminMsgStatus("adminSubsStatus","読み込んでいます…");
+  function done(){ adminSubsBusy=false; reloadBtn.disabled=false; }
+  pushSend({type:"admin_subscribers",limit:200,
+    sender_user_id:ACCT.user.id
+  },{"x-sasomaruko-user-token":adminMsgToken()})
+  .then(function(res){
+    return Promise.resolve(res&&res.text?res.text():"")
+    .then(function(text){
+      done();
+      var data=null;
+      try{ data=JSON.parse(text); }catch(e){}
+      if(res&&res.ok){
+        var rows=[];
+        if(Array.isArray(data)) rows=data;
+        else if(data){
+          rows=data.subscribers||data.items||data.rows||data.data||[];
+        }
+        if(!Array.isArray(rows)) rows=[];
+        rows=rows.slice().sort(function(a,b){
+          var na=String(adminHistPick(a,
+            ["name","display_name","user_name"])||"");
+          var nb=String(adminHistPick(b,
+            ["name","display_name","user_name"])||"");
+          return na.localeCompare(nb,"ja");
+        });
+        adminSubsRender(rows);
+      }else{
+        var detail=(data&&(data.error||data.message))||"";
+        $("adminSubsList").innerHTML="";
+        adminMsgStatus("adminSubsStatus",
+          "一覧を読み込めませんでした。"
+          +((res&&res.status)?"（HTTP "+res.status+"）":"")
+          +(detail?" "+String(detail).slice(0,120):""),"bad");
+        sndBad();
+      }
+    },function(){
+      done();
+      $("adminSubsList").innerHTML="";
+      adminMsgStatus("adminSubsStatus",
+        "一覧を読み込めませんでした。","bad");
+      sndBad();
+    });
+  },function(err){
+    done();
+    var m=String((err&&err.message)||err||"");
+    $("adminSubsList").innerHTML="";
+    adminMsgStatus("adminSubsStatus",
+      m&&m.indexOf("Muse版")===0
+        ?"確認用（Muse版）では一覧を見られません。GitHub版で見られます。"
+        :"一覧を読み込めませんでした。通信環境をご確認ください。","bad");
+    sndBad();
+  });
+}
+function adminSubsOpen(){
+  if(!DEBUG_UNLOCKED||adminSubsBusy) return;
+  sndTap();
+  $("adminSubsPopup").classList.remove("hidden");
+  adminSubsFetch();
+}
+function adminSubsClose(){
+  if(adminSubsBusy) return;
+  sndTap();
+  $("adminSubsPopup").classList.add("hidden");
+}
+$("adminSubsBtn").addEventListener("click",adminSubsOpen);
+$("adminSubsCloseBtn").addEventListener("click",adminSubsClose);
+$("adminSubsReloadBtn").addEventListener("click",function(){
+  sndTap(); adminSubsFetch();
+});
+$("adminSubsPopup").addEventListener("click",function(e){
+  if(e.target===this) adminSubsClose();
+});
+/* ---- 開く / 閉じる / 送信 ---- */
 function adminMsgOpen(){
   if(!DEBUG_UNLOCKED||adminMsgBusy) return;
   sndTap();
   adminMsgShow("edit");
   adminMsgSyncCounts();
+  adminMsgSetTargetMode(adminTargetMode);
   adminMsgStatus("adminMsgEditStatus",
     !ONLINE_ENABLED?"確認用（Muse版）では送信できません。GitHub版で送信できます。"
-    :!(typeof ACCT!=="undefined"&&ACCT.user)
+    :!adminMsgLoggedIn()
       ?"送信にはサソマルコアカウントへのログインが必要です。":"");
   adminMsgStatus("adminMsgSendStatus","");
   $("adminMsgPopup").classList.remove("hidden");
   setTimeout(function(){ try{ $("adminMsgTitle").focus(); }catch(e){} },60);
 }
 function adminMsgClose(){
-  if(adminMsgBusy) return;
+  if(adminMsgBusy||adminHistoryBusy) return;
   sndTap();
   $("adminMsgPopup").classList.add("hidden");
 }
@@ -26634,8 +27185,48 @@ $("adminMsgPopup").addEventListener("click",function(e){
 });
 $("adminMsgTitle").addEventListener("input",adminMsgSyncCounts);
 $("adminMsgBody").addEventListener("input",adminMsgSyncCounts);
+document.querySelectorAll("[data-admin-target]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    if(adminMsgBusy) return;
+    sndTap();
+    adminMsgSetTargetMode(btn.getAttribute("data-admin-target"));
+  });
+});
+$("adminMsgUserSearch").addEventListener("input",adminMsgRenderUsers);
+$("adminMsgUserList").addEventListener("click",function(e){
+  var row=e.target.closest?e.target.closest("[data-admin-uid]"):null;
+  if(!row||adminMsgBusy) return;
+  var id=row.getAttribute("data-admin-uid");
+  var hit=adminUsers.filter(function(u){ return u.id===id; })[0];
+  if(!hit) return;
+  adminTargetUser={id:hit.id,name:hit.name,short:hit.short||""};
+  sndTap();
+  adminMsgRenderUsers();
+  adminMsgStatus("adminMsgUserStatus",
+    hit.name+"さんだけに送ります。通知ONの端末にだけ届きます。");
+});
+$("adminMsgHistoryBtn").addEventListener("click",function(){
+  adminMsgOpenHistory("edit");
+});
+$("adminMsgDoneHistoryBtn").addEventListener("click",function(){
+  adminMsgOpenHistory("done");
+});
+$("adminMsgHistoryBackBtn").addEventListener("click",function(){
+  if(adminHistoryBusy) return;
+  sndTap();
+  adminMsgShow(adminHistoryFrom);
+});
+$("adminMsgHistoryReloadBtn").addEventListener("click",function(){
+  sndTap();
+  adminMsgFetchHistory();
+});
 $("adminMsgConfirmBtn").addEventListener("click",function(){
   if(!DEBUG_UNLOCKED||adminMsgBusy) return;
+  if(adminTargetMode==="user"&&!adminTargetUser){
+    adminMsgStatus("adminMsgEditStatus","宛先の相手を選んでください。","bad");
+    adminMsgStatus("adminMsgUserStatus","宛先の相手を選んでください。","bad");
+    sndBad(); return;
+  }
   var v=adminMsgValues();
   if(!v.title){
     adminMsgStatus("adminMsgEditStatus","タイトルを入力してください。","bad");
@@ -26647,8 +27238,14 @@ $("adminMsgConfirmBtn").addEventListener("click",function(){
   }
   adminMsgStatus("adminMsgEditStatus","");
   adminMsgStatus("adminMsgSendStatus","");
+  $("adminMsgPreviewTarget").textContent="宛先："+adminTargetLabel();
   $("adminMsgPreviewTitle").textContent=v.title;
   $("adminMsgPreviewBody").textContent=v.body;
+  var bodyLines=adminMsgBodyLines(v.body);
+  $("adminMsgWarn").innerHTML="この内容で"+escHtml(adminTargetLabel())
+    +"に送信します。<br>送信後は取り消せません。"
+    +(bodyLines>3?"<br>⚠ 本文が"+bodyLines+"行分あります。"
+      +"iOSの通知では最後の行が見切れることがあります。":"");
   sndTap();
   adminMsgShow("confirm");
 });
@@ -26661,13 +27258,15 @@ $("adminMsgSendBtn").addEventListener("click",function(){
   if(!DEBUG_UNLOCKED||adminMsgBusy) return;
   var v=adminMsgValues();
   if(!v.title||!v.body){ adminMsgShow("edit"); return; }
-  var userToken=(typeof AUTH!=="undefined"&&AUTH.session
-    &&AUTH.session.access_token)||"";
-  if(!(typeof ACCT!=="undefined"&&ACCT.user)||!userToken){
+  if(adminTargetMode==="user"&&!adminTargetUser){
+    adminMsgShow("edit"); return;
+  }
+  if(!adminMsgLoggedIn()){
     adminMsgStatus("adminMsgSendStatus",
       "送信にはサソマルコアカウントへのログインが必要です。","bad");
     sndBad(); return;
   }
+  var target=(adminTargetMode==="user")?adminTargetUser:null;
   adminMsgBusy=true;
   var sendBtn=$("adminMsgSendBtn"), backBtn=$("adminMsgBackBtn");
   sendBtn.disabled=true; backBtn.disabled=true;
@@ -26683,16 +27282,34 @@ $("adminMsgSendBtn").addEventListener("click",function(){
     adminMsgStatus("adminMsgSendStatus",text,"bad");
     sndBad();
   }
+  function succeed(count){
+    finish();
+    $("adminMsgDoneText").textContent=
+      (target?target.name+"さんに送信しました。":"送信しました。")
+      +(count!=null?"（"+count+"件）":"")
+      +(target&&count===0
+        ?"\n相手の通知がOFFかもしれません。":"");
+    $("adminMsgTitle").value="";
+    $("adminMsgBody").value="";
+    adminMsgSyncCounts();
+    sndTap();
+    adminMsgShow("done");
+  }
   pushSend({type:"admin",
     from_user_id:"system",from_name:"サソマルコ運営",
     sender_user_id:ACCT.user.id,
+    target:target?"user":"all",
+    to_user_id:target?target.id:null,
+    target_user_id:target?target.id:null,
+    user_id:target?target.id:null,
+    to_name:target?target.name:null,
+    target_name:target?target.name:null,
     title:v.title,body:v.body,message:v.title+"\n"+v.body
-  },{"x-sasomaruko-user-token":userToken}).then(function(res){
+  },{"x-sasomaruko-user-token":adminMsgToken()}).then(function(res){
     return Promise.resolve(res&&res.text?res.text():"").then(function(text){
       var data=null;
       try{ data=JSON.parse(text); }catch(e){}
       if(res&&res.ok){
-        finish();
         var count=null;
         if(data){
           var keys=["sent","delivered","count","recipients","total","success"];
@@ -26700,13 +27317,7 @@ $("adminMsgSendBtn").addEventListener("click",function(){
             if(typeof data[keys[i]]==="number"){ count=data[keys[i]]; break; }
           }
         }
-        $("adminMsgDoneText").textContent="送信しました。"
-          +(count!=null?"（"+count+"件）":"");
-        $("adminMsgTitle").value="";
-        $("adminMsgBody").value="";
-        adminMsgSyncCounts();
-        sndTap();
-        adminMsgShow("done");
+        succeed(count);
       }else{
         var detail=(data&&(data.error||data.message))||"";
         fail("送信できませんでした。"
@@ -26714,18 +27325,9 @@ $("adminMsgSendBtn").addEventListener("click",function(){
           +(detail?" "+String(detail).slice(0,120):""));
       }
     },function(){
-      if(res&&res.ok){
-        finish();
-        $("adminMsgDoneText").textContent="送信しました。";
-        $("adminMsgTitle").value="";
-        $("adminMsgBody").value="";
-        adminMsgSyncCounts();
-        sndTap();
-        adminMsgShow("done");
-      }else{
-        fail("送信できませんでした。"
-          +((res&&res.status)?"（HTTP "+res.status+"）":""));
-      }
+      if(res&&res.ok) succeed(null);
+      else fail("送信できませんでした。"
+        +((res&&res.status)?"（HTTP "+res.status+"）":""));
     });
   },function(err){
     var m=String((err&&err.message)||err||"");
@@ -28666,6 +29268,117 @@ var NEWS_PIN='<span class="newsPin"><svg viewBox="0 0 24 24" aria-hidden="true">
 /* お知らせは「重要なお知らせ」(大きなアップデート・イベント)と
    「その他のお知らせ」(軽微な修正)のタブで分ける */
 var newsTab="important";
+/* 全員宛て運営通知は「その他のお知らせ」にも表示する。
+   サーバー履歴 type:"admin_history"(scope:"news")から取得し、
+   個別宛ては表示しない。新しいお知らせ(静的NEWSの追加分・運営通知)
+   がある間はメニューのお知らせボタンに赤バッジ(未読件数)を出し、
+   お知らせを開いたら既読としてlocalStorageに保存して消す */
+var adminNewsItems=[], adminNewsLoading=false, adminNewsFetchedAt=0;
+var NEWS_READ_KEY="sasomaruko_news_read_ids";
+function newsStaticId(n){
+  return "s|"+(n.date||"")+"|"+n.title+"|"+(n.sub||"");
+}
+function newsReadSet(){
+  var raw=LS.get(NEWS_READ_KEY);
+  if(raw==null){
+    /* バッジ導入前からある静的お知らせは既読扱いで開始する。
+       運営通知はこれまでお知らせに出ていなかったので未読扱い */
+    var init={};
+    NEWS.forEach(function(n){ init[newsStaticId(n)]=1; });
+    LS.set(NEWS_READ_KEY,JSON.stringify(Object.keys(init)));
+    return init;
+  }
+  var set={};
+  try{
+    JSON.parse(raw).forEach(function(id){ set[id]=1; });
+  }catch(e){}
+  return set;
+}
+function newsUnreadCount(){
+  var set=newsReadSet(), c=0;
+  NEWS.forEach(function(n){ if(!set[newsStaticId(n)]) c++; });
+  adminNewsItems.forEach(function(a){ if(!set[a.id]) c++; });
+  return c;
+}
+function renderNewsBadge(){
+  var badge=$("newsBadge"); if(!badge) return;
+  var c=newsUnreadCount();
+  badge.textContent=c>99?"99+":String(c);
+  badge.classList.toggle("hidden",c<=0);
+  var btn=$("newsBtn");
+  if(btn) btn.setAttribute("aria-label",
+    c>0?"お知らせ（未読"+c+"件）":"お知らせ");
+}
+function markAllNewsRead(){
+  var set=newsReadSet();
+  NEWS.forEach(function(n){ set[newsStaticId(n)]=1; });
+  adminNewsItems.forEach(function(a){ set[a.id]=1; });
+  LS.set(NEWS_READ_KEY,JSON.stringify(Object.keys(set)));
+  renderNewsBadge();
+}
+function adminNewsDateText(at){
+  var d=new Date(at);
+  return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)
+    +"-"+("0"+d.getDate()).slice(-2);
+}
+function fetchAdminNews(force){
+  if(!ONLINE_ENABLED||adminNewsLoading) return;
+  var now=Date.now();
+  if(!force&&adminNewsFetchedAt&&now-adminNewsFetchedAt<60000) return;
+  adminNewsLoading=true; adminNewsFetchedAt=now;
+  var headers={};
+  var token=(typeof adminMsgToken==="function")?adminMsgToken():"";
+  if(token) headers["x-sasomaruko-user-token"]=token;
+  var payload={type:"admin_history",limit:50,scope:"news"};
+  if(typeof ACCT!=="undefined"&&ACCT.user)
+    payload.sender_user_id=ACCT.user.id;
+  pushSend(payload,headers).then(function(res){
+    return Promise.resolve(res&&res.text?res.text():"")
+    .then(function(text){
+      adminNewsLoading=false;
+      if(!res||!res.ok) return;
+      var data=null;
+      try{ data=JSON.parse(text); }catch(e){}
+      var rows=Array.isArray(data)?data
+        :((data&&(data.history||data.items||data.rows||data.data))||[]);
+      if(!Array.isArray(rows)) rows=[];
+      adminNewsItems=rows.filter(function(r){
+        if(!r) return false;
+        /* 個別宛てはお知らせに出さない */
+        if(adminHistPick(r,
+          ["target_user_id","to_user_id","recipient_user_id"]))
+          return false;
+        if(adminHistPick(r,
+          ["target_name","to_name","recipient_name"]))
+          return false;
+        if(r.target==="user"||r.target_mode==="user") return false;
+        return true;
+      }).map(function(r){
+        var at=Date.parse(adminHistPick(r,
+          ["created_at","sent_at","date","at"])||"")||0;
+        var title=String(adminHistPick(r,["title"])
+          ||"運営からのお知らせ");
+        var body=String(adminHistPick(r,["body","message"])||"");
+        var id=adminHistPick(r,["id"]);
+        return {id:"a|"+(id!=null?id:(at+"|"+title+"|"+body)),
+          title:title,body:body,at:at,
+          date:at?adminNewsDateText(at):"",
+          sub:body.split("\n")[0]||title};
+      }).sort(function(a,b){ return b.at-a.at; });
+      if(!$("newsScreen").classList.contains("hidden")){
+        /* お知らせを開いている間に届いた分も既読にする */
+        markAllNewsRead();
+        if(newsTab==="minor"
+            &&!$("newsList").classList.contains("hidden")){
+          scrollSave("news:minor",$("newsScroll"));
+          renderNewsList();
+        }
+      }else{
+        renderNewsBadge();
+      }
+    },function(){ adminNewsLoading=false; });
+  },function(){ adminNewsLoading=false; });
+}
 function renderNewsList(){
   /* 一覧のスクロール位置はタブごとに保持し、本文から戻る/タブ切替/
      メニューから開き直す時に元の位置へ戻す(本文表示中のスクロールは
@@ -28682,13 +29395,38 @@ function renderNewsList(){
     el.classList.toggle("sel",on);
     el.setAttribute("aria-selected",on?"true":"false");
   });
-  /* 選択中タブの分だけ。ピン留めを一番上に */
-  var order=NEWS.map(function(n,i){ return i; })
-    .filter(function(i){ return (NEWS[i].cat||"important")===newsTab; })
-    .sort(function(a,b){ return (NEWS[b].pinned?1:0)-(NEWS[a].pinned?1:0); });
-  list.innerHTML=order.map(function(i){
-    var n=NEWS[i];
-    return '<button class="newsItem'+(n.img?"":" noThumb")+'" data-news="'+i+'">'
+  /* 選択中タブの分だけ。ピン留めを一番上に、それ以外は新しい順。
+     その他タブには全員宛て運営通知も日付順に混ぜる */
+  var entries=NEWS.map(function(n,i){
+    return {kind:"static",i:i,pinned:!!n.pinned,seq:i,
+      at:n.date?(Date.parse(n.date+"T00:00:00")||0):0};
+  }).filter(function(e){
+    return (NEWS[e.i].cat||"important")===newsTab;
+  });
+  if(newsTab==="minor"){
+    adminNewsItems.forEach(function(item,j){
+      entries.push({kind:"admin",item:item,pinned:false,
+        at:item.at||0,seq:10000+j});
+    });
+  }
+  entries.sort(function(a,b){
+    if(a.pinned!==b.pinned) return a.pinned?-1:1;
+    if(b.at!==a.at) return b.at-a.at;
+    return a.seq-b.seq;
+  });
+  list.innerHTML=entries.map(function(e){
+    if(e.kind==="admin"){
+      var a=e.item;
+      return '<button class="newsItem noThumb" data-admin-news="'
+        +escHtml(a.id)+'">'
+        +'<span><span class="newsTag">運営通知</span>'
+        +(a.date?'<span class="newsDate">'+escHtml(a.date)+'</span>':"")
+        +'<span class="nt" style="display:block">'+escHtml(a.title)+'</span>'
+        +'<span class="ns" style="display:block">'+escHtml(a.sub)
+        +'</span></span></button>';
+    }
+    var n=NEWS[e.i];
+    return '<button class="newsItem'+(n.img?"":" noThumb")+'" data-news="'+e.i+'">'
       +(n.img?'<img src="'+n.img+'" alt="'+n.alt+'">':"")
       +'<span><span class="newsTag">'+n.tag+'</span>'+(n.pinned?NEWS_PIN:"")
       +(n.date?'<span class="newsDate">'+n.date+'</span>':"")
@@ -28698,7 +29436,33 @@ function renderNewsList(){
   list.querySelectorAll("[data-news]").forEach(function(el){
     el.addEventListener("click",function(){ openNews(+el.getAttribute("data-news")); });
   });
+  list.querySelectorAll("[data-admin-news]").forEach(function(el){
+    el.addEventListener("click",function(){
+      openAdminNews(el.getAttribute("data-admin-news"));
+    });
+  });
   scrollRestore("news:"+newsTab,$("newsScroll"));
+  if(newsTab==="minor") fetchAdminNews(false);
+}
+function openAdminNews(id){
+  var a=adminNewsItems.filter(function(x){ return x.id===id; })[0];
+  if(!a) return;
+  sndTap();
+  scrollSave("news:"+newsTab,$("newsScroll"));
+  $("newsList").classList.add("hidden");
+  var d=$("newsDetail");
+  d.classList.remove("hidden");
+  d.innerHTML='<div class="newsDetailCard">'
+    +'<span class="newsTag">運営通知</span>'
+    +(a.date?'<span class="newsDate">'+escHtml(a.date)+'</span>':"")
+    +'<h3>'+escHtml(a.title)+'</h3>'
+    +'<p style="white-space:pre-wrap">'+escHtml(a.body)+'</p>'
+    +(a.at?'<p style="font-size:12px;color:#97865a">'
+      +escHtml(adminHistDateText(a.at))+' 送信</p>':"")
+    +'</div>'
+    +'<button class="setBtn" id="newsListBtn">一覧へ戻る</button>';
+  $("newsListBtn").addEventListener("click",function(){ sndTap(); renderNewsList(); });
+  $("newsScroll").scrollTop=0;
 }
 function openNews(i){
   var n=NEWS[i]; if(!n) return;
@@ -28747,6 +29511,8 @@ document.querySelectorAll(".newsTab").forEach(function(el){
 });
 $("newsBtn").addEventListener("click",function(){
   sndTap(); renderNewsList(); showScreen("newsScreen");
+  markAllNewsRead(); /* 開いたら赤バッジを消す(既読保存) */
+  fetchAdminNews(true);
   scrollRestore("news:"+newsTab,$("newsScroll"));
 });
 $("newsBackBtn").addEventListener("click",function(){
@@ -28755,6 +29521,10 @@ $("newsBackBtn").addEventListener("click",function(){
     scrollSave("news:"+newsTab,$("newsScroll"));
   showMenu();
 });
+renderNewsBadge();
+fetchAdminNews(false);
+if(typeof pushRetryPendingDelete==="function")
+  pushRetryPendingDelete();
 
 /* メニュー/設定: モード選択にスタートボタンとランキング表示が追随する */
 /* 309秒モードはSSSランク以上(3分で3900点以上、EX/EX+含む)を取ると解放。
