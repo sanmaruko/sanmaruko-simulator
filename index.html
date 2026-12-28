@@ -13,7 +13,7 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261228-2311";
+var BUILD_ID="20261228-2319";
 /* バージョン表示: GitHub版(github.ioホスト)は「v1.6.3 g」、それ以外は「v1.6.3 m」。
    Muse本番はv1.6.1 mが最終版で、この版はGitHub版のみへ反映する
    【運用】軽微アップデートごとに末尾数字+1（例 v1.6.0→v1.6.1→…。末尾は二桁以上も可）。
@@ -4222,7 +4222,6 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
       <button type="button" class="scToggle" data-sc-shader="reflect"><span>反射</span><span class="scPill">ON</span></button>
       <button type="button" class="scToggle" data-sc-shader="refract"><span>屈折</span><span class="scPill">ON</span></button>
       <button type="button" class="scToggle" data-sc-shader="volum"><span>光の筋</span><span class="scPill">ON</span></button>
-        <button type="button" class="scToggle" data-sc-shader="slosh"><span>液体の揺れ</span><span class="scPill">ON</span></button>
       <button type="button" class="scToggle" data-sc-shader="blur"><span>モーションブラー</span><span class="scPill">ON</span></button>
       <button type="button" class="scToggle" data-sc-shader="post"><span>画面の雰囲気</span><span class="scPill">ON</span></button>
       <button type="button" class="scToggle" data-sc-shader="shadow"><span>柔らかい影</span><span class="scPill">ON</span></button>
@@ -4599,7 +4598,7 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
           <div class="setNote" style="text-align:left;margin-top:8px">描画の演出</div>
           <div class="setRow fxCatRow"><span class="fxCatBody"><span class="fxCatName">ものの質感</span><span class="catSub">表面の凹凸や、使い古した感じ</span></span><button class="toggleBtn" data-fx-cat="texture" aria-pressed="true">ON</button></div>
           <div class="setRow fxCatRow"><span class="fxCatBody"><span class="fxCatName">光と影</span><span class="catSub">影のやわらかさ・光の反射・画面の雰囲気</span></span><button class="toggleBtn" data-fx-cat="light" aria-pressed="true">ON</button></div>
-          <div class="setRow fxCatRow"><span class="fxCatBody"><span class="fxCatName">飲み物の見た目</span><span class="catSub">液体の透け感・泡・ゆれ</span></span><button class="toggleBtn" data-fx-cat="drink" aria-pressed="true">ON</button></div>
+          <div class="setRow fxCatRow"><span class="fxCatBody"><span class="fxCatName">飲み物の見た目</span><span class="catSub">液体の透け感・泡</span></span><button class="toggleBtn" data-fx-cat="drink" aria-pressed="true">ON</button></div>
           <div class="setRow fxCatRow"><span class="fxCatBody"><span class="fxCatName">動きと湯気</span><span class="catSub">湯気や、動いたときの残像</span></span><button class="toggleBtn" data-fx-cat="motion" aria-pressed="true">ON</button></div>
           <div class="setNote" style="text-align:left;margin-top:0">重い時はオフにしてください。オフで従来の表示に戻ります。</div>
           <div class="setRow"><span>文字サイズ</span><div class="choiceBtns" role="group" aria-label="文字サイズ"><button class="choiceBtn on" data-text-size="normal" aria-pressed="true">標準</button><button class="choiceBtn" data-text-size="big" aria-pressed="false">大</button></div></div>
@@ -10111,7 +10110,6 @@ var SHADER_FX={
   reflect:{on:LS.get("sasomaruko_shader_reflect")!=="0"},
   refract:{on:LS.get("sasomaruko_shader_refract")!=="0"},
   volum:{on:LS.get("sasomaruko_shader_volum")!=="0"},
-  slosh:{on:LS.get("sasomaruko_shader_slosh")!=="0"},
   blur:{on:LS.get("sasomaruko_shader_blur")!=="0"}
 };
 /* 描画の演出は設定「表示」で4カテゴリにまとめてオン/オフする。
@@ -10122,7 +10120,7 @@ var SHADER_FX={
 var FX_CATEGORIES={
   texture:{keys:["normal","wear"]},              /* ものの質感: 凹凸・使い古し */
   light:{keys:["ao","reflect","volum","post","shadow"]}, /* 光と影 */
-  drink:{keys:["liquid","sss","refract","slosh"]},       /* 飲み物の見た目 */
+  drink:{keys:["liquid","sss","refract"]},       /* 飲み物の見た目 */
   motion:{keys:["steam","blur"]}                  /* 動きと湯気 */
 };
 var FX_LS_KEYS={steam:"sasomaruko_shader_steam",liquid:"sasomaruko_shader_liquid",
@@ -10130,8 +10128,7 @@ var FX_LS_KEYS={steam:"sasomaruko_shader_steam",liquid:"sasomaruko_shader_liquid
   post:"sasomaruko_shader_post",shadow:"sasomaruko_shader_shadow",
   wear:"sasomaruko_shader_wear",ao:"sasomaruko_shader_ao",
   reflect:"sasomaruko_shader_reflect",refract:"sasomaruko_shader_refract",
-  volum:"sasomaruko_shader_volum",slosh:"sasomaruko_shader_slosh",
-  blur:"sasomaruko_shader_blur"};
+  volum:"sasomaruko_shader_volum",blur:"sasomaruko_shader_blur"};
 function fxCategoryState(cat){
   var ks=FX_CATEGORIES[cat].keys,on=0;
   ks.forEach(function(k){ if(SHADER_FX[k].on) on++; });
@@ -11379,10 +11376,10 @@ function applyQuality(){
    判定・スコアには影響しない見た目だけの試作 */
 /* 液体: 透明な飲み物(アイスティー/アップル等)を綺麗に見せる注入シェーダー。
    底ほど濃く・液面ほど明るい吸収グラデーション、縁のフレネルで光が回る感じ、
-   液面近くのゆっくり動く照り返し。液面円盤は縁(メニスカス)の明るさと揺らぎ。
+   液面円盤は縁(メニスカス)の明るさだけ。液面は水平のまま静止させ、
+   揺れや波の動きは付けない。
    オン/オフはuniform切替で再コンパイルなし。uLiquidClearは飲み物の透明度で、
    牛乳系(不透明)は弱く、澄んだ液体ほど強く効く */
-var LIQUID_SHADER_TIME={value:0};
 /* 透明なもの(アイスティー/アップル/アイスコーヒー/ほうじ茶ストレート等)は高く、
    透明じゃないもの(ラテ系・牛乳入り・抹茶ラテ・ほうじ茶ラテ等)はほぼ0で不透明に */
 var LIQUID_CLEAR={iceTea:0.95,apple:0.95,iceHojicha:0.85,straightTea:0.9,
@@ -11426,14 +11423,12 @@ function setLiquidClear(mat,clearK,menuId){
 function liquidShaderify(mat,y0,y1,surf,flip,sssOnly){
   if(!mat||(mat.userData&&mat.userData.liquidShader)) return mat;
   mat.userData.liquidShader=true;
-  mat.userData.sloshVec=new THREE.Vector2(); /* 液面の傾き(ax,az)。sync3Dが書く */
   mat.userData.liquidClearVal=0.8;
   mat.userData.liquidSssVal=0.5;
   if(!GL.liquidMats) GL.liquidMats=[];
   GL.liquidMats.push(mat);
   if(GL.liquidMats.length>400) GL.liquidMats.splice(0,GL.liquidMats.length-400);
   mat.onBeforeCompile=function(shader){
-    shader.uniforms.uLiquidTime=LIQUID_SHADER_TIME;
     shader.uniforms.uLiquidOn={value:SHADER_FX.liquid.on?1:0};
     shader.uniforms.uSssOn={value:sssStrength()};
     shader.uniforms.uSssK={value:mat.userData.liquidSssVal};
@@ -11443,40 +11438,22 @@ function liquidShaderify(mat,y0,y1,surf,flip,sssOnly){
     shader.uniforms.uLiqY1={value:y1};
     shader.uniforms.uLiqSurf={value:surf?1:0};
     shader.uniforms.uLiqFlip={value:flip?1:0};
-    shader.uniforms.uSlosh={value:mat.userData.sloshVec};
-    shader.uniforms.uLiqY0v={value:y0};
-    shader.uniforms.uLiqY1v={value:y1};
-    shader.uniforms.uLiqSurfv={value:surf?1:0};
     mat.userData.liquidUniform=shader.uniforms.uLiquidOn;
     mat.userData.liquidSssUniform=shader.uniforms.uSssOn;
     mat.userData.liquidSssKUniform=shader.uniforms.uSssK;
     mat.userData.liquidClearUniform=shader.uniforms.uLiquidClear;
     shader.vertexShader=
-      "uniform vec2 uSlosh; uniform float uLiqY0v; uniform float uLiqY1v;\n"
-      +"uniform float uLiqSurfv;\n"
-      +"varying vec3 vLiqPos; varying vec3 vLiqN; varying vec3 vLiqV;\n"
+      "varying vec3 vLiqPos; varying vec3 vLiqN; varying vec3 vLiqV;\n"
       +"varying vec3 vLiqWN; varying vec3 vLiqWP;\n"
       +shader.vertexShader.replace("#include <begin_vertex>",
         "#include <begin_vertex>\n"
-        /* 液体の揺れ: 液面だけ傾くよう、底は固定・上ほど大きくずらす。
-           ワールドでの高さ変化になるようモデルスケールで割り戻す */
-        +"if(uLiqSurfv>0.5){\n"
-        +"  transformed.z+=uSlosh.y*position.x+uSlosh.x*position.y;\n"
-        +"}else{\n"
-        +"  float slW=smoothstep(uLiqY0v,uLiqY1v,position.y);\n"
-        +"  float slSx=length(modelMatrix[0].xyz);\n"
-        +"  float slSy=max(length(modelMatrix[1].xyz),0.001);\n"
-        +"  float slSz=length(modelMatrix[2].xyz);\n"
-        +"  transformed.y+=(uSlosh.y*position.x*slSx"
-        +"    -uSlosh.x*position.z*slSz)*slW/slSy;\n"
-        +"}\n"
         +"vLiqPos=position;\n"
         +"vLiqN=normalize(normalMatrix*normal);\n"
         +"vLiqV=-(modelViewMatrix*vec4(position,1.0)).xyz;\n"
         +"vLiqWN=normalize(mat3(modelMatrix)*normal);\n"
         +"vLiqWP=(modelMatrix*vec4(position,1.0)).xyz;");
     shader.fragmentShader=
-      "uniform float uLiquidTime; uniform float uLiquidOn;\n"
+      "uniform float uLiquidOn;\n"
       +"uniform float uSssOn; uniform float uSssK; uniform float uLiqGrad;\n"
       +"uniform float uLiquidClear; uniform float uLiqY0; uniform float uLiqY1;\n"
       +"uniform float uLiqFlip;\n"
@@ -11488,13 +11465,9 @@ function liquidShaderify(mat,y0,y1,surf,flip,sssOnly){
         +"if(uLiquidOn>0.5&&uLiqGrad>0.5){\n"
         +"  float liqFres=pow(1.0-abs(dot(normalize(vLiqN),normalize(vLiqV))),2.5);\n"
         +"  if(uLiqSurf>0.5){\n"
-        /* 液面: 縁が明るいメニスカス+ゆっくり揺れる照り返しの輪 */
+        /* 液面: 縁が明るいメニスカスだけ。波や揺れの動きは付けない */
         +"    float liqR=clamp(length(vLiqPos.xy)/0.0418,0.0,1.0);\n"
-        +"    float liqAng=atan(vLiqPos.y,vLiqPos.x);\n"
-        +"    float liqWave=sin(liqR*22.0-uLiquidTime*1.8+sin(liqAng*3.0+uLiquidTime*0.7)*1.2);\n"
         +"    diffuseColor.rgb*=0.90+0.34*smoothstep(0.70,1.0,liqR)*uLiquidClear;\n"
-        +"    diffuseColor.rgb+=vec3(1.0,0.96,0.88)*smoothstep(0.78,1.0,liqWave)"
-        +"      *0.14*uLiquidClear*(1.0-liqR*0.5);\n"
         +"    diffuseColor.rgb+=vec3(1.0)*liqFres*0.16*uLiquidClear;\n"
         +"    diffuseColor.a*=mix(1.0,0.95,uLiquidClear);\n"
         +"  }else{\n"
@@ -11517,11 +11490,6 @@ function liquidShaderify(mat,y0,y1,surf,flip,sssOnly){
         +"      *(0.14+0.26*liqT)*uLiquidClear;\n"
         /* 中央は透けて、縁ほど濃く見える吸収 */
         +"    diffuseColor.a*=mix(1.0,0.96+0.04*liqFres,uLiquidClear);\n"
-        /* 液面近くをゆっくり流れる照り返しの筋 */
-        +"    float liqCa=sin(vLiqPos.x*240.0+vLiqPos.z*190.0+uLiquidTime*1.5"
-        +"      +sin(vLiqPos.y*80.0-uLiquidTime*1.1)*1.6);\n"
-        +"    diffuseColor.rgb+=vec3(1.0,0.95,0.85)*smoothstep(0.78,1.0,liqCa)"
-        +"      *smoothstep(0.5,1.0,liqT)*0.16*uLiquidClear;\n"
         +"  }\n"
         +"}\n"
         /* SSS近似: 光が液体の中に入って散り、反対側から透けて出る感じ。
@@ -11553,7 +11521,7 @@ function liquidShaderify(mat,y0,y1,surf,flip,sssOnly){
         +"  diffuseColor.rgb+=sssCol*sssAmt*0.85;\n"
         +"}\n");
   };
-  mat.customProgramCacheKey=function(){ return "liquidShader3"; };
+  mat.customProgramCacheKey=function(){ return "liquidShader4"; };
   return mat;
 }
 /* 透明ガラス: 実物写真のコップは正面がほぼ無色透明で、縁(フレネル)と
@@ -11781,7 +11749,6 @@ function applyShaderFx(){
 }
 /* 店内3Dの描画。ポストON時はターゲットへ描いてから雰囲気シェーダーを通す */
 function renderStage(ts){
-  LIQUID_SHADER_TIME.value=ts/1000;
   if(GL.steamShader) GL.steamShader.forEach(function(sp){
     sp.mat.uniforms.uTime.value=ts/1000;
   });
@@ -15324,93 +15291,6 @@ function updateServeFx(now){
     }
   }
 }
-/* 液体の揺れ: コップ・マグ・ビーカーごとに液面の傾きを
-   減衰振動(ばね)でシミュレーションする。運ぶ・置く・持ち替える
-   動きはワールド加速度から、注ぐ・スチーム・抽出・氷投入は
-   直接の励振で揺らす。設定「液体の揺れ」でオン/オフ */
-var SLOSH_TMP=null;
-function updateSlosh(now,t){
-  var dt=Math.min(0.033,Math.max(0.001,(now-(GL._sloshLast||now))/1000));
-  GL._sloshLast=now;
-  if(!SLOSH_TMP) SLOSH_TMP={p:new THREE.Vector3(),q:new THREE.Quaternion(),
-    v:new THREE.Vector3()};
-  var on=SHADER_FX.slosh.on&&!REDUCE_FX.on;
-  S.cups.forEach(function(cup){
-    var g=GL.cupGroups[cup.id];
-    if(!g) return;
-    var st=g.userData.slosh;
-    if(!st) st=g.userData.slosh={ax:0,az:0,vx:0,vz:0,
-      px:null,py:0,pz:0,wx:0,wz:0,iceT0:0};
-    g.updateWorldMatrix(true,false);
-    SLOSH_TMP.p.setFromMatrixPosition(g.matrixWorld);
-    var excX=0,excZ=0;
-    if(st.px!==null&&on){
-      var vx=(SLOSH_TMP.p.x-st.px)/dt, vz=(SLOSH_TMP.p.z-st.pz)/dt;
-      var vy=(SLOSH_TMP.p.y-st.py)/dt;
-      var accX=(vx-st.wx)/dt, accZ=(vz-st.wz)/dt;
-      st.wx=vx; st.wz=vz;
-      /* 加速度と逆向きに液が寄る。置く/持ち替えの跳びは上限で抑える。
-         運ぶ・置く動きで液面がはっきり波打つよう振幅を大きめに取る */
-      excX=Math.max(-0.34,Math.min(0.34,accZ*0.045));
-      excZ=Math.max(-0.34,Math.min(0.34,-accX*0.045));
-      if(Math.abs(vy)>0.25){ /* 置いた衝撃で縦揺れも少し */
-        st.vx+=Math.sin(t*31+cup.id)*Math.min(0.9,Math.abs(vy))*0.7;
-      }
-    }else{ st.wx=0; st.wz=0; }
-    st.px=SLOSH_TMP.p.x; st.py=SLOSH_TMP.p.y; st.pz=SLOSH_TMP.p.z;
-    if(on){
-      /* 注いでいる間は液面がはっきり波打つ */
-      if(S.pouring&&cup.id===S.selCup){
-        excX+=Math.sin(t*12.7)*0.13; excZ+=Math.cos(t*10.3)*0.13;
-      }
-      if(S.steamPour&&S.steamPour.mugId===cup.id){
-        excX+=Math.sin(t*11.1)*0.11; excZ+=Math.cos(t*9.4)*0.11;
-      }
-      if(cup.inMachine&&S.hot.phase==="brewing"){
-        excX+=Math.sin(t*9.7+1.3)*0.06; excZ+=Math.cos(t*8.9)*0.06;
-      }
-      if(S.steam.beakerId===cup.id){ /* スチーム中は泡立ちで揺れる */
-        excX+=Math.sin(t*14.3)*0.09; excZ+=Math.cos(t*12.1)*0.09;
-      }
-      /* 氷が落ちた瞬間に一度大きく揺れる */
-      if(GL.iceFx&&cup.id===S.selCup&&st.iceT0!==GL.iceFx.t0
-         &&(now-GL.iceFx.t0)>300){
-        st.iceT0=GL.iceFx.t0;
-        st.vx+=1.0; st.vz-=0.75;
-      }
-    }
-    /* ばね+減衰: 約2Hzで大きく揺れて2秒ほど波打つ。
-       満タンに近いほど上限を下げ、液面が縁からはみ出さないようにする */
-    var K=160, C=2.1;
-    st.vx+=(-K*(st.ax-excX)-C*st.vx)*dt;
-    st.vz+=(-K*(st.az-excZ)-C*st.vz)*dt;
-    var fillK=(typeof cupVisFill==="function")?cupVisFill(cup):50;
-    var tiltMax=fillK>88?0.16:(fillK>72?0.25:0.36);
-    st.ax=Math.max(-tiltMax,Math.min(tiltMax,st.ax+st.vx*dt));
-    st.az=Math.max(-tiltMax,Math.min(tiltMax,st.az+st.vz*dt));
-    if(!on){ st.ax*=0.8; st.az*=0.8; st.vx=0; st.vz=0; }
-    /* ワールドの傾きを容器ローカルへ(液面の高さ勾配を回す) */
-    g.getWorldQuaternion(SLOSH_TMP.q).invert();
-    SLOSH_TMP.v.set(st.az,0,-st.ax).applyQuaternion(SLOSH_TMP.q);
-    var lax=-SLOSH_TMP.v.z, laz=SLOSH_TMP.v.x;
-    var ud=g.userData;
-    if(ud.liquid&&ud.liquid.material.userData.sloshVec)
-      ud.liquid.material.userData.sloshVec.set(lax,laz);
-    if(ud.surfMat&&ud.surfMat.userData.sloshVec)
-      ud.surfMat.userData.sloshVec.set(lax,laz);
-    if(ud.liquidDisc&&ud.liquidDisc.material.userData.sloshVec)
-      ud.liquidDisc.material.userData.sloshVec.set(lax,laz);
-    /* 泡は液面に乗るのでそのまま傾ける。氷は液面を支点に少しだけ */
-    if(ud.foam) ud.foam.rotation.set(lax,0,laz);
-    if(ud.ice){
-      var sh=ud.surfH||0.1;
-      ud.ice.rotation.set(lax*0.55,0,laz*0.55);
-      ud.ice.position.set(-Math.sin(laz*0.55)*sh,
-        sh*(1-Math.cos(lax*0.55)*Math.cos(laz*0.55)),
-        -Math.sin(lax*0.55)*sh);
-    }
-  });
-}
 function sync3D(){
   if(!GL.ready) return;
   var i,c,g,now=performance.now(),t=now/1000;
@@ -15471,57 +15351,18 @@ function sync3D(){
       var psc=1.42-(1.42-1.15)*pourK; g.scale.set(psc,psc,psc);
     }
     /* ピッチャー液体: 液面は上面メッシュ自体を変形させて描く。
-       基本はワールドで水平な平面で切り取り、容器内だけに収める。
-       揺れは波の絵ではなく液面そのものの傾きで、持ち上げ・注ぐ・
-       置く動きをばね+減衰の振動子に入れるので、置いた後も
-       ちゃぽちゃぽと左右に振れながら減衰していく */
+       常にワールドで水平な平面で切り取り、容器内だけに収める。
+       持ち上げ・注ぐ・置く動きで液面を揺らさない */
     if(pitLiq){
       var levelK=1;
       if(fx&&fx.kind==="pitcher"&&fx.idx===i&&S.pouring&&selCup())
         levelK=Math.max(0.72,1-(cupVisFill(selCup())-S.pouring.baseFill)/260);
       var pk=(fx&&fx.kind==="pitcher"&&fx.idx===i)?pourK:0;
       var h0=(0.168*(1-pk)+0.106*pk)*levelK;
-      var pst=g.userData.pitSlosh;
-      if(!pst) pst=g.userData.pitSlosh={ax:0,az:0,vx:0,vz:0,
-        px:null,py:0,pz:0,wx:0,wz:0,pk:0,t:now};
-      var pdt=Math.min(0.033,Math.max(0.001,(now-pst.t)/1000));
-      pst.t=now;
-      var sloshOn=SHADER_FX.slosh.on&&!REDUCE_FX.on;
-      var pExcX=0,pExcZ=0;
-      if(pst.px!==null&&sloshOn){
-        var pvx=(g.position.x-pst.px)/pdt, pvz=(g.position.z-pst.pz)/pdt;
-        var pvy=(g.position.y-pst.py)/pdt;
-        var pAccX=(pvx-pst.wx)/pdt, pAccZ=(pvz-pst.wz)/pdt;
-        pst.wx=pvx; pst.wz=pvz;
-        /* 運ぶ加速度と逆向きに液が寄って液面が傾く */
-        pExcX=Math.max(-0.30,Math.min(0.30,pAccZ*0.05));
-        pExcZ=Math.max(-0.30,Math.min(0.30,-pAccX*0.05));
-        if(Math.abs(pvy)>0.25) /* 置いた衝撃で一度大きく振れる */
-          pst.vx+=Math.sin(t*27+i*2.1)*Math.min(0.9,Math.abs(pvy))*0.8;
-      }else{ pst.wx=0; pst.wz=0; }
-      pst.px=g.position.x; pst.py=g.position.y; pst.pz=g.position.z;
-      if(sloshOn){
-        if(pk>0){ /* 注いでいる間は流れ込みで液面が波打つ */
-          pExcX+=Math.sin(t*10.7)*0.10*pk;
-          pExcZ+=Math.cos(t*9.1)*0.10*pk;
-        }
-        if(pst.pk>0.5&&pk===0){ /* 置き終わった瞬間のちゃぽん */
-          pst.vx+=0.85; pst.vz-=0.55;
-        }
-      }
-      pst.pk=pk;
-      /* ばね+減衰: 約1.5Hzで振れて2〜3秒かけて収まる */
-      pst.vx+=(-95*(pst.ax-pExcX)-1.7*pst.vx)*pdt;
-      pst.vz+=(-95*(pst.az-pExcZ)-1.7*pst.vz)*pdt;
-      pst.ax=Math.max(-0.24,Math.min(0.24,pst.ax+pst.vx*pdt));
-      pst.az=Math.max(-0.24,Math.min(0.24,pst.az+pst.vz*pdt));
-      if(!sloshOn){ pst.ax*=0.8; pst.az*=0.8; pst.vx=0; pst.vz=0; }
       g.updateWorldMatrix(true,false);
       var pq=new THREE.Quaternion(); g.getWorldQuaternion(pq);
-      /* 液面の法線=ワールド上方向を傾き分だけ倒したもの。
-         これを容器ローカルへ戻して上面メッシュの頂点を切り直す */
-      var upLocal=new THREE.Vector3(-pst.az,1,pst.ax).normalize()
-        .applyQuaternion(pq.invert());
+      /* ワールド上方向を容器ローカルへ戻し、液面を水平に保つ */
+      var upLocal=new THREE.Vector3(0,1,0).applyQuaternion(pq.invert());
       updatePitcherLiquid(pitLiq,upLocal,h0);
     }
     if(GL.flying&&(GL.flying.menu?S.pitchers[i]===GL.flying.menu:GL.flying.idx===i)){
@@ -15770,7 +15611,6 @@ function sync3D(){
       delete GL.cupGroups[id];
     }
   }
-  updateSlosh(now,t);
   updateServeFx(now);
   var sc2=selCup();
   if(GL.drinkBeakers){
@@ -28261,7 +28101,7 @@ var NEWS=[{
     +'<li>注文リスト表記に「プロ」を追加しました。設定「一般」で「標準」と切り替えられます。プロはS・Lだけ頭に付けて、Mは無印になります。</li>'
     +'<li>描画の演出を「ものの質感」「光と影」「飲み物の見た目」「動きと湯気」の4つにまとめました。設定「表示」からそれぞれオン／オフできます。</li>'
     +'<li>初回起動時に、実際の画面を見ながら描画の演出を「全部ON」か「全部オフ」で選べる画面が出るようになりました。</li>'
-    +'<li>液体が揺れたり、泡立ったりするようになりました。</li>'
+    +'<li>液体が泡立つようになりました。</li>'
     +'<li>金属の質感を修正しました。</li>'
     +'</ul>'
     +'<p>v1.6.3</p>'
