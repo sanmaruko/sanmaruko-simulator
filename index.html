@@ -13,7 +13,7 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261228-1235";
+var BUILD_ID="20261228-1242";
 /* バージョン表示: GitHub版(github.ioホスト)は「v1.6.1 g」、それ以外(Muse版)は「v1.6.1 m」
    【運用】軽微アップデートごとに末尾数字+1（例 v1.6.0→v1.6.1→…。末尾は二桁以上も可）。
    大きめの機能追加は真ん中の数字+1して末尾を0に戻す。 */
@@ -3521,8 +3521,8 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
         <button id="groupChatBtn" type="button">グルチャ</button>
         <div class="onlineListNote" id="onlineListNote"></div>
         <div id="listLinkNotice" class="linkNoticeCard hidden" role="note">
-          <div class="olnText">オンライン機能は新しいリンクから開いてね</div>
-          <div class="olnSub">サーバー1・2どちらにも接続できませんでした。<br>新しいリンクから開くとオンライン機能が使えます。</div>
+          <div class="olnText">オンライン機能は新しいリンクからご利用ください</div>
+          <div class="olnSub">サーバー1およびサーバー2のいずれにも接続できませんでした。<br>新しいリンクから開いていただくと、オンライン機能をご利用いただけます。</div>
           <div class="olnBtns">
             <a class="olnOpen" href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer">リンクを開く</a>
             <button class="olnCopy" type="button">URLをコピー</button>
@@ -3623,8 +3623,8 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
         <span class="srvPill" id="srvPill2" title="サーバー2（サブ）"><span class="srvDot"></span>サーバー2 <span class="srvState">確認中…</span></span>
       </div>
       <div id="onlineLinkNotice" class="linkNoticeCard hidden" role="note">
-        <div class="olnText">オンライン機能は新しいリンクから開いてね</div>
-        <div class="olnSub">サーバー1・2どちらにも接続できませんでした。<br>新しいリンクから開くとオンライン機能が使えます。</div>
+        <div class="olnText">オンライン機能は新しいリンクからご利用ください</div>
+        <div class="olnSub">サーバー1およびサーバー2のいずれにも接続できませんでした。<br>新しいリンクから開いていただくと、オンライン機能をご利用いただけます。</div>
         <div class="olnBtns">
           <a class="olnOpen" href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer">リンクを開く</a>
           <button class="olnCopy" type="button">URLをコピー</button>
@@ -3795,7 +3795,7 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
         </div>
         <div data-set-panel="notify" class="hidden">
           <div class="setRow"><span>プッシュ通知</span><button class="toggleBtn" id="pushToggle">OFF</button></div>
-          <div class="setNote" id="pushNote" style="text-align:left;margin-top:2px">ホーム画面に追加したGitHub版で使えます。誰かがオンラインになった時、グルチャの新着、大きなアップデートを通知します。</div>
+          <div class="setNote" id="pushNote" style="text-align:left;margin-top:2px">ホーム画面に追加したGitHub版にてご利用いただけます。オンラインになった方、グループチャットの新着、大きなアップデートを通知いたします。</div>
         </div>
         <div data-set-panel="privacy" class="hidden">
           <div class="setRow"><span style="font-size:13.5px">オンラインリストに自分を表示しない</span><button class="toggleBtn" id="hideMeToggle">OFF</button></div>
@@ -3980,8 +3980,8 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
   <div class="overlay hidden" id="onlineEndOverlay" role="dialog" aria-modal="true" aria-label="オンライン機能の終了のお知らせ">
     <div class="onlineEndWrap">
       <div class="linkNoticeCard onlineEndCard" role="note">
-        <div class="olnText">Muse版はオンラインもサービス終了です</div>
-        <div class="olnSub">共有ランキング・オンライン協力・グルチャ・アカウントは使えません。オンラインリストは更新されません。<br>GitHub版で遊んでください。</div>
+        <div class="olnText">Muse版におけるオンライン機能のサービス終了について</div>
+        <div class="olnSub">Muse版では、共有ランキング、オンライン協力、グループチャットおよびアカウント機能の提供を終了いたしました。オンラインリストにつきましても、更新は行われません。今後はGitHub版をご利用ください。</div>
         <div class="olnBtns">
           <a class="olnOpen" href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer">リンクを開く</a>
           <button class="olnCopy" type="button">URLをコピー</button>
@@ -21296,7 +21296,7 @@ var BACKEND2_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
    (space.jsonへの記載だけでは登録されない。2026-12-24確認) */
 function extFetch(url,init){
   /* Muse版はオンラインもサービス終了。サーバーへの通信自体を行わない */
-  if(!ONLINE_ENABLED) return Promise.reject(new Error("Muse版はオンラインもサービス終了です"));
+  if(!ONLINE_ENABLED) return Promise.reject(new Error("Muse版ではオンライン機能の提供を終了いたしました"));
   init=init||{};
   if(!init.mode) init.mode="cors";
   if(!init.credentials) init.credentials="omit";
@@ -21408,7 +21408,7 @@ function renderRanking(){
     if(title) title.textContent="スコアランキング（"+SR_LABEL[mode]+"）";
     var localOnly=localRankRowsHtml(mode);
     el.innerHTML=(localOnly||'<div class="rankEmpty">まだ記録がありません</div>')
-      +'<div class="rankNote" style="color:#97865a">共有ランキングはMuse版では終了しています。GitHub版で見れます</div>';
+      +'<div class="rankNote" style="color:#97865a">Muse版では共有ランキングの提供を終了いたしました。GitHub版にてご覧いただけます。</div>';
     paintRankRefresh(); return;
   }
   if(title) title.textContent="共有ランキング（"+SR_LABEL[mode]+"）";
@@ -21463,7 +21463,7 @@ function paintRankRefresh(){
     btn.classList.toggle("hidden",!shared);
     if(!shared){
       note.textContent=(!ONLINE_ENABLED&&SR_MODES.indexOf(x[2])>=0)
-        ?"Muse版はオンラインもサービス終了です"
+        ?"Muse版ではオンライン機能の提供を終了いたしました"
         :(x[0]==="rankRefreshBtn"?"タップで一覧を見る ›":"");
       note.className="rankRefreshNote"; return;
     }
@@ -23577,7 +23577,7 @@ function renderOnlineGate(){
   if(note) note.textContent=ACCT.user?"":"オンライン協力はログインした人だけ使えます。先にサソマルコアカウントへログインしてね";
   var sub=$("onlineBtnSub");
   if(sub) sub.textContent=!ONLINE_ENABLED
-    ?"Muse版はオンラインもサービス終了です"
+    ?"Muse版ではオンライン機能の提供を終了いたしました"
     :(ACCT.user
       ?("レート"+acctRate()+" ・ 2〜3人で協力")
       :"ログインして2〜3人で協力");
@@ -23590,7 +23590,7 @@ function acctInit(){
        記録はしない */
     ACCT.ready=true;
     var sub=$("onlineBtnSub");
-    if(sub) sub.textContent="Muse版はオンラインもサービス終了です";
+    if(sub) sub.textContent="Muse版ではオンライン機能の提供を終了いたしました";
     var ob=$("onlineBtn");
     if(ob) ob.disabled=true; /* 灰色にして押せないようにする */
     return;
@@ -23742,7 +23742,7 @@ function onlineListRender(){
   var note=$("onlineListNote");
   if(note){
     note.textContent=!ONLINE_ENABLED
-      ?"Muse版はオンライン機能がサービス終了しています。リストは更新されません"
+      ?"Muse版ではオンライン機能の提供を終了いたしました。オンラインリストの更新は行われません。"
       :(!ACCT.user
       ?"ログインすると、あなたもオンラインリストに載ります"
       :(!ONLINE.rowsOk
@@ -24186,7 +24186,7 @@ function pushNote(text){
 }
 function pushSyncNote(){
   if(!pushIsGithub()){
-    pushNote("ホーム画面に追加したGitHub版で使えます。");
+    pushNote("ホーム画面に追加したGitHub版にてご利用いただけます。");
   }else if(!pushSupported()){
     pushNote("ホーム画面に追加してからONにしてください（対応ブラウザのみ）。");
   }else if(Notification.permission==="denied"){
@@ -24252,7 +24252,7 @@ function pushSetOn(on){
 function pushEnable(){
   if(pushBusy) return;
   if(!pushIsGithub()){
-    pushNote("ホーム画面に追加したGitHub版で使えます。");
+    pushNote("ホーム画面に追加したGitHub版にてご利用いただけます。");
     sndBad(); return;
   }
   if(!pushSupported()){
@@ -25758,8 +25758,8 @@ document.querySelectorAll(".linkNoticeCard .olnCopy").forEach(function(copyBtn){
   copyBtn.addEventListener("click",function(){
     sndTap();
     var done=function(){
-      copyBtn.textContent="コピーした！";
-      toast("新しいリンクのURLをコピーした");
+      copyBtn.textContent="コピーしました";
+      toast("新しいリンクのURLをコピーしました");
       clearTimeout(copyTimer);
       copyTimer=setTimeout(function(){ copyBtn.textContent="URLをコピー"; },2000);
     };
@@ -25775,7 +25775,7 @@ document.querySelectorAll(".linkNoticeCard .olnCopy").forEach(function(copyBtn){
       document.body.removeChild(ta);
       if(ok) done();
       else{
-        copyBtn.textContent="コピーできなかった";
+        copyBtn.textContent="コピーできませんでした";
         toast(NEW_LINK_URL);
         clearTimeout(copyTimer);
         copyTimer=setTimeout(function(){ copyBtn.textContent="URLをコピー"; },2500);
@@ -25924,7 +25924,7 @@ var NEWS=[{
   date:"2026-12-28",
   cat:"important",
   title:"Muse版の更新終了について",
-  sub:"Muse版はv1.6.1で終了",
+  sub:"Muse版はv1.6.1をもって終了いたします",
   body:(/(^|\.)github\.io$/i.test(location.hostname||"")
     ? '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#1e7d32;background:#e6f4ea;border:3px solid #2e9e4f;border-radius:12px">今開いているバージョン　GitHub版 v1.6.1</p>'
       +'<p>現在のリンクを使って開かれているサソマルコシミュレーターは、今後もご利用いただけます。</p>'
@@ -26897,7 +26897,7 @@ $("updateCheckBtn").addEventListener("click",function(){
   sndTap();
   var btn=$("updateCheckBtn"), note=$("updateCheckNote");
   if(typeof window.__sasomarukoCheckUpdate!=="function"){
-    note.textContent="GitHub版で使えます";
+    note.textContent="GitHub版にてご利用いただけます";
     return;
   }
   btn.disabled=true;
@@ -26910,8 +26910,8 @@ $("updateCheckBtn").addEventListener("click",function(){
       btn.disabled=false;
       note.textContent=
         st==="latest"?"最新です":
-        st==="unavailable"?"GitHub版で使えます":
-        "確認できませんでした。通信環境を確認してね";
+        st==="unavailable"?"GitHub版にてご利用いただけます":
+        "確認できませんでした。通信環境をご確認ください";
     }
   });
 });
