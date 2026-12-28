@@ -13,11 +13,12 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261228-1244";
-/* バージョン表示: GitHub版(github.ioホスト)は「v1.6.1 g」、それ以外(Muse版)は「v1.6.1 m」
+var BUILD_ID="20261228-1258";
+/* バージョン表示: GitHub版(github.ioホスト)は「v1.6.2 g」、それ以外は「v1.6.2 m」。
+   Muse本番はv1.6.1 mが最終版で、この版はGitHub版のみへ反映する
    【運用】軽微アップデートごとに末尾数字+1（例 v1.6.0→v1.6.1→…。末尾は二桁以上も可）。
    大きめの機能追加は真ん中の数字+1して末尾を0に戻す。 */
-var VERSION_TAG="v1.6.1 "+((function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})()?"g":"m");
+var VERSION_TAG="v1.6.2 "+((function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})()?"g":"m");
 /* オンライン機能(共有ランキング・オンライン協力・グルチャ・オンライン
    リスト・アカウント)はGitHub版(github.io)だけ。Muse版(それ以外の
    ホスト)はオンラインもサービス終了で、サーバーへの通信自体を行わない。
@@ -3581,7 +3582,7 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
         <div class="rankRefreshNote" id="rankRefreshNote"></div>
         <div class="rankMore">タップで一覧を見る ›</div>
       </div>
-      <div class="versionTag" id="versionTag">v1.6.1 m</div>
+      <div class="versionTag" id="versionTag">v1.6.2 m</div>
       <script>document.getElementById("versionTag").textContent=VERSION_TAG;</script>
     </div>
   </div>
@@ -3758,6 +3759,8 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
               <button class="setBtn" id="readerBtn">読み取り（リプレイコード）</button>
               <button class="setBtn" id="topReplayDemoBtn">俯瞰リプレイ（3人分デモ）</button>
               <button class="setBtn" id="shaderCheckBtn">シェーダー確認（実画面）</button>
+              <button class="setBtn" id="regiErrorBtn">レジエラー音</button>
+              <button class="setBtn" id="regiNormalBtn">レジ音（通常）</button>
               <button class="setBtn" id="loadingReplayBtn">読み込み画面（再現）</button>
             </div>
           </div>
@@ -3802,7 +3805,7 @@ body.darkMode #rankGateCancelBtn:active{background:rgba(240,140,30,.22)}
           <div class="setNote" style="text-align:left;margin-top:2px">ONにすると、オンライン中・最終ログインの更新を止めます。すでに保存された最終ログインは残ります。</div>
         </div>
         <div data-set-panel="info" class="hidden">
-          <div class="setRow"><span>バージョン</span><span id="infoVersion">v1.6.1 m</span></div>
+          <div class="setRow"><span>バージョン</span><span id="infoVersion">v1.6.2 m</span></div>
           <script>document.getElementById("infoVersion").textContent=VERSION_TAG;</script>
           <a class="setBtn" href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer">外部リンクを開く</a>
           <button class="setBtn" id="copyLinkBtn">外部リンクをコピー</button>
@@ -9378,7 +9381,7 @@ function sndOrder(){ beep(1046,.1,"sine",.08); }
    締めは2パターン:
    1) バーコードリーダーの別の音色のピッ→小銭棚が開く「がしゃー」+
       小銭のジャラジャラ
-   2) 打ち間違いのエラー音「ぴろぴろぴろーん」が連打のすぐあとに続く
+   2) 打ち間違いのエラー音「ぴろぴろーん」が連打のすぐあとに続く
       (平均2プレイに1回くらいの確率的な出方)
    音量は小さめで、少し遠くで鳴っている感じにする */
 function regiKeyBeep(t){
@@ -9444,34 +9447,55 @@ function regiDrawerSound(t){
     o.start(ct); o.stop(ct+0.16);
   }
 }
-/* 打ち間違いのエラー音「ぴろぴろぴろーん」(約1.4秒)。
-   実機動画の解析通り、高い音2640Hz(0.12秒)→低い音2080Hz(0.12秒)の
-   下降ペア「ぴろ」を3回繰り返し、3回目の低い音だけ長く伸ばして
-   減衰させる。音程は滑らせず段々に切り替え、切替の瞬間に音量を
+/* 打ち間違いのエラー音「ぴろぴろーん」(全体約1.15秒)。
+   実物の新規録音の解析通り、繰り返しは3回ではなく2回。
+   高い音約0.14秒→低い音約0.11秒→高い音約0.12秒→
+   最後の低い音だけ長く約0.75秒かけて減衰する。
+   基本周波数は高い音約1320Hz・低い音約1050Hzだが、どちらも
+   基本波より2倍音が最強の少し角ばった電子音:
+   高い音は1320Hz約0.35・2640Hzが最強1.0・3960Hz約0.9、
+   低い音は1050Hz約0.5・2100Hzが最強1.0(3倍音はほぼ無し)。
+   音程は滑らせず段々に切り替え、切替の瞬間に音量を
    一瞬だけ落として「ぴ・ろ」の粒立ちを出す。
    連打のすぐあとに間を空けず続ける */
 function sndRegiChime(t){
-  var notes=[[2640,0],[2080,0.12],[2640,0.24],[2080,0.36],[2640,0.48],[2080,0.60]];
-  [1,2].forEach(function(mult){
+  /* [基本周波数, 開始時刻(秒)] 高0.14→低0.11→高0.12→低(長く減衰) */
+  var notes=[[1320,0],[1050,0.14],[1320,0.25],[1050,0.37]];
+  /* 倍音ごとの強さ(音符順: 高・低・高・低)。最強の2倍音を1.0とする。
+     3倍音は高い音だけ強く、低い音では鳴らさない */
+  var partials=[
+    {mult:1,amps:[0.35,0.5,0.35,0.5]},
+    {mult:2,amps:[1,1,1,1]},
+    {mult:3,amps:[0.9,0,0.9,0]}
+  ];
+  partials.forEach(function(p){
     var o=AC.createOscillator(); o.type="sine";
     notes.forEach(function(n){
-      o.frequency.setValueAtTime(n[0]*mult,t+n[1]);
+      o.frequency.setValueAtTime(n[0]*p.mult,t+n[1]);
     });
     var g=AC.createGain();
-    var pk=0.026*SOUND.volume*(mult===1?1:0.28);
+    /* 実物は店内に響く音量で、他の環境音よりはっきり大きく鳴らす。
+       最強の2倍音のピークを0.06とし、全倍音が同位相で重なっても
+       高い音で約0.135・低い音で約0.09(音量最大時)と、他の音が
+       重なってもクリッピングしない範囲に収める */
+    var unit=0.06*SOUND.volume;
+    function amp(i){ return Math.max(0.0001,unit*p.amps[i]); }
     g.gain.setValueAtTime(0.0001,t);
-    g.gain.exponentialRampToValueAtTime(pk,t+0.01);
-    /* 音程が切り替わるたび音量を一瞬落として粒立ちを出す */
-    notes.slice(1).forEach(function(n){
-      g.gain.linearRampToValueAtTime(pk,t+n[1]-0.008);
-      g.gain.linearRampToValueAtTime(pk*0.4,t+n[1]);
-      g.gain.linearRampToValueAtTime(pk,t+n[1]+0.01);
-    });
-    /* 最後の低い音は少し保ってから長く減衰(ぴろーん) */
-    g.gain.linearRampToValueAtTime(pk,t+0.75);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+1.40);
+    g.gain.exponentialRampToValueAtTime(amp(0),t+0.006);
+    /* 音程が切り替わるたび、その音の倍音の強さへ移りつつ
+       音量を一瞬落として粒立ちを出す */
+    for(var i=1;i<notes.length;i++){
+      var st=notes[i][1];
+      var dip=Math.max(0.0001,unit*Math.min(p.amps[i-1],p.amps[i])*0.4);
+      g.gain.linearRampToValueAtTime(amp(i-1),t+st-0.008);
+      g.gain.linearRampToValueAtTime(dip,t+st);
+      g.gain.linearRampToValueAtTime(amp(i),t+st+0.01);
+    }
+    /* 最後の低い音は少し保ってから減衰し、開始から約0.75秒で消える */
+    g.gain.linearRampToValueAtTime(amp(3),t+0.45);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+1.13);
     o.connect(g); g.connect(AC.destination);
-    o.start(t); o.stop(t+1.45);
+    o.start(t); o.stop(t+1.16);
   });
 }
 function sndRegiBurst(errorEnding){
@@ -9505,7 +9529,7 @@ function updateRegiBeep(dt){
     sndRegiBurst(false);
     S._regiBurstIn=(40+Math.random()*45)*scale;
   }
-  /* 打ち間違い(連打→ぴろぴろぴろーん): 1プレイあたり期待値0.5回の
+  /* 打ち間違い(連打→ぴろぴろーん): 1プレイあたり期待値0.5回の
      ポアソン過程。次までの時間は指数分布で引くので、鳴らない
      プレイが続くことも、1プレイで2回鳴ることもある */
   var lambda=0.5/dur;
@@ -20808,7 +20832,7 @@ var PRELOAD_FLAG="sasomaruko_preloaded";
    前回読み込んだ時のIDと違えば「アップデート後の初回起動」として
    読み込み画面を出す。IDの記録が無い既存ユーザー(この仕組みより前から
    遊んでいる人)も、初回ではなくアップデート扱いで1回だけ出す */
-var PRELOAD_BUILD="20261228-1235";
+var PRELOAD_BUILD="20261228-1258";
 /* GitHub版(github.io)だけ読み込み画面を出す。Muse版は出さない */
 var IS_GITHUB_PAGES=/(^|\.)github\.io$/i.test(location.hostname||"");
 /* この仕組みより前から遊んでいる人(同意・パスワード・2桁の記録が起動時点で
@@ -25926,7 +25950,7 @@ var NEWS=[{
   title:"Muse版の更新終了について",
   sub:"Muse版はv1.6.1をもって終了いたします",
   body:(/(^|\.)github\.io$/i.test(location.hostname||"")
-    ? '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#1e7d32;background:#e6f4ea;border:3px solid #2e9e4f;border-radius:12px">今開いているバージョン　GitHub版 v1.6.1</p>'
+    ? '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#1e7d32;background:#e6f4ea;border:3px solid #2e9e4f;border-radius:12px">今開いているバージョン　GitHub版 v1.6.2</p>'
       +'<p>現在のリンクを使って開かれているサソマルコシミュレーターは、<u style="text-decoration-thickness:2px;text-underline-offset:3px">今後もご利用いただけます</u>。</p>'
       +'<p>Muse版はv1.6.1をもってサービスを終了し、オンライン機能につきましても終了いたします。今後のアップデートはGitHub版のみで実施いたします。</p>'
     : '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#c0392b;background:#fdecea;border:3px solid #e05252;border-radius:12px">今開いているバージョン　Muse版 v1.6.1</p>'
@@ -25937,7 +25961,7 @@ var NEWS=[{
     +'<p style="margin-bottom:4px">【見分け方】</p>'
     +'<ul>'
     +'<li>URLが「sanmaruko.github.io」で始まる場合はGitHub版、それ以外の場合はMuse版です。</li>'
-    +'<li>メニュー画面下部のバージョン表示が「v1.6.1 g」の場合はGitHub版、「v1.6.1 m」の場合はMuse版です。</li>'
+    +'<li>メニュー画面下部のバージョン表示が「v1.6.2 g」の場合はGitHub版、「v1.6.1 m」の場合はMuse版です。</li>'
     +'</ul>'
 },{
   tag:"アップデート",
@@ -26080,6 +26104,17 @@ var NEWS=[{
     +'<li>パン類</li></ul>'
     +'<p>これらは今後のアップデートで追加を予定しています。<br>引き続き、サソマルコシミュレーターをよろしくお願いいたします。</p>'
     +'<p>v1.0.0</p>'
+},{
+  cat:"minor",
+  tag:"修正",
+  date:"2026-12-28",
+  title:"軽微な修正を行いました",
+  sub:"v1.6.2 レジのエラー音を修正",
+  body:'<ul>'
+    +'<li>レジのエラー音を実物に合わせて修正しました。2回繰り返しの「ぴろぴろーん」になりました。</li>'
+    +'<li>レジのエラー音の音量を大きくしました。</li>'
+    +'</ul>'
+    +'<p>v1.6.2</p>'
 },{
   cat:"minor",
   tag:"修正",
@@ -26844,6 +26879,22 @@ function setAllShaderCheck(on){
 $("shaderCheckBtn").addEventListener("click",function(){
   if(!DEBUG_UNLOCKED) return;
   sndTap(); openShaderCheck();
+});
+/* デバッグ: レジ音の単体確認。エラー音は連打なしで sndRegiChime だけ、
+   通常は打鍵連打→バーコード→小銭棚の一連(sndRegiBurst)。
+   タップ音を重ねると音程の確認がしにくいので sndTap は鳴らさない */
+function regiDebugMuted(){
+  if(SOUND.on&&SOUND.volume>0){ $("settingsNote").textContent=""; return false; }
+  $("settingsNote").textContent="効果音がOFFか音量0です。設定→音でONにしてください";
+  return true;
+}
+$("regiErrorBtn").addEventListener("click",function(){
+  if(!DEBUG_UNLOCKED||regiDebugMuted()) return;
+  try{ ensureAC(); sndRegiChime(AC.currentTime+0.01); }catch(e){}
+});
+$("regiNormalBtn").addEventListener("click",function(){
+  if(!DEBUG_UNLOCKED||regiDebugMuted()) return;
+  sndRegiBurst(false);
 });
 /* デバッグ: 読み込み画面を最初から再現する(終わったら設定へ戻る) */
 $("loadingReplayBtn").addEventListener("click",function(){
