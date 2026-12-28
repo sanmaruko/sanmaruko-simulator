@@ -13,7 +13,7 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261228-1242";
+var BUILD_ID="20261228-1244";
 /* バージョン表示: GitHub版(github.ioホスト)は「v1.6.1 g」、それ以外(Muse版)は「v1.6.1 m」
    【運用】軽微アップデートごとに末尾数字+1（例 v1.6.0→v1.6.1→…。末尾は二桁以上も可）。
    大きめの機能追加は真ん中の数字+1して末尾を0に戻す。 */
@@ -25927,14 +25927,18 @@ var NEWS=[{
   sub:"Muse版はv1.6.1をもって終了いたします",
   body:(/(^|\.)github\.io$/i.test(location.hostname||"")
     ? '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#1e7d32;background:#e6f4ea;border:3px solid #2e9e4f;border-radius:12px">今開いているバージョン　GitHub版 v1.6.1</p>'
-      +'<p>現在のリンクを使って開かれているサソマルコシミュレーターは、今後もご利用いただけます。</p>'
+      +'<p>現在のリンクを使って開かれているサソマルコシミュレーターは、<u style="text-decoration-thickness:2px;text-underline-offset:3px">今後もご利用いただけます</u>。</p>'
       +'<p>Muse版はv1.6.1をもってサービスを終了し、オンライン機能につきましても終了いたします。今後のアップデートはGitHub版のみで実施いたします。</p>'
     : '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#c0392b;background:#fdecea;border:3px solid #e05252;border-radius:12px">今開いているバージョン　Muse版 v1.6.1</p>'
       +'<p>現在のリンクを使って開かれているサソマルコシミュレーターはサービスを終了します。</p>'
       +'<p>Muse版はv1.6.1をもって更新を終了し、オンライン機能につきましても終了いたします。今後のアップデートはGitHub版のみで実施いたします。</p>'
       +'<p>GitHub版のURLは以下の通りです。<br><a href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer" style="color:#1a6fd4;font-weight:800;word-break:break-all">https://sanmaruko.github.io/sanmaruko-simulator/</a></p>'
       +'<p>設定画面の「外部リンクを開く」からもアクセスできます。</p>')
-    +'<p>【見分け方】URLが「sanmaruko.github.io」で始まる場合はGitHub版、それ以外の場合はMuse版です。メニュー画面下部のバージョン表示が「v1.6.1 g」の場合はGitHub版、「v1.6.1 m」の場合はMuse版です。</p>'
+    +'<p style="margin-bottom:4px">【見分け方】</p>'
+    +'<ul>'
+    +'<li>URLが「sanmaruko.github.io」で始まる場合はGitHub版、それ以外の場合はMuse版です。</li>'
+    +'<li>メニュー画面下部のバージョン表示が「v1.6.1 g」の場合はGitHub版、「v1.6.1 m」の場合はMuse版です。</li>'
+    +'</ul>'
 },{
   tag:"アップデート",
   date:"2026-12-28",
