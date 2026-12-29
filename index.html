@@ -13,7 +13,7 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261229-1238";
+var BUILD_ID="20261229-1244";
 /* バージョン表示: GitHub版(github.ioホスト)は「v1.6.3 g」、それ以外は「v1.6.3 m」。
    Muse本番はv1.6.1 mが最終版で、この版はGitHub版のみへ反映する
    【運用】軽微アップデートごとに末尾数字+1（例 v1.6.0→v1.6.1→…。末尾は二桁以上も可）。
@@ -4975,7 +4975,7 @@ body.darkMode .rsNameRow{color:#dbe6ef}
           <option value="">この運営メッセージ</option>
           <option value="account-about">重要：サソマルコアカウントについて</option>
         </select>
-        <p class="adminMsgHint" id="adminMsgOpenHint">既存のお知らせを選ぶと、通知タップでその本文が開きます。その場合、この運営メッセージ自体は「その他のお知らせ」に入ります。</p>
+        <p class="adminMsgHint" id="adminMsgOpenHint">既存のお知らせを選ぶと、通知タップでその本文が開きます。その場合、この運営メッセージ自体はお知らせタブに表示されず、未読バッジも増えません（送信履歴には残ります）。</p>
         <label class="adminMsgLabel" for="adminMsgTitle"><span>タイトル</span><span class="adminMsgCount" id="adminMsgTitleCount">0 / 60</span></label>
         <input class="onInput" id="adminMsgTitle" type="text" maxlength="60" placeholder="例：お知らせ" autocomplete="off">
         <label class="adminMsgLabel" for="adminMsgBody"><span>本文</span><span class="adminMsgCount" id="adminMsgBodyCount">0 / 200</span></label>
@@ -26999,8 +26999,10 @@ $("chatInput").addEventListener("keydown",function(e){
      open_news_key・sid(いずれも同じ静的お知らせID)・open_title(開くお知らせの
      タイトル)・open_cat(開くお知らせのタブ。例:"important")・
      open_url("./?open=news&cat=important&sid=account-about")が付く。
-     この時 news_cat は常時 "minor"、is_important は常時 false
-     (運営メッセージ自体は「その他」に入り、重要タブには入れない)。
+     この時 news_cat は常時 "minor"、is_important は常時 false で、
+     hide_from_news/news_hidden/exclude_from_news が常時 true になる
+     (運営メッセージ自体はお知らせタブに表示しない。その他タブにも
+     履歴を残さず、未読バッジも増やさない)。
      選んでいない時は open_static_id 等は null で、従来通り
      この運営メッセージ自身を開く。送信のたびに履歴テーブルへ1行
      保存すること:
@@ -27010,14 +27012,22 @@ $("chatInput").addEventListener("keydown",function(e){
       news_cat("important"|"minor"),
       open_static_id(タップ先の静的お知らせID。無ければnull),
       open_cat(タップ先のタブ。無ければnull),
-      open_title(タップ先のタイトル。無ければnull)}。
+      open_title(タップ先のタイトル。無ければnull),
+      hide_from_news(タップ先指定ならtrue。お知らせタブ表示除外)}。
      【要サーバー変更】履歴テーブル(admin_notifications等)に
      is_important boolean default false 列(または news_cat text)と
      open_static_id text・open_cat text・open_title text 列を追加し、
      type:"admin" で受け取った値をそのまま保存すること。
-     ⑥履歴・⑦お知らせ取得の返却行にも open_static_id/open_cat/
-     open_title を含めること(クライアントはお知らせ一覧で
-     その運営通知をタップした時も、タップ先の本文へ飛ばす)。
+     hide_from_news boolean default false 列も追加して保存すること
+     (open_static_id が非nullの行は hide_from_news の値によらず
+     タップ先指定タイプとして扱う)。
+     ⑥履歴の返却行にも open_static_id/open_cat/open_title/
+     hide_from_news を含めること(運営の送信履歴にはタップ先指定
+     タイプも残す)。⑦お知らせ取得(scope:"news")では、タップ先
+     指定タイプ(open_static_id非null または hide_from_news=true)
+     の行を返さないこと(公開履歴から除外。クライアント側でも
+     除外して未読バッジに数えないので、サーバー未対応でも
+     その他タブには出ない)。
      列が無い間はクライアントが送っても保存されず、重要指定は
      効かない(その他タブ表示のままになる)。
      応答は {ok:true,sent:件数}。
@@ -27032,10 +27042,15 @@ $("chatInput").addEventListener("keydown",function(e){
      お知らせを開いた時に取得する。これでアプリ更新なしにお知らせを
      追加できる。is_important=true(または news_cat="important")の
      分は「重要なお知らせ」タブ、それ以外は「その他のお知らせ」
-     タブに出る(クライアント側で振り分ける)。運営でない人・
+     タブに出る(クライアント側で振り分ける)。ただしタップ先指定
+     タイプ(open_static_id非null / hide_from_news=true)はどちらの
+     タブにも出さず、未読バッジにも数えないので、scope:"news"
+     では返さないこと。運営でない人・
      未ログインでも全員宛て(target_user_id/target_nameがnull)の
      分だけ返してよい。個別宛ては返さないこと(クライアント側でも
-     除外する)。返却行には is_important/news_cat を含めること。
+     除外する)。返却行には is_important/news_cat と
+     open_static_id/hide_from_news を含めること(クライアントが
+     タップ先指定タイプを除外する判定に使う)。
      未読分がある間はメニューのお知らせボタンに赤バッジを出し、
      お知らせを開いたら既読として保存して消す
    ⑧通知ON一覧(type:"admin_subscribers"。デバッグ設定の
@@ -27057,7 +27072,8 @@ $("chatInput").addEventListener("keydown",function(e){
        {title,body,open:"news",
         news_cat:"important"|"minor"(タップ先のタブ。既存お知らせを
           開かせる運営通知は open_cat をそのまま入れること。例:
-          運営メッセージ自体はその他(news_cat:"minor"で送信)でも、
+          運営メッセージ自体はお知らせタブ非表示
+          (news_cat:"minor"・hide_from_news:trueで送信)でも、
           「サソマルコアカウントについて」を開かせる通知の
           Web Push payload は news_cat:"important"。
           タップ先指定が無い運営は送信時のnews_cat、
@@ -27495,7 +27511,8 @@ function adminMsgSetOpenNews(id){
   var sel=$("adminMsgOpenNews");
   if(sel&&sel.value!==adminOpenNewsId) sel.value=adminOpenNewsId;
   /* 既存お知らせを開かせる通知は、運営メッセージ自体を
-     「その他」に入れる(重要タブには入れない) */
+     お知らせタブに表示しない(その他タブにも履歴を残さず、
+     未読バッジも増やさない。送信履歴には残る) */
   if(adminOpenNewsId) adminMsgSetNewsCat("minor");
   else adminMsgSetNewsCat(adminNewsCat);
 }
@@ -27563,13 +27580,19 @@ function adminTargetLabel(){
 function adminNewsCatLabel(){
   if(adminTargetMode==="user") return "お知らせには表示されません";
   if(adminOpenNewsId)
-    return "「その他のお知らせ」タブにも表示されます";
+    return "お知らせタブには表示されず、未読バッジも増えません";
   return adminNewsCat==="important"
     ?"「重要なお知らせ」タブにも表示されます"
     :"「その他のお知らせ」タブにも表示されます";
 }
 function adminMsgSetNewsCat(cat){
-  /* タップ先が既存お知らせの間は「その他」固定 */
+  /* タップ先が既存お知らせの間はお知らせタブ表示なし固定
+     (送信値news_catは互換のため"minor"のまま。表示除外は
+     hide_from_newsとopen_static_idで判定する) */
+  var hint=$("adminMsgNewsHint");
+  if(hint) hint.textContent=adminOpenNewsId
+    ?"タップ先を指定した通知は、お知らせタブに表示されません（未読バッジも増えません）。"
+    :"全員宛ては、アプリの更新なしで「その他のお知らせ」にも表示されます。「重要」を選ぶと「重要なお知らせ」タブに出ます。";
   adminNewsCat=(!adminOpenNewsId&&cat==="important")?"important":"minor";
   var btns=document.querySelectorAll("[data-admin-newscat]");
   for(var i=0;i<btns.length;i++){
@@ -28013,7 +28036,8 @@ $("adminMsgOpenNews").addEventListener("change",function(){
   }
   adminMsgStatus("adminMsgEditStatus",adminOpenNewsId
     ?"通知をタップすると"+adminOpenNewsLabel()+"が開きます。"
-      +"この運営メッセージ自体は「その他のお知らせ」に入ります。"
+      +"この運営メッセージ自体はお知らせタブに表示されず、"
+      +"未読バッジも増えません。"
     :"");
 });
 $("adminMsgUserSearch").addEventListener("input",adminMsgRenderUsers);
@@ -28136,10 +28160,17 @@ $("adminMsgSendBtn").addEventListener("click",function(){
     to_name:target?target.name:null,
     target_name:target?target.name:null,
     /* タップ先が既存お知らせの時は、この運営メッセージ自体は
-       常に「その他」(news_cat:"minor" / is_important:false) */
+       お知らせタブに表示しない(その他タブに履歴を残さず、
+       未読バッジも増やさない)。news_cat/is_importantは互換のため
+       "minor"/falseのまま、除外の印としてhide_from_news等を付ける。
+       サーバーはscope:"news"の公開履歴からこの行を除外すること
+       (運営用の送信履歴admin_historyには残してよい) */
     is_important:!target&&!adminOpenNewsId&&adminNewsCat==="important",
     news_cat:(!target&&!adminOpenNewsId&&adminNewsCat==="important")
       ?"important":"minor",
+    hide_from_news:!!adminOpenNewsId,
+    news_hidden:!!adminOpenNewsId,
+    exclude_from_news:!!adminOpenNewsId,
     /* 通知タップで開く画面の目印(サーバーはWeb Push payloadへ
        open/news_cat/news_id/open_static_id/urlとして引き継ぐ。
        契約⑤⑨参照)。open_catはタップ先のタブで、news_cat
@@ -30142,7 +30173,10 @@ var NEWS_PIN='<span class="newsPin"><svg viewBox="0 0 24 24" aria-hidden="true">
 var newsTab="important";
 /* 全員宛て運営通知はお知らせにも表示する(アプリ更新なしで追加できる)。
    重要指定(is_important/news_cat="important")は「重要なお知らせ」、
-   それ以外は「その他のお知らせ」に出す。
+   それ以外は「その他のお知らせ」に出す。ただしタップ先お知らせ
+   指定タイプ(open_static_id付き/hide_from_news)は、通知タップで
+   既存お知らせを開かせるだけなので、どちらのタブにも履歴を
+   残さず未読バッジにも数えない(fetchAdminNewsで除外する)。
    サーバー履歴 type:"admin_history"(scope:"news")から取得し、
    個別宛ては表示しない。新しいお知らせ(静的NEWSの追加分・運営通知)
    がある間はメニューのお知らせボタンに赤バッジ(未読件数)を出し、
@@ -30216,8 +30250,32 @@ function fetchAdminNews(force){
       var rows=Array.isArray(data)?data
         :((data&&(data.history||data.items||data.rows||data.data))||[]);
       if(!Array.isArray(rows)) rows=[];
+      /* タップ先指定タイプはお知らせ一覧・未読バッジから除外する。
+         ただし通知タップでidだけ届いた時の本文解決用に、
+         タップ先だけ控えておく(一覧には出さない) */
+      var tapOnly={};
       adminNewsItems=rows.filter(function(r){
         if(!r) return false;
+        var tapId=adminHistPick(r,
+          ["open_static_id","open_news_key","sid","open_news_id"]);
+        if(tapId&&String(tapId).indexOf("static:")===0)
+          tapId=String(tapId).slice(7);
+        var hide=adminHistPick(r,
+          ["hide_from_news","news_hidden","exclude_from_news"]);
+        var rowTitle=String(adminHistPick(r,["title"])||"");
+        /* サーバーがタップ先を保存していない間の保険:
+           アカウント案内の決まった文面もタップ先指定タイプ扱い */
+        if(!tapId&&rowTitle==="サソマルコアカウントを作ると？？")
+          tapId="account-about";
+        if(tapId||hide===true||hide===1||hide==="true"||hide==="1"){
+          var rid=adminHistPick(r,["id"]);
+          if(rid!=null&&tapId) tapOnly["a|"+rid]={
+            openStaticId:String(tapId),
+            openTitle:adminHistPick(r,["open_title"])
+              ||(tapId==="account-about"
+                ?"サソマルコアカウントについて":null)};
+          return false;
+        }
         /* 個別宛てはお知らせに出さない */
         if(adminHistPick(r,
           ["target_user_id","to_user_id","recipient_user_id"]))
@@ -30271,9 +30329,13 @@ function fetchAdminNews(force){
           var hit=adminNewsItems.filter(function(x){
             return x.id===wantId;
           })[0];
-          /* 見つからなければ一覧のまま(個別宛て・古い分等)で保留を解く */
+          /* 見つからなければ一覧のまま(個別宛て・古い分等)で保留を解く。
+             タップ先指定タイプは一覧に無いので、控えたタップ先を開く */
           pendingNewsDetailId=null;
           if(hit) openAdminNews(hit.id);
+          else if(tapOnly[wantId])
+            openStaticNewsByKey(tapOnly[wantId].openStaticId,
+              tapOnly[wantId].openTitle);
         }
       }else{
         renderNewsBadge();
@@ -30505,7 +30567,7 @@ function tryOpenPendingNews(){
 }
 function doOpenNewsFromNotification(info){
   /* タップ先が既存の静的お知らせなら、その本文を直接開く
-     (運営メッセージ自体はその他タブに載るが、開くのは重要タブ側) */
+     (運営メッセージ自体はお知らせタブに載らない) */
   if(info.sid&&openStaticNewsByKey(info.sid,info.openTitle)){
     fetchAdminNews(true);
     return;
