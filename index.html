@@ -13,7 +13,7 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261229-1244";
+var BUILD_ID="20261229-2303";
 /* バージョン表示: GitHub版(github.ioホスト)は「v1.6.3 g」、それ以外は「v1.6.3 m」。
    Muse本番はv1.6.1 mが最終版で、この版はGitHub版のみへ反映する
    【運用】軽微アップデートごとに末尾数字+1（例 v1.6.0→v1.6.1→…。末尾は二桁以上も可）。
@@ -4570,7 +4570,8 @@ body.darkMode .rsNameRow{color:#dbe6ef}
         </div>
         <div class="segRow" role="group" aria-label="協力モード">
           <button class="segBtn sel" data-mpmode="normal" type="button">通常協力<small>道具は各自の分がある</small></button>
-          <button class="segBtn" data-mpmode="real" type="button">リアルモード<small>ピッチャー等は店に1つだけ</small></button>
+          <!-- リアルモードはバグが多いため一時停止中(暗くして選択不可)。復活時は disabled を外す -->
+          <button class="segBtn" data-mpmode="real" type="button" disabled aria-disabled="true">リアルモード<small>ピッチャー等は店に1つだけ</small></button>
         </div>
         <button class="onBtn" id="mpCreateBtn" type="button">ルームを作る</button>
         <h3 style="margin-top:6px">ルームコードで参加</h3>
@@ -29577,7 +29578,7 @@ $("mpCreateBtn").addEventListener("click",function(){
   sndTap();
   if(!ONLINE_ENABLED){ showOnlineEndNotice(); return; }
   if(!ACCT.user){ onlineNote("オンライン協力はログインした人だけ使えます。先にサソマルコアカウントへログインしてね",true); return; }
-  mpConnect(String(Math.floor(1000+Math.random()*9000)),true,MP.createSize,MP.createMode);
+  mpConnect(String(Math.floor(1000+Math.random()*9000)),true,MP.createSize,"normal"); /* リアル一時停止中は通常協力固定 */
 });
 $("mpTenkey").querySelectorAll("button[data-key]").forEach(function(b){
   b.addEventListener("click",function(){
