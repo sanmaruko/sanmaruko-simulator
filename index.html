@@ -13,12 +13,12 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261229-2303";
-/* バージョン表示: GitHub版(github.ioホスト)は「v1.6.3 g」、それ以外は「v1.6.3 m」。
+var BUILD_ID="20261229-2306";
+/* バージョン表示: GitHub版(github.ioホスト)は「v1.6.7 g」、それ以外は「v1.6.7 m」。
    Muse本番はv1.6.1 mが最終版で、この版はGitHub版のみへ反映する
    【運用】軽微アップデートごとに末尾数字+1（例 v1.6.0→v1.6.1→…。末尾は二桁以上も可）。
    大きめの機能追加は真ん中の数字+1して末尾を0に戻す。 */
-var VERSION_TAG="v1.6.3 "+((function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})()?"g":"m");
+var VERSION_TAG="v1.6.7 "+((function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})()?"g":"m");
 /* オンライン機能(共有ランキング・オンライン協力・グルチャ・オンライン
    リスト・アカウント)はGitHub版(github.io)だけ。Muse版(それ以外の
    ホスト)はオンラインもサービス終了で、サーバーへの通信自体を行わない。
@@ -4509,7 +4509,7 @@ body.darkMode .rsNameRow{color:#dbe6ef}
         <div class="rankRefreshNote" id="rankRefreshNote"></div>
         <div class="rankMore">タップで一覧を見る ›</div>
       </div>
-      <div class="versionTag" id="versionTag">v1.6.3 m</div>
+      <div class="versionTag" id="versionTag">v1.6.7 m</div>
       <script>document.getElementById("versionTag").textContent=VERSION_TAG;</script>
     </div>
   </div>
@@ -4740,7 +4740,7 @@ body.darkMode .rsNameRow{color:#dbe6ef}
           <div class="setNote" style="text-align:left;margin-top:2px">ONにすると、オンライン中・最終ログインの更新を止めます。すでに保存された最終ログインは残ります。</div>
         </div>
         <div data-set-panel="info" class="hidden">
-          <div class="setRow"><span>バージョン</span><span id="infoVersion">v1.6.3 m</span></div>
+          <div class="setRow"><span>バージョン</span><span id="infoVersion">v1.6.7 m</span></div>
           <script>document.getElementById("infoVersion").textContent=VERSION_TAG;</script>
           <a class="setBtn" href="https://sanmaruko.github.io/sanmaruko-simulator/" target="_blank" rel="noopener noreferrer">外部リンクを開く</a>
           <button class="setBtn" id="copyLinkBtn">外部リンクをコピー</button>
@@ -29649,7 +29649,7 @@ var NEWS=[{
   title:"Muse版の更新終了について",
   sub:"Muse版はv1.6.1をもって終了いたします",
   body:(/(^|\.)github\.io$/i.test(location.hostname||"")
-    ? '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#1e7d32;background:#e6f4ea;border:3px solid #2e9e4f;border-radius:12px">今開いているバージョン　GitHub版 v1.6.3</p>'
+    ? '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#1e7d32;background:#e6f4ea;border:3px solid #2e9e4f;border-radius:12px">今開いているバージョン　GitHub版 v1.6.7</p>'
       +'<p>現在のリンクを使って開かれているサソマルコシミュレーターは、<u style="text-decoration-thickness:2px;text-underline-offset:3px">今後もご利用いただけます</u>。</p>'
       +'<p>Muse版はv1.6.1をもってサービスを終了し、オンライン機能につきましても終了いたします。今後のアップデートはGitHub版のみで実施いたします。</p>'
     : '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#c0392b;background:#fdecea;border:3px solid #e05252;border-radius:12px">今開いているバージョン　Muse版 v1.6.1</p>'
@@ -29660,7 +29660,7 @@ var NEWS=[{
     +'<p style="margin-bottom:4px">【見分け方】</p>'
     +'<ul>'
     +'<li>URLが「sanmaruko.github.io」で始まる場合はGitHub版、それ以外の場合はMuse版です。</li>'
-    +'<li>メニュー画面下部のバージョン表示が「v1.6.3 g」の場合はGitHub版、「v1.6.1 m」の場合はMuse版です。</li>'
+    +'<li>メニュー画面下部のバージョン表示が「v1.6.7 g」の場合はGitHub版、「v1.6.1 m」の場合はMuse版です。</li>'
     +'</ul>'
 },{
   tag:"アップデート",
@@ -29819,7 +29819,61 @@ var NEWS=[{
   tag:"修正",
   date:"2026-12-29",
   title:"軽微な修正を行いました",
-  sub:"v1.6.3 メニュー曲・2桁画面・レジの音",
+  sub:"v1.6.7 お知らせ通知とリアルモード",
+  body:'<ul>'
+    +'<li>重要なお知らせに「サソマルコアカウントについて」を追加しました。アカウントを作るとできることをまとめています。</li>'
+    +'<li>お知らせのプッシュ通知をタップすると、そのお知らせの画面が開くようになりました。</li>'
+    +'<li>オンライン協力のリアルモードは、バグ修正のため一時的に選べなくしました。通常モードは今まで通り遊べます。</li>'
+    +'</ul>'
+    +'<p>v1.6.7</p>'
+},{
+  cat:"minor",
+  tag:"修正",
+  date:"2026-12-29",
+  quiet:true,
+  title:"軽微な修正を行いました",
+  sub:"v1.6.6 2桁入力画面・レジの音",
+  body:'<ul>'
+    +'<li>ランキング名（数字2桁）の入力画面を作り替えました。制服をタップすると名札へ寄り、レジ風のテンキーで入力できます。入れた2桁は名札に刻まれます。</li>'
+    +'<li>UIのタップ音がレジの打鍵音になりました。設定「音」で従来のタップ音に戻せます。ゲーム中のタップ音は今まで通りです。</li>'
+    +'<li>2桁入力の確定と、各モードのスタートで「ピロン」と鳴るようになりました。</li>'
+    +'<li>プレイ中のレジの音を見直しました。打鍵のあとに小銭棚の音が1プレイに4回くらい、iD決済の音が1〜2回くらい鳴り、エラー音は2プレイに1回くらいになりました。</li>'
+    +'<li>プレイ中にポーズボタンを押すと、レジのエラー音が鳴るようになりました。</li>'
+    +'</ul>'
+    +'<p>v1.6.6</p>'
+},{
+  cat:"minor",
+  tag:"修正",
+  date:"2026-12-29",
+  quiet:true,
+  title:"軽微な修正を行いました",
+  sub:"v1.6.5 運営からのお知らせと未読バッジ",
+  body:'<ul>'
+    +'<li>運営からのお知らせがプッシュ通知で届くようになりました。</li>'
+    +'<li>全員宛てのお知らせは「その他のお知らせ」タブにも表示されます。あなた宛てのお知らせが届くこともあります。</li>'
+    +'<li>新しいお知らせがある間は、メニューのお知らせボタンに未読件数のバッジが表示されます。お知らせを開くと消えます。</li>'
+    +'</ul>'
+    +'<p>v1.6.5</p>'
+},{
+  cat:"minor",
+  tag:"修正",
+  date:"2026-12-28",
+  quiet:true,
+  title:"軽微な修正を行いました",
+  sub:"v1.6.4 ロゴと加入通知",
+  body:'<ul>'
+    +'<li>カップと店の看板のロゴを新しいデザインにしました。</li>'
+    +'<li>プッシュ通知の内容を変更しました。誰かがオンラインになった時の通知はなくなり、新しくサソマルコに加わった人がいる時に通知されるようになりました。</li>'
+    +'<li>液体の揺れの演出を削除しました。</li>'
+    +'</ul>'
+    +'<p>v1.6.4</p>'
+},{
+  cat:"minor",
+  tag:"修正",
+  date:"2026-12-28",
+  quiet:true,
+  title:"軽微な修正を行いました",
+  sub:"v1.6.3 メニュー曲・プロ表記・描画効果",
   body:'<ul>'
     +'<li>メニュー画面で曲が流れるようになりました。設定「音」でオン／オフできます。</li>'
     +'<li>注文リスト表記に「プロ」を追加しました。設定「一般」で「標準」と切り替えられます。プロはS・Lだけ頭に付けて、Mは無印になります。</li>'
@@ -29827,11 +29881,6 @@ var NEWS=[{
     +'<li>初回起動時に、実際の画面を見ながら描画の演出を「全部ON」か「全部オフ」で選べる画面が出るようになりました。</li>'
     +'<li>液体が泡立つようになりました。</li>'
     +'<li>金属の質感を修正しました。</li>'
-    +'<li>ランキング名（数字2桁）の入力画面を作り替えました。制服をタップすると名札へ寄り、レジ風のテンキーで入力できます。入れた2桁は名札に刻まれます。</li>'
-    +'<li>UIのタップ音がレジの打鍵音になりました。設定「音」で従来のタップ音に戻せます。ゲーム中のタップ音は今まで通りです。</li>'
-    +'<li>2桁入力の確定と、各モードのスタートで「ピロン」と鳴るようになりました。</li>'
-    +'<li>プレイ中のレジの音を見直しました。打鍵のあとに小銭棚の音が1プレイに4回くらい、iD決済の音が1〜2回くらい鳴り、エラー音は2プレイに1回くらいになりました。</li>'
-    +'<li>プレイ中にポーズボタンを押すと、レジのエラー音が鳴るようになりました。</li>'
     +'</ul>'
     +'<p>v1.6.3</p>'
 },{
@@ -30205,7 +30254,7 @@ function newsReadSet(){
 }
 function newsUnreadCount(){
   var set=newsReadSet(), c=0;
-  NEWS.forEach(function(n){ if(!set[newsStaticId(n)]) c++; });
+  NEWS.forEach(function(n){ if(!n.quiet&&!set[newsStaticId(n)]) c++; }); /* quiet:遡って追加した分は未読に数えない */
   adminNewsItems.forEach(function(a){ if(!set[a.id]) c++; });
   return c;
 }
