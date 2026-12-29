@@ -13,7 +13,7 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261229-1222";
+var BUILD_ID="20261229-1238";
 /* バージョン表示: GitHub版(github.ioホスト)は「v1.6.3 g」、それ以外は「v1.6.3 m」。
    Muse本番はv1.6.1 mが最終版で、この版はGitHub版のみへ反映する
    【運用】軽微アップデートごとに末尾数字+1（例 v1.6.0→v1.6.1→…。末尾は二桁以上も可）。
@@ -3755,6 +3755,8 @@ body.counting #pauseBtn{position:relative;z-index:31}
 .adminMsgLabel{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:800;color:#6b5a2e;margin:10px 2px 5px}
 .adminMsgLabel .adminMsgCount{font-size:11px;color:#97865a;font-variant-numeric:tabular-nums}
 #adminMsgPopup .onInput{font-size:16px;margin-bottom:0}
+#adminMsgPopup select.onInput{appearance:auto;-webkit-appearance:menulist;text-overflow:ellipsis}
+#adminMsgPopup .choiceBtn:disabled{opacity:.38;cursor:default}
 #adminMsgBody{min-height:88px}
 .adminMsgHint{margin:6px 2px 0;font-size:12px;font-weight:700;line-height:1.6;color:#97865a}
 .adminMsgHint.warn{color:#c2543a;font-weight:800}
@@ -4968,6 +4970,12 @@ body.darkMode .rsNameRow{color:#dbe6ef}
           </div>
         </div>
         <p class="adminMsgHint" id="adminMsgNewsHint">全員宛ては、アプリの更新なしで「その他のお知らせ」にも表示されます。「重要」を選ぶと「重要なお知らせ」タブに出ます。</p>
+        <label class="adminMsgLabel" for="adminMsgOpenNews"><span>タップで開くお知らせ</span></label>
+        <select class="onInput" id="adminMsgOpenNews" aria-label="タップで開くお知らせ">
+          <option value="">この運営メッセージ</option>
+          <option value="account-about">重要：サソマルコアカウントについて</option>
+        </select>
+        <p class="adminMsgHint" id="adminMsgOpenHint">既存のお知らせを選ぶと、通知タップでその本文が開きます。その場合、この運営メッセージ自体は「その他のお知らせ」に入ります。</p>
         <label class="adminMsgLabel" for="adminMsgTitle"><span>タイトル</span><span class="adminMsgCount" id="adminMsgTitleCount">0 / 60</span></label>
         <input class="onInput" id="adminMsgTitle" type="text" maxlength="60" placeholder="例：お知らせ" autocomplete="off">
         <label class="adminMsgLabel" for="adminMsgBody"><span>本文</span><span class="adminMsgCount" id="adminMsgBodyCount">0 / 200</span></label>
@@ -26984,15 +26992,32 @@ $("chatInput").addEventListener("keydown",function(e){
      購読だけへ送ること(全員には送らない)。
      お知らせの種類: news_cat:"minor"|"important" と
      is_important:true|false が付く(全員宛てのみ意味を持つ。
-     個別宛ては常時 minor/false)。送信のたびに履歴テーブルへ1行
+     個別宛ては常時 minor/false)。これは「この運営メッセージ自体が
+     どのタブに載るか」で、タップ先とは別。
+     タップ先: 既存の静的お知らせを開かせる時は
+     open_static_id(例:"account-about")・open_news_id("static:account-about")・
+     open_news_key・sid(いずれも同じ静的お知らせID)・open_title(開くお知らせの
+     タイトル)・open_cat(開くお知らせのタブ。例:"important")・
+     open_url("./?open=news&cat=important&sid=account-about")が付く。
+     この時 news_cat は常時 "minor"、is_important は常時 false
+     (運営メッセージ自体は「その他」に入り、重要タブには入れない)。
+     選んでいない時は open_static_id 等は null で、従来通り
+     この運営メッセージ自身を開く。送信のたびに履歴テーブルへ1行
      保存すること:
      {created_at,title,body,target_user_id(全員はnull),target_name(全員はnull),
       sent_count(実際に送れた件数),sender_user_id,
       is_important(重要お知らせならtrue、それ以外false),
-      news_cat("important"|"minor")}。
+      news_cat("important"|"minor"),
+      open_static_id(タップ先の静的お知らせID。無ければnull),
+      open_cat(タップ先のタブ。無ければnull),
+      open_title(タップ先のタイトル。無ければnull)}。
      【要サーバー変更】履歴テーブル(admin_notifications等)に
-     is_important boolean default false 列(または news_cat text)を
-     追加し、type:"admin" で受け取った値をそのまま保存すること。
+     is_important boolean default false 列(または news_cat text)と
+     open_static_id text・open_cat text・open_title text 列を追加し、
+     type:"admin" で受け取った値をそのまま保存すること。
+     ⑥履歴・⑦お知らせ取得の返却行にも open_static_id/open_cat/
+     open_title を含めること(クライアントはお知らせ一覧で
+     その運営通知をタップした時も、タップ先の本文へ飛ばす)。
      列が無い間はクライアントが送っても保存されず、重要指定は
      効かない(その他タブ表示のままになる)。
      応答は {ok:true,sent:件数}。
@@ -27030,19 +27055,33 @@ $("chatInput").addEventListener("keydown",function(e){
      【要サーバー変更】push-send が Service Worker へ送る Web Push の
      payload JSON に、お知らせ系の時だけ次を含めること:
        {title,body,open:"news",
-        news_cat:"important"|"minor"(運営は送信時のnews_cat、
+        news_cat:"important"|"minor"(タップ先のタブ。既存お知らせを
+          開かせる運営通知は open_cat をそのまま入れること。例:
+          運営メッセージ自体はその他(news_cat:"minor"で送信)でも、
+          「サソマルコアカウントについて」を開かせる通知の
+          Web Push payload は news_cat:"important"。
+          タップ先指定が無い運営は送信時のnews_cat、
           大型アップデートは"important"、個別宛ては"minor"),
         news_id:履歴テーブルに保存した行のid(付けられない場合は省略可。
           その場合クライアントは該当タブ一覧、または通知のtitle/bodyで
           本文を直接表示する),
-        url:"./?open=news&cat=<news_cat>"(news_idがあれば"&nid=<id>"も付ける)}
+        open_static_id/sid:タップ先の静的お知らせID
+          (例:"account-about"。送信payloadの同名フィールドを
+          そのまま引き継ぐこと。open_news_id:"static:account-about"
+          形式でも可。タップ先指定が無い時は付けない/null),
+        open_title:タップ先お知らせのタイトル(あれば引き継ぐ),
+        url:"./?open=news&cat=<タップ先タブ>"(news_idがあれば
+          "&nid=<id>"、open_static_idがあれば
+          "&sid=<open_static_id>"も付ける。送信payloadの open_url が
+          あればそれをそのまま使ってもよい)}
      お知らせ系以外では open を付けず url は "./" のままにすること。
      クライアント側の送信payloadにも目印として open:"news" と
      open_cat を付けてある(⑤④)ので、サーバーはそれを news_cat として
      そのまま Web Push payload へ引き継いでもよい。
      受け取り側: sw.js が notificationclick で、既存ウィンドウがあれば
      focus＋postMessage({type:"sasomaruko-open",open:"news",news_cat,
-     news_id,title,body})、無ければ url(?open=news&cat=..&nid=..)で
+     news_id,open_static_id,sid,open_title,title,body})、
+     無ければ url(?open=news&cat=..&nid=..&sid=..)で
      新規に開く。クライアントは起動時のURL印とpostMessageの両方を受け、
      起動フロー(警告→同意→パスワード→タイトル)やプレイ中は保留して、
      メニュー表示後に該当タブ/本文を開く */
@@ -27406,6 +27445,60 @@ function pushNotifyRelease(){
    Muse版ではextFetchが通信自体を止めるので、その旨を表示する */
 var adminMsgBusy=false, adminTargetMode="all", adminTargetUser=null;
 var adminNewsCat="minor"; /* 全員宛て運営通知のお知らせ種類: minor=その他 / important=重要 */
+var adminOpenNewsId=""; /* タップで開く既存お知らせの静的ID(""=この運営メッセージ自身) */
+/* 静的お知らせ(NEWS)の安定ID。id指定があればそれ、無ければ
+   日付+タイトル+サブタイトルから決まるハッシュ(並び替えや
+   先頭への追加で変わらない)。受信側の照合にも同じ関数を使う */
+function newsStaticKey(n){
+  if(!n) return "";
+  if(n.id) return String(n.id);
+  var str=(n.date||"")+"|"+(n.title||"")+"|"+(n.sub||"");
+  var h=5381;
+  for(var i=0;i<str.length;i++) h=((h<<5)+h+str.charCodeAt(i))>>>0;
+  return "n"+h.toString(36);
+}
+function adminOpenNewsEntry(){
+  if(!adminOpenNewsId||typeof NEWS==="undefined") return null;
+  for(var i=0;i<NEWS.length;i++){
+    if(newsStaticKey(NEWS[i])===adminOpenNewsId) return NEWS[i];
+  }
+  return null;
+}
+function adminOpenNewsLabel(){
+  var n=adminOpenNewsEntry();
+  if(!n) return "この運営メッセージ";
+  return "「"+n.title+"」（"
+    +((n.cat||"important")==="important"?"重要なお知らせ":"その他のお知らせ")
+    +"）";
+}
+/* 「タップで開くお知らせ」の選択肢を静的お知らせ全件で作る。
+   NEWSはこのコードより後で定義されるため、開くたびに作り直す */
+function adminMsgRenderOpenNewsOptions(){
+  var sel=$("adminMsgOpenNews"); if(!sel) return;
+  var cur=adminOpenNewsId||sel.value||"";
+  var html='<option value="">この運営メッセージ</option>';
+  if(typeof NEWS!=="undefined"){
+    NEWS.forEach(function(n){
+      var key=newsStaticKey(n);
+      html+='<option value="'+escHtml(key)+'">'
+        +escHtml(((n.cat||"important")==="important"?"重要：":"その他：")
+          +n.title)+"</option>";
+    });
+  }
+  sel.innerHTML=html;
+  sel.value=cur;
+  if(sel.value!==cur){ sel.value=""; adminOpenNewsId=""; }
+  else adminOpenNewsId=cur;
+}
+function adminMsgSetOpenNews(id){
+  adminOpenNewsId=id||"";
+  var sel=$("adminMsgOpenNews");
+  if(sel&&sel.value!==adminOpenNewsId) sel.value=adminOpenNewsId;
+  /* 既存お知らせを開かせる通知は、運営メッセージ自体を
+     「その他」に入れる(重要タブには入れない) */
+  if(adminOpenNewsId) adminMsgSetNewsCat("minor");
+  else adminMsgSetNewsCat(adminNewsCat);
+}
 var adminUsers=[], adminUsersLoaded=false, adminUsersLoading=false;
 var adminHistoryFrom="edit", adminHistoryBusy=false;
 function adminMsgShow(step){
@@ -27469,17 +27562,21 @@ function adminTargetLabel(){
 }
 function adminNewsCatLabel(){
   if(adminTargetMode==="user") return "お知らせには表示されません";
+  if(adminOpenNewsId)
+    return "「その他のお知らせ」タブにも表示されます";
   return adminNewsCat==="important"
     ?"「重要なお知らせ」タブにも表示されます"
     :"「その他のお知らせ」タブにも表示されます";
 }
 function adminMsgSetNewsCat(cat){
-  adminNewsCat=(cat==="important")?"important":"minor";
+  /* タップ先が既存お知らせの間は「その他」固定 */
+  adminNewsCat=(!adminOpenNewsId&&cat==="important")?"important":"minor";
   var btns=document.querySelectorAll("[data-admin-newscat]");
   for(var i=0;i<btns.length;i++){
     var on=btns[i].getAttribute("data-admin-newscat")===adminNewsCat;
     btns[i].classList.toggle("on",on);
     btns[i].setAttribute("aria-pressed",on?"true":"false");
+    btns[i].disabled=!!adminOpenNewsId;
   }
 }
 /* サーバー行から重要フラグを読む(列名の揺れに対応) */
@@ -27640,11 +27737,17 @@ function adminMsgRenderHistory(rows){
     var to=toName?String(toName)+"さん"
       :(toId?"個別（"+String(toId).slice(0,8)+"…）":"全員");
     var imp=!toName&&!toId&&adminRowIsImportant(r);
+    var openTitle=adminHistPick(r,["open_title"]);
+    var openId=adminHistPick(r,
+      ["open_static_id","open_news_key","sid","open_news_id"]);
+    if(openId&&String(openId).indexOf("static:")===0)
+      openId=String(openId).slice(7);
     return '<div class="adminHistItem">'
       +'<div class="adminHistMeta"><span>'
       +escHtml(adminHistDateText(adminHistPick(r,
         ["created_at","sent_at","date","at"])))
-      +'</span><span class="ahTo">宛先：'+escHtml(to)+(imp?"・重要お知らせ":"")+"</span>"
+      +'</span><span class="ahTo">宛先：'+escHtml(to)+(imp?"・重要お知らせ":"")
+      +(openId?("・開く："+escHtml(String(openTitle||openId))):"")+"</span>"
       +"<span>"+(count!=null?escHtml(String(count))+"件":"件数不明")
       +"</span></div>"
       +'<div class="adminHistTitle">'
@@ -27859,7 +27962,8 @@ function adminMsgOpen(){
   sndTap();
   adminMsgShow("edit");
   adminMsgSyncCounts();
-  adminMsgSetNewsCat(adminNewsCat);
+  adminMsgRenderOpenNewsOptions();
+  adminMsgSetOpenNews(adminOpenNewsId);
   adminMsgSetTargetMode(adminTargetMode);
   adminMsgStatus("adminMsgEditStatus",
     !ONLINE_ENABLED?"確認用（Muse版）では送信できません。GitHub版で送信できます。"
@@ -27895,6 +27999,22 @@ document.querySelectorAll("[data-admin-newscat]").forEach(function(btn){
     sndTap();
     adminMsgSetNewsCat(btn.getAttribute("data-admin-newscat"));
   });
+});
+$("adminMsgOpenNews").addEventListener("change",function(){
+  if(adminMsgBusy){ this.value=adminOpenNewsId; return; }
+  sndTap();
+  adminMsgSetOpenNews(this.value);
+  /* アカウントのお知らせは、決めた文面をそのまま入れる
+     (後から手で直してもよい) */
+  if(adminOpenNewsId==="account-about"){
+    $("adminMsgTitle").value="サソマルコアカウントを作ると？？";
+    $("adminMsgBody").value="詳しくはこの通知をTAP！";
+    adminMsgSyncCounts();
+  }
+  adminMsgStatus("adminMsgEditStatus",adminOpenNewsId
+    ?"通知をタップすると"+adminOpenNewsLabel()+"が開きます。"
+      +"この運営メッセージ自体は「その他のお知らせ」に入ります。"
+    :"");
 });
 $("adminMsgUserSearch").addEventListener("input",adminMsgRenderUsers);
 $("adminMsgUserList").addEventListener("click",function(e){
@@ -27943,12 +28063,14 @@ $("adminMsgConfirmBtn").addEventListener("click",function(){
   adminMsgStatus("adminMsgEditStatus","");
   adminMsgStatus("adminMsgSendStatus","");
   $("adminMsgPreviewTarget").textContent="宛先："+adminTargetLabel()
-    +"／"+adminNewsCatLabel();
+    +"／"+adminNewsCatLabel()
+    +"／タップで開く："+adminOpenNewsLabel();
   $("adminMsgPreviewTitle").textContent=v.title;
   $("adminMsgPreviewBody").textContent=v.body;
   var bodyLines=adminMsgBodyLines(v.body);
   $("adminMsgWarn").innerHTML="この内容で"+escHtml(adminTargetLabel())
     +"に送信します。<br>"+escHtml(adminNewsCatLabel())+"。"
+    +"<br>通知をタップすると"+escHtml(adminOpenNewsLabel())+"が開きます。"
     +"<br>送信後は取り消せません。"
     +(bodyLines>3?"<br>⚠ 本文が"+bodyLines+"行分あります。"
       +"iOSの通知では最後の行が見切れることがあります。":"");
@@ -27998,6 +28120,7 @@ $("adminMsgSendBtn").addEventListener("click",function(){
         ?"\n相手の通知がOFFかもしれません。":"");
     $("adminMsgTitle").value="";
     $("adminMsgBody").value="";
+    adminMsgSetOpenNews(""); /* タップ先も次回は未指定から(誤送信防止) */
     adminMsgSetNewsCat("minor"); /* 次回は「その他」から(誤送信防止) */
     adminMsgSyncCounts();
     sndTap();
@@ -28012,12 +28135,31 @@ $("adminMsgSendBtn").addEventListener("click",function(){
     user_id:target?target.id:null,
     to_name:target?target.name:null,
     target_name:target?target.name:null,
-    is_important:!target&&adminNewsCat==="important",
-    news_cat:(!target&&adminNewsCat==="important")?"important":"minor",
-    /* 通知タップでそのお知らせを開く目印(サーバーはWeb Push payloadへ
-       open/news_cat/news_id/urlとして引き継ぐ。契約⑨参照) */
+    /* タップ先が既存お知らせの時は、この運営メッセージ自体は
+       常に「その他」(news_cat:"minor" / is_important:false) */
+    is_important:!target&&!adminOpenNewsId&&adminNewsCat==="important",
+    news_cat:(!target&&!adminOpenNewsId&&adminNewsCat==="important")
+      ?"important":"minor",
+    /* 通知タップで開く画面の目印(サーバーはWeb Push payloadへ
+       open/news_cat/news_id/open_static_id/urlとして引き継ぐ。
+       契約⑤⑨参照)。open_catはタップ先のタブで、news_cat
+       (この運営メッセージ自体の掲載タブ)とは別 */
     open:"news",
-    open_cat:(!target&&adminNewsCat==="important")?"important":"minor",
+    open_cat:adminOpenNewsEntry()
+      ?((adminOpenNewsEntry().cat||"important")==="important"
+        ?"important":"minor")
+      :((!target&&adminNewsCat==="important")?"important":"minor"),
+    open_static_id:adminOpenNewsId||null,
+    open_news_id:adminOpenNewsId?("static:"+adminOpenNewsId):null,
+    open_news_key:adminOpenNewsId||null,
+    sid:adminOpenNewsId||null,
+    open_title:adminOpenNewsEntry()?adminOpenNewsEntry().title:null,
+    open_url:adminOpenNewsEntry()
+      ?("./?open=news&cat="
+        +(((adminOpenNewsEntry().cat||"important")==="important")
+          ?"important":"minor")
+        +"&sid="+encodeURIComponent(adminOpenNewsId))
+      :null,
     title:v.title,body:v.body,message:v.title+"\n"+v.body
   },{"x-sasomaruko-user-token":adminMsgToken()}).then(function(res){
     return Promise.resolve(res&&res.text?res.text():"").then(function(text){
@@ -29509,6 +29651,7 @@ var NEWS=[{
     +'<p>引き続き、サソマルコシミュレーターをよろしくお願いいたします。</p>'
     +'<p>v1.6.0</p>'
 },{
+  id:"account-about",
   tag:"お知らせ",
   date:"2026-12-24",
   cat:"important",
@@ -30093,8 +30236,24 @@ function fetchAdminNews(force){
         var id=adminHistPick(r,["id"]);
         var imp=(typeof adminRowIsImportant==="function")
           ?adminRowIsImportant(r):false;
+        var openStaticId=adminHistPick(r,
+          ["open_static_id","open_news_key","sid","open_news_id"]);
+        if(openStaticId&&String(openStaticId).indexOf("static:")===0)
+          openStaticId=String(openStaticId).slice(7);
+        var openCat=adminHistPick(r,["open_cat"]);
+        var openTitle=adminHistPick(r,["open_title"]);
+        /* サーバーがタップ先を保存していない間の保険:
+           アカウント案内の決まった文面は、そのお知らせへ飛ばす */
+        if(!openStaticId&&title==="サソマルコアカウントを作ると？？"){
+          openStaticId="account-about"; openCat="important";
+          openTitle="サソマルコアカウントについて";
+        }
         return {id:"a|"+(id!=null?id:(at+"|"+title+"|"+body)),
           title:title,body:body,at:at,important:imp,
+          openStaticId:openStaticId?String(openStaticId):null,
+          openCat:(openCat==="important")?"important"
+            :(openCat==="minor"?"minor":null),
+          openTitle:openTitle?String(openTitle):null,
           cat:imp?"important":"minor",
           date:at?adminNewsDateText(at):"",
           sub:body.split("\n")[0]||title};
@@ -30191,6 +30350,8 @@ function renderNewsList(){
 function openAdminNews(id){
   var a=adminNewsItems.filter(function(x){ return x.id===id; })[0];
   if(!a) return;
+  /* タップ先が既存お知らせの運営通知は、その本文へ飛ばす */
+  if(a.openStaticId&&openStaticNewsByKey(a.openStaticId,a.openTitle)) return;
   sndTap();
   scrollSave("news:"+newsTab,$("newsScroll"));
   $("newsList").classList.add("hidden");
@@ -30208,6 +30369,28 @@ function openAdminNews(id){
     +'<button class="setBtn" id="newsListBtn">一覧へ戻る</button>';
   $("newsListBtn").addEventListener("click",function(){ sndTap(); renderNewsList(); });
   $("newsScroll").scrollTop=0;
+}
+/* 静的お知らせをID(newsStaticKey)で開く。見つかればtrue。
+   タブもそのお知らせのタブへ切り替え、一覧を戻る先にする */
+function openStaticNewsByKey(key,title){
+  if(!key&&!title) return false;
+  var idx=-1;
+  for(var i=0;i<NEWS.length;i++){
+    if(key&&newsStaticKey(NEWS[i])===String(key)){ idx=i; break; }
+  }
+  if(idx<0&&title){
+    for(var j=0;j<NEWS.length;j++){
+      if(NEWS[j].title===title){ idx=j; break; }
+    }
+  }
+  if(idx<0) return false;
+  newsTab=(NEWS[idx].cat||"important")==="important"
+    ?"important":"minor";
+  renderNewsList();
+  showScreen("newsScreen");
+  markAllNewsRead();
+  openNews(idx);
+  return true;
 }
 function openNews(i){
   var n=NEWS[i]; if(!n) return;
@@ -30289,12 +30472,28 @@ function newsOpenReady(){
 }
 function openNewsFromNotification(info){
   if(!info) return;
+  var sid=info.sid||info.open_static_id||info.open_news_key
+    ||info.open_news_id||null;
+  if(sid&&String(sid).indexOf("static:")===0) sid=String(sid).slice(7);
+  var nid=(info.nid!=null&&info.nid!=="")?String(info.nid):null;
+  if(!sid&&nid&&nid.indexOf("static:")===0){
+    sid=nid.slice(7); nid=null;
+  }
   var norm={
     cat:(info.cat==="important")?"important":"minor",
-    nid:(info.nid!=null&&info.nid!=="")?String(info.nid):null,
+    nid:nid,
+    sid:sid?String(sid):null,
+    openTitle:String(info.open_title||info.openTitle||""),
     title:String(info.title||""),
     body:String(info.body||"")
   };
+  /* サーバー/sw.jsがタップ先IDを落とした間の保険:
+     アカウント案内の決まった文面は重要タブのそのお知らせへ */
+  if(!norm.sid&&norm.title==="サソマルコアカウントを作ると？？"){
+    norm.sid="account-about";
+    norm.cat="important";
+    norm.openTitle="サソマルコアカウントについて";
+  }
   if(newsOpenReady()) doOpenNewsFromNotification(norm);
   else pendingNewsOpen=norm;
 }
@@ -30305,6 +30504,12 @@ function tryOpenPendingNews(){
   return true;
 }
 function doOpenNewsFromNotification(info){
+  /* タップ先が既存の静的お知らせなら、その本文を直接開く
+     (運営メッセージ自体はその他タブに載るが、開くのは重要タブ側) */
+  if(info.sid&&openStaticNewsByKey(info.sid,info.openTitle)){
+    fetchAdminNews(true);
+    return;
+  }
   newsTab=info.cat;
   renderNewsList(); /* 該当タブの一覧を先に出す(戻る先もここ) */
   showScreen("newsScreen");
@@ -30346,8 +30551,10 @@ function openNewsDetailDirect(info){
   try{
     var q=new URLSearchParams(location.search);
     if(q.get("open")!=="news") return;
-    var info={cat:q.get("cat"),nid:q.get("nid")};
+    var info={cat:q.get("cat"),nid:q.get("nid"),
+      sid:q.get("sid")||q.get("open_static_id")};
     q.delete("open"); q.delete("cat"); q.delete("nid");
+    q.delete("sid"); q.delete("open_static_id");
     var rest=q.toString();
     history.replaceState(null,"",
       location.pathname+(rest?"?"+rest:"")+location.hash);
@@ -30363,6 +30570,8 @@ try{
         openNewsFromNotification({
           cat:d.news_cat||d.cat,
           nid:(d.news_id!=null?d.news_id:d.nid),
+          sid:d.open_static_id||d.sid||d.open_news_key||d.open_news_id,
+          open_title:d.open_title,
           title:d.title,body:d.body
         });
       }
