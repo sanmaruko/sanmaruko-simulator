@@ -13,7 +13,7 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261229-1146";
+var BUILD_ID="20261229-1222";
 /* バージョン表示: GitHub版(github.ioホスト)は「v1.6.3 g」、それ以外は「v1.6.3 m」。
    Muse本番はv1.6.1 mが最終版で、この版はGitHub版のみへ反映する
    【運用】軽微アップデートごとに末尾数字+1（例 v1.6.0→v1.6.1→…。末尾は二桁以上も可）。
@@ -3779,6 +3779,8 @@ body.darkMode .adminMsgStatus.bad{color:#ff9d94}
 .adminTargetRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 4px}
 .adminTargetRow .adminMsgLabel{margin:0}
 .adminTargetRow .choiceBtn{min-width:76px}
+#adminMsgNewsRow{margin-top:8px}
+#adminMsgNewsHint{margin:0 2px 2px;text-align:left}
 #adminMsgUserWrap{margin:6px 0 2px}
 #adminMsgUserSearch{font-size:15px;margin-bottom:6px;min-height:42px}
 .adminUserList{max-height:216px;overflow-y:auto;-webkit-overflow-scrolling:touch;border:2px solid #e3d5ac;border-radius:12px;background:#fffdf4}
@@ -4958,6 +4960,14 @@ body.darkMode .rsNameRow{color:#dbe6ef}
           <div class="adminUserList" id="adminMsgUserList" role="listbox" aria-label="送信先の相手"></div>
           <div class="adminMsgStatus" id="adminMsgUserStatus" aria-live="polite"></div>
         </div>
+        <div class="adminTargetRow" id="adminMsgNewsRow">
+          <span class="adminMsgLabel">お知らせ</span>
+          <div class="choiceBtns" role="group" aria-label="お知らせの種類">
+            <button class="choiceBtn on" type="button" data-admin-newscat="minor" aria-pressed="true">その他</button>
+            <button class="choiceBtn" type="button" data-admin-newscat="important" aria-pressed="false">重要</button>
+          </div>
+        </div>
+        <p class="adminMsgHint" id="adminMsgNewsHint">全員宛ては、アプリの更新なしで「その他のお知らせ」にも表示されます。「重要」を選ぶと「重要なお知らせ」タブに出ます。</p>
         <label class="adminMsgLabel" for="adminMsgTitle"><span>タイトル</span><span class="adminMsgCount" id="adminMsgTitleCount">0 / 60</span></label>
         <input class="onInput" id="adminMsgTitle" type="text" maxlength="60" placeholder="例：お知らせ" autocomplete="off">
         <label class="adminMsgLabel" for="adminMsgBody"><span>本文</span><span class="adminMsgCount" id="adminMsgBodyCount">0 / 200</span></label>
@@ -22960,8 +22970,12 @@ $("tapToStart").addEventListener("click",function(){
   setTimeout(function(){
     menuTitleGateState="done";
     ms.classList.remove("titleGate","titleGateOpen");
+    /* 通知タップで開くお知らせが保留中なら、タイトル画面の後に開く */
+    var openedNews=(!ms.classList.contains("hidden")
+      &&typeof tryOpenPendingNews==="function")?tryOpenPendingNews():false;
     /* お知らせポップアップはタイトル画面の後に回す */
-    if(!ms.classList.contains("hidden")&&typeof maybeShowNewsPopup==="function")
+    if(!openedNews&&!ms.classList.contains("hidden")
+      &&typeof maybeShowNewsPopup==="function")
       maybeShowNewsPopup();
   },reduced?60:1400);
 });
@@ -22991,8 +23005,13 @@ function showMenu(){
   armTitleGate();
   /* SSS達成直後など、メニューに戻るたび309秒の解放状態を反映する */
   if(typeof syncExpertLock==="function"){ syncExpertLock(); syncExpertModeLabel(); }
+  /* 通知タップで開くお知らせが保留中ならメニュー表示のタイミングで開く。
+     初回はタイトル画面を開いてから(開通時の処理で開く) */
+  var openedNews=(menuTitleGateState==="done"
+    &&typeof tryOpenPendingNews==="function")?tryOpenPendingNews():false;
   /* 初回はタイトル画面を開いてからお知らせポップアップを出す */
-  if(menuTitleGateState==="done"&&typeof maybeShowNewsPopup==="function")
+  if(!openedNews&&menuTitleGateState==="done"
+    &&typeof maybeShowNewsPopup==="function")
     maybeShowNewsPopup();
   if(typeof onlinePresenceStart==="function") onlinePresenceStart();
   /* メニューに戻るたび運営通知を取り直して未読バッジに反映する */
@@ -26963,20 +26982,35 @@ $("chatInput").addEventListener("keydown",function(e){
      to_user_id(=target_user_id=user_id、登録ユーザーのID)と
      to_name(=target_name)が付くので、push_subs の user_id が一致する
      購読だけへ送ること(全員には送らない)。
-     送信のたびに履歴テーブルへ1行保存すること:
+     お知らせの種類: news_cat:"minor"|"important" と
+     is_important:true|false が付く(全員宛てのみ意味を持つ。
+     個別宛ては常時 minor/false)。送信のたびに履歴テーブルへ1行
+     保存すること:
      {created_at,title,body,target_user_id(全員はnull),target_name(全員はnull),
-      sent_count(実際に送れた件数),sender_user_id}。
+      sent_count(実際に送れた件数),sender_user_id,
+      is_important(重要お知らせならtrue、それ以外false),
+      news_cat("important"|"minor")}。
+     【要サーバー変更】履歴テーブル(admin_notifications等)に
+     is_important boolean default false 列(または news_cat text)を
+     追加し、type:"admin" で受け取った値をそのまま保存すること。
+     列が無い間はクライアントが送っても保存されず、重要指定は
+     効かない(その他タブ表示のままになる)。
      応答は {ok:true,sent:件数}。
    ⑥運営メッセージ送信履歴(type:"admin_history"。デバッグ設定の
      「送信履歴」から、limit:50 と x-sasomaruko-user-token 付きで送る。
      サーバー側は⑤と同じ運営検証をしてから、履歴を新しい順に
      {ok:true,history:[{id,created_at,title,body,target_user_id,
-      target_name,sent_count},...]} で返すこと)
+      target_name,sent_count,is_important,news_cat},...]} で返すこと。
+     is_important/news_cat も必ず含めること)
    ⑦お知らせ表示(scope:"news"付きの type:"admin_history")。
-     全員宛て運営通知を「その他のお知らせ」にも出すため、起動時と
-     お知らせを開いた時に取得する。運営でない人・未ログインでも
-     全員宛て(target_user_id/target_nameがnull)の分だけ返してよい。
-     個別宛ては返さないこと(クライアント側でも除外する)。
+     全員宛て運営通知をお知らせにも出すため、起動時と
+     お知らせを開いた時に取得する。これでアプリ更新なしにお知らせを
+     追加できる。is_important=true(または news_cat="important")の
+     分は「重要なお知らせ」タブ、それ以外は「その他のお知らせ」
+     タブに出る(クライアント側で振り分ける)。運営でない人・
+     未ログインでも全員宛て(target_user_id/target_nameがnull)の
+     分だけ返してよい。個別宛ては返さないこと(クライアント側でも
+     除外する)。返却行には is_important/news_cat を含めること。
      未読分がある間はメニューのお知らせボタンに赤バッジを出し、
      お知らせを開いたら既読として保存して消す
    ⑧通知ON一覧(type:"admin_subscribers"。デバッグ設定の
@@ -26988,7 +27022,30 @@ $("chatInput").addEventListener("keydown",function(e){
      push_subs の該当endpoint行をREST DELETEで消してから購読解除
      するので、anonキーでのDELETEを許可するか、push-send側に
      削除typeを用意すること。削除に失敗した端末は次回起動時に
-     再試行する) */
+     再試行する)
+   ⑨通知タップで開く画面。お知らせ系の通知(⑤運営メッセージ全員宛て・
+     個別宛て、④大型アップデート)は、タップでそのお知らせの画面
+     (該当タブ/該当お知らせ本文)を開く。グルチャ・新規加入・ようこそ・
+     ランキング等の通知は従来通りアプリを開くだけで、画面遷移はしない。
+     【要サーバー変更】push-send が Service Worker へ送る Web Push の
+     payload JSON に、お知らせ系の時だけ次を含めること:
+       {title,body,open:"news",
+        news_cat:"important"|"minor"(運営は送信時のnews_cat、
+          大型アップデートは"important"、個別宛ては"minor"),
+        news_id:履歴テーブルに保存した行のid(付けられない場合は省略可。
+          その場合クライアントは該当タブ一覧、または通知のtitle/bodyで
+          本文を直接表示する),
+        url:"./?open=news&cat=<news_cat>"(news_idがあれば"&nid=<id>"も付ける)}
+     お知らせ系以外では open を付けず url は "./" のままにすること。
+     クライアント側の送信payloadにも目印として open:"news" と
+     open_cat を付けてある(⑤④)ので、サーバーはそれを news_cat として
+     そのまま Web Push payload へ引き継いでもよい。
+     受け取り側: sw.js が notificationclick で、既存ウィンドウがあれば
+     focus＋postMessage({type:"sasomaruko-open",open:"news",news_cat,
+     news_id,title,body})、無ければ url(?open=news&cat=..&nid=..)で
+     新規に開く。クライアントは起動時のURL印とpostMessageの両方を受け、
+     起動フロー(警告→同意→パスワード→タイトル)やプレイ中は保留して、
+     メニュー表示後に該当タブ/本文を開く */
 var PUSH_VAPID_PUBLIC_KEY="BBRe1MAaBpb273pUWXpsk17SO0TvHbhvAhV6QNmCAhrK4Oxlg7BP7XAv8V_BjX537_TwfPDAaXgN9P-BS1h9dwc";
 var PUSH_SEND_URL=BACKEND2_URL+"/functions/v1/push-send";
 var pushBusy=false, pushRefreshedKey="", pushWelcomeEndpoint="";
@@ -27324,7 +27381,8 @@ function pushNotifyRelease(){
     extFetch(PUSH_SEND_URL,{
       method:"POST",
       headers:chatHeaders({"Content-Type":"application/json"}),
-      body:JSON.stringify({type:"release",version:version,title:title}),
+      body:JSON.stringify({type:"release",version:version,title:title,
+        open:"news",open_cat:"important"}),
       keepalive:true
     }).then(function(res){
       /* 送れた時(重複で弾かれた時も含む)だけ記録。通信失敗時は
@@ -27347,6 +27405,7 @@ function pushNotifyRelease(){
    サーバー側の契約は上のプッシュ通知コメント⑤⑥を参照。
    Muse版ではextFetchが通信自体を止めるので、その旨を表示する */
 var adminMsgBusy=false, adminTargetMode="all", adminTargetUser=null;
+var adminNewsCat="minor"; /* 全員宛て運営通知のお知らせ種類: minor=その他 / important=重要 */
 var adminUsers=[], adminUsersLoaded=false, adminUsersLoading=false;
 var adminHistoryFrom="edit", adminHistoryBusy=false;
 function adminMsgShow(step){
@@ -27408,6 +27467,29 @@ function adminTargetLabel(){
   return adminTargetMode==="user"&&adminTargetUser
     ?adminTargetUser.name+"さんだけ":"通知ONの全員";
 }
+function adminNewsCatLabel(){
+  if(adminTargetMode==="user") return "お知らせには表示されません";
+  return adminNewsCat==="important"
+    ?"「重要なお知らせ」タブにも表示されます"
+    :"「その他のお知らせ」タブにも表示されます";
+}
+function adminMsgSetNewsCat(cat){
+  adminNewsCat=(cat==="important")?"important":"minor";
+  var btns=document.querySelectorAll("[data-admin-newscat]");
+  for(var i=0;i<btns.length;i++){
+    var on=btns[i].getAttribute("data-admin-newscat")===adminNewsCat;
+    btns[i].classList.toggle("on",on);
+    btns[i].setAttribute("aria-pressed",on?"true":"false");
+  }
+}
+/* サーバー行から重要フラグを読む(列名の揺れに対応) */
+function adminRowIsImportant(r){
+  if(!r) return false;
+  var v=adminHistPick(r,["is_important","important","isImportant"]);
+  if(v===true||v===1||v==="true"||v==="1") return true;
+  var cat=adminHistPick(r,["news_cat","news_category","category","cat"]);
+  return cat==="important";
+}
 /* ---- 宛先: 全員 / 個別 ---- */
 function adminMsgSetTargetMode(mode){
   adminTargetMode=(mode==="user")?"user":"all";
@@ -27418,6 +27500,10 @@ function adminMsgSetTargetMode(mode){
     btns[i].setAttribute("aria-pressed",on?"true":"false");
   }
   $("adminMsgUserWrap").classList.toggle("hidden",adminTargetMode!=="user");
+  /* お知らせ種類は全員宛ての時だけ選べる(個別はお知らせに出ない) */
+  var newsRow=$("adminMsgNewsRow"), newsHint=$("adminMsgNewsHint");
+  if(newsRow) newsRow.classList.toggle("hidden",adminTargetMode==="user");
+  if(newsHint) newsHint.classList.toggle("hidden",adminTargetMode==="user");
   if(adminTargetMode==="user"&&!adminUsersLoaded) adminMsgFetchUsers();
   else if(adminTargetMode==="user") adminMsgRenderUsers();
 }
@@ -27553,11 +27639,12 @@ function adminMsgRenderHistory(rows){
       ["sent_count","sent","delivered","count","recipients","total"]);
     var to=toName?String(toName)+"さん"
       :(toId?"個別（"+String(toId).slice(0,8)+"…）":"全員");
+    var imp=!toName&&!toId&&adminRowIsImportant(r);
     return '<div class="adminHistItem">'
       +'<div class="adminHistMeta"><span>'
       +escHtml(adminHistDateText(adminHistPick(r,
         ["created_at","sent_at","date","at"])))
-      +'</span><span class="ahTo">宛先：'+escHtml(to)+"</span>"
+      +'</span><span class="ahTo">宛先：'+escHtml(to)+(imp?"・重要お知らせ":"")+"</span>"
       +"<span>"+(count!=null?escHtml(String(count))+"件":"件数不明")
       +"</span></div>"
       +'<div class="adminHistTitle">'
@@ -27772,6 +27859,7 @@ function adminMsgOpen(){
   sndTap();
   adminMsgShow("edit");
   adminMsgSyncCounts();
+  adminMsgSetNewsCat(adminNewsCat);
   adminMsgSetTargetMode(adminTargetMode);
   adminMsgStatus("adminMsgEditStatus",
     !ONLINE_ENABLED?"確認用（Muse版）では送信できません。GitHub版で送信できます。"
@@ -27799,6 +27887,13 @@ document.querySelectorAll("[data-admin-target]").forEach(function(btn){
     if(adminMsgBusy) return;
     sndTap();
     adminMsgSetTargetMode(btn.getAttribute("data-admin-target"));
+  });
+});
+document.querySelectorAll("[data-admin-newscat]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    if(adminMsgBusy) return;
+    sndTap();
+    adminMsgSetNewsCat(btn.getAttribute("data-admin-newscat"));
   });
 });
 $("adminMsgUserSearch").addEventListener("input",adminMsgRenderUsers);
@@ -27847,12 +27942,14 @@ $("adminMsgConfirmBtn").addEventListener("click",function(){
   }
   adminMsgStatus("adminMsgEditStatus","");
   adminMsgStatus("adminMsgSendStatus","");
-  $("adminMsgPreviewTarget").textContent="宛先："+adminTargetLabel();
+  $("adminMsgPreviewTarget").textContent="宛先："+adminTargetLabel()
+    +"／"+adminNewsCatLabel();
   $("adminMsgPreviewTitle").textContent=v.title;
   $("adminMsgPreviewBody").textContent=v.body;
   var bodyLines=adminMsgBodyLines(v.body);
   $("adminMsgWarn").innerHTML="この内容で"+escHtml(adminTargetLabel())
-    +"に送信します。<br>送信後は取り消せません。"
+    +"に送信します。<br>"+escHtml(adminNewsCatLabel())+"。"
+    +"<br>送信後は取り消せません。"
     +(bodyLines>3?"<br>⚠ 本文が"+bodyLines+"行分あります。"
       +"iOSの通知では最後の行が見切れることがあります。":"");
   sndTap();
@@ -27894,12 +27991,14 @@ $("adminMsgSendBtn").addEventListener("click",function(){
   function succeed(count){
     finish();
     $("adminMsgDoneText").textContent=
-      (target?target.name+"さんに送信しました。":"送信しました。")
+      (target?target.name+"さんに送信しました。"
+        :"送信しました。"+adminNewsCatLabel()+"。")
       +(count!=null?"（"+count+"件）":"")
       +(target&&count===0
         ?"\n相手の通知がOFFかもしれません。":"");
     $("adminMsgTitle").value="";
     $("adminMsgBody").value="";
+    adminMsgSetNewsCat("minor"); /* 次回は「その他」から(誤送信防止) */
     adminMsgSyncCounts();
     sndTap();
     adminMsgShow("done");
@@ -27913,6 +28012,12 @@ $("adminMsgSendBtn").addEventListener("click",function(){
     user_id:target?target.id:null,
     to_name:target?target.name:null,
     target_name:target?target.name:null,
+    is_important:!target&&adminNewsCat==="important",
+    news_cat:(!target&&adminNewsCat==="important")?"important":"minor",
+    /* 通知タップでそのお知らせを開く目印(サーバーはWeb Push payloadへ
+       open/news_cat/news_id/urlとして引き継ぐ。契約⑨参照) */
+    open:"news",
+    open_cat:(!target&&adminNewsCat==="important")?"important":"minor",
     title:v.title,body:v.body,message:v.title+"\n"+v.body
   },{"x-sasomaruko-user-token":adminMsgToken()}).then(function(res){
     return Promise.resolve(res&&res.text?res.text():"").then(function(text){
@@ -29411,10 +29516,20 @@ var NEWS=[{
   sub:"v1.5.8 オンライン協力・記録の保存",
   img:ASSET_DATA["news-account.svg"],
   alt:"プロフィールカードと、オンライン中の印が付いたプレイヤー一覧のイラスト",
-  body:'<p>サソマルコアカウントを作ると、オンライン協力で遊べるほか、レートや自分の記録、自己紹介文が保存されます。オンラインリストに名前が表示され、他のプレイヤーが今オンラインかどうかも分かります。</p>'
-    +'<p>ランキングの2桁の名前はこれまで通り、サソマルコアカウントとは別です。2桁の名前だけでもランキングには参加できます。</p>'
-    +'<p>登録の際は確認メールが届きます。メール内のリンクを開いてからログインしてください。</p>'
-    +'<p>v1.5.8</p>'
+  body:'<p>サソマルコアカウントを作成すると、オンライン機能が使えるようになります。</p>'
+    +'<p style="margin-bottom:4px"><b>【できること】</b></p>'
+    +'<ul>'
+    +'<li>オンライン協力<br>2〜3人で同じ店舗を回す協力プレイです。4桁のルームコードで部屋を作り、友達と一緒に営業できます。通常モードのほか、ピッチャーや牛乳パックが店に1つずつしかない「リアルモード」もあります。</li>'
+    +'<li>グループチャット<br>プレイヤー同士でメッセージを送り合えます。オンラインリストの右上ボタンから開けます。</li>'
+    +'<li>オンラインリスト<br>今オンラインの人と、最後にログインした時刻が分かります。自分の名前の下に自己紹介文と、3分モード／ウォッシュマンの自己ベストが表示されます。</li>'
+    +'</ul>'
+    +'<p style="margin-bottom:4px"><b>【アカウントなしでもできること】</b></p>'
+    +'<ul>'
+    +'<li>3分モードとウォッシュマンの共有ランキングへの記録送信（社員番号の下2桁で記録されます）</li>'
+    +'<li>プッシュ通知の受信（ホーム画面に追加した端末のみ）</li>'
+    +'</ul>'
+    +'<p style="margin-bottom:4px"><b>【作成方法】</b></p>'
+    +'<p>メニュー右上の人アイコンから、メールアドレスとパスワードで作成できます。作成後はログインしたまま使えます。</p>'
 },{
   tag:"アップデート",
   date:"2026-12-23",
@@ -29882,7 +29997,9 @@ var NEWS_PIN='<span class="newsPin"><svg viewBox="0 0 24 24" aria-hidden="true">
 /* お知らせは「重要なお知らせ」(大きなアップデート・イベント)と
    「その他のお知らせ」(軽微な修正)のタブで分ける */
 var newsTab="important";
-/* 全員宛て運営通知は「その他のお知らせ」にも表示する。
+/* 全員宛て運営通知はお知らせにも表示する(アプリ更新なしで追加できる)。
+   重要指定(is_important/news_cat="important")は「重要なお知らせ」、
+   それ以外は「その他のお知らせ」に出す。
    サーバー履歴 type:"admin_history"(scope:"news")から取得し、
    個別宛ては表示しない。新しいお知らせ(静的NEWSの追加分・運営通知)
    がある間はメニューのお知らせボタンに赤バッジ(未読件数)を出し、
@@ -29974,18 +30091,30 @@ function fetchAdminNews(force){
           ||"運営からのお知らせ");
         var body=String(adminHistPick(r,["body","message"])||"");
         var id=adminHistPick(r,["id"]);
+        var imp=(typeof adminRowIsImportant==="function")
+          ?adminRowIsImportant(r):false;
         return {id:"a|"+(id!=null?id:(at+"|"+title+"|"+body)),
-          title:title,body:body,at:at,
+          title:title,body:body,at:at,important:imp,
+          cat:imp?"important":"minor",
           date:at?adminNewsDateText(at):"",
           sub:body.split("\n")[0]||title};
       }).sort(function(a,b){ return b.at-a.at; });
       if(!$("newsScreen").classList.contains("hidden")){
         /* お知らせを開いている間に届いた分も既読にする */
         markAllNewsRead();
-        if(newsTab==="minor"
-            &&!$("newsList").classList.contains("hidden")){
-          scrollSave("news:minor",$("newsScroll"));
+        if(!$("newsList").classList.contains("hidden")){
+          scrollSave("news:"+newsTab,$("newsScroll"));
           renderNewsList();
+        }
+        /* 通知タップで該当本文の取得を待っていたら、届いた時点で開く */
+        if(typeof pendingNewsDetailId!=="undefined"&&pendingNewsDetailId){
+          var wantId=pendingNewsDetailId;
+          var hit=adminNewsItems.filter(function(x){
+            return x.id===wantId;
+          })[0];
+          /* 見つからなければ一覧のまま(個別宛て・古い分等)で保留を解く */
+          pendingNewsDetailId=null;
+          if(hit) openAdminNews(hit.id);
         }
       }else{
         renderNewsBadge();
@@ -30010,19 +30139,19 @@ function renderNewsList(){
     el.setAttribute("aria-selected",on?"true":"false");
   });
   /* 選択中タブの分だけ。ピン留めを一番上に、それ以外は新しい順。
-     その他タブには全員宛て運営通知も日付順に混ぜる */
+     全員宛て運営通知も、重要指定は重要タブ・それ以外はその他タブへ
+     日付順に混ぜる */
   var entries=NEWS.map(function(n,i){
     return {kind:"static",i:i,pinned:!!n.pinned,seq:i,
       at:n.date?(Date.parse(n.date+"T00:00:00")||0):0};
   }).filter(function(e){
     return (NEWS[e.i].cat||"important")===newsTab;
   });
-  if(newsTab==="minor"){
-    adminNewsItems.forEach(function(item,j){
-      entries.push({kind:"admin",item:item,pinned:false,
-        at:item.at||0,seq:10000+j});
-    });
-  }
+  adminNewsItems.forEach(function(item,j){
+    if((item.cat||"minor")!==newsTab) return;
+    entries.push({kind:"admin",item:item,pinned:false,
+      at:item.at||0,seq:10000+j});
+  });
   entries.sort(function(a,b){
     if(a.pinned!==b.pinned) return a.pinned?-1:1;
     if(b.at!==a.at) return b.at-a.at;
@@ -30033,7 +30162,8 @@ function renderNewsList(){
       var a=e.item;
       return '<button class="newsItem noThumb" data-admin-news="'
         +escHtml(a.id)+'">'
-        +'<span><span class="newsTag">運営通知</span>'
+        +'<span><span class="newsTag">'
+        +(a.important?"重要・運営通知":"運営通知")+'</span>'
         +(a.date?'<span class="newsDate">'+escHtml(a.date)+'</span>':"")
         +'<span class="nt" style="display:block">'+escHtml(a.title)+'</span>'
         +'<span class="ns" style="display:block">'+escHtml(a.sub)
@@ -30056,7 +30186,7 @@ function renderNewsList(){
     });
   });
   scrollRestore("news:"+newsTab,$("newsScroll"));
-  if(newsTab==="minor") fetchAdminNews(false);
+  fetchAdminNews(false);
 }
 function openAdminNews(id){
   var a=adminNewsItems.filter(function(x){ return x.id===id; })[0];
@@ -30067,7 +30197,8 @@ function openAdminNews(id){
   var d=$("newsDetail");
   d.classList.remove("hidden");
   d.innerHTML='<div class="newsDetailCard">'
-    +'<span class="newsTag">運営通知</span>'
+    +'<span class="newsTag">'
+    +(a.important?"重要・運営通知":"運営通知")+'</span>'
     +(a.date?'<span class="newsDate">'+escHtml(a.date)+'</span>':"")
     +'<h3>'+escHtml(a.title)+'</h3>'
     +'<p style="white-space:pre-wrap">'+escHtml(a.body)+'</p>'
@@ -30131,10 +30262,113 @@ $("newsBtn").addEventListener("click",function(){
 });
 $("newsBackBtn").addEventListener("click",function(){
   sndTap();
+  /* 通知タップの本文待ちは、お知らせを閉じたら取り消す */
+  if(typeof pendingNewsDetailId!=="undefined") pendingNewsDetailId=null;
   if(!$("newsList").classList.contains("hidden"))
     scrollSave("news:"+newsTab,$("newsScroll"));
   showMenu();
 });
+/* 通知タップでお知らせを開く(契約⑨)。お知らせ系の通知だけが
+   open:"news" の印を持ち、グルチャ・ランキング等は印なしで従来通り。
+   印は2経路で届く: ①起動時のURL(?open=news&cat=..&nid=..。sw.jsが
+   ウィンドウ無しで開いた時) ②sw.jsからのpostMessage(既存ウィンドウを
+   focusした時。title/bodyも一緒に届く)。
+   起動フロー(警告→同意→パスワード→タイトル)中やプレイ中は保留し、
+   メニュー表示後(showMenu/タイトル開通時)に開く */
+var pendingNewsOpen=null;    /* 保留中の {cat,nid,title,body} */
+var pendingNewsDetailId=null; /* 一覧取得待ちの該当お知らせid("a|..") */
+function newsOpenReady(){
+  /* メニュー(タイトル開通後)・お知らせ・設定・オンライン画面にいる時だけ
+     すぐ開く。起動画面やプレイ中(メニュー系が全部隠れている)は保留 */
+  if(!$("newsScreen").classList.contains("hidden")) return true;
+  if(!$("settingsScreen").classList.contains("hidden")) return true;
+  if(!$("onlineScreen").classList.contains("hidden")) return true;
+  return !$("menuScreen").classList.contains("hidden")
+    &&(typeof menuTitleGateState==="undefined"
+      ||menuTitleGateState==="done");
+}
+function openNewsFromNotification(info){
+  if(!info) return;
+  var norm={
+    cat:(info.cat==="important")?"important":"minor",
+    nid:(info.nid!=null&&info.nid!=="")?String(info.nid):null,
+    title:String(info.title||""),
+    body:String(info.body||"")
+  };
+  if(newsOpenReady()) doOpenNewsFromNotification(norm);
+  else pendingNewsOpen=norm;
+}
+function tryOpenPendingNews(){
+  if(!pendingNewsOpen||!newsOpenReady()) return false;
+  var info=pendingNewsOpen; pendingNewsOpen=null;
+  doOpenNewsFromNotification(info);
+  return true;
+}
+function doOpenNewsFromNotification(info){
+  newsTab=info.cat;
+  renderNewsList(); /* 該当タブの一覧を先に出す(戻る先もここ) */
+  showScreen("newsScreen");
+  markAllNewsRead();
+  fetchAdminNews(true); /* 該当お知らせを最新化してから本文へ */
+  var wantId=info.nid?("a|"+info.nid):null;
+  var hit=wantId?adminNewsItems.filter(function(x){
+    return x.id===wantId;
+  })[0]:null;
+  if(hit){ openAdminNews(hit.id); return; }
+  if(info.title||info.body){
+    /* 個別宛て等、一覧に出ない分や取得前の分は通知の文面で本文を出す */
+    openNewsDetailDirect(info);
+    return;
+  }
+  /* 本文の手がかりがidだけの時は、取得が終わったら該当本文を開く
+     (fetchAdminNews完了時に pendingNewsDetailId を見る) */
+  if(wantId) pendingNewsDetailId=wantId;
+}
+function openNewsDetailDirect(info){
+  scrollSave("news:"+newsTab,$("newsScroll"));
+  $("newsList").classList.add("hidden");
+  var d=$("newsDetail");
+  d.classList.remove("hidden");
+  d.innerHTML='<div class="newsDetailCard">'
+    +'<span class="newsTag">'
+    +(info.cat==="important"?"重要・運営通知":"運営通知")+'</span>'
+    +'<h3>'+escHtml(info.title||"運営からのお知らせ")+'</h3>'
+    +'<p style="white-space:pre-wrap">'+escHtml(info.body)+'</p>'
+    +'</div>'
+    +'<button class="setBtn" id="newsListBtn">一覧へ戻る</button>';
+  $("newsListBtn").addEventListener("click",function(){
+    sndTap(); renderNewsList();
+  });
+  $("newsScroll").scrollTop=0;
+}
+/* ①起動時のURL印。読み取ったらURLから消し、再読み込みで再び開かない */
+(function(){
+  try{
+    var q=new URLSearchParams(location.search);
+    if(q.get("open")!=="news") return;
+    var info={cat:q.get("cat"),nid:q.get("nid")};
+    q.delete("open"); q.delete("cat"); q.delete("nid");
+    var rest=q.toString();
+    history.replaceState(null,"",
+      location.pathname+(rest?"?"+rest:"")+location.hash);
+    openNewsFromNotification(info);
+  }catch(e){}
+})();
+/* ②既存ウィンドウへのpostMessage(sw.jsのnotificationclickから) */
+try{
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.addEventListener("message",function(e){
+      var d=(e&&e.data)||{};
+      if(d.type==="sasomaruko-open"&&d.open==="news"){
+        openNewsFromNotification({
+          cat:d.news_cat||d.cat,
+          nid:(d.news_id!=null?d.news_id:d.nid),
+          title:d.title,body:d.body
+        });
+      }
+    });
+  }
+}catch(e){}
 renderNewsBadge();
 fetchAdminNews(false);
 if(typeof pushRetryPendingDelete==="function")
