@@ -1,7 +1,6 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>お爺ちゃんLINE</title>
-<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <meta name="theme-color" content="#06c755">
@@ -60,7 +59,7 @@ header{background:#06c755;color:#fff;font-size:26px;font-weight:700;text-align:c
 <button class="person" id="ojichanCard" data-thread="ojichan" style="display:none"><span class="badge" id="badge-ojichan"></span><div id="ojichanFace" style="width:100%;aspect-ratio:1;border-radius:50%;background:#ffe0b2;display:flex;align-items:center;justify-content:center;font-size:88px;overflow:hidden">👴</div><div class="name">お爺ちゃん</div><div class="unreadlabel" id="unread-ojichan"></div></button>
 </div>
 <button id="settingsBtn" style="display:none;margin:26px auto 0;font-size:24px;font-weight:800;background:#fff;color:#067a36;border:3px solid #06c755;border-radius:18px;padding:16px 40px;cursor:pointer">設定</button>
-<div style="margin-top:28px;color:#fff;font-size:14px;opacity:.85">v20270102-1135</div></div></div>
+<div style="margin-top:28px;color:#fff;font-size:14px;opacity:.85">v20270102-1140</div></div></div>
 
 <div id="chat">
 <div id="chatbar"><button id="back">← もどる</button><img id="chatimg" alt=""><div id="chattitle"></div><button id="notebtn" style="display:none;margin-left:auto;background:#fff;color:#067a36;border:none;border-radius:14px;font-size:17px;font-weight:800;padding:10px 14px;cursor:pointer">更新の文</button></div>
@@ -113,12 +112,7 @@ let ROLE=q.get("r"),KEY=q.get("k");
 if(ROLE&&KEY){try{localStorage.setItem("ojichan_role",ROLE);localStorage.setItem("ojichan_key",KEY)}catch(e){}}
 else{try{ROLE=localStorage.getItem("ojichan_role");KEY=localStorage.getItem("ojichan_key")||""}catch(e){}}
 ROLE=ROLE||"ojichan";KEY=KEY||"";
-try{
- const man={name:"お爺ちゃんLINE",short_name:"お爺ちゃんLINE",start_url:location.pathname+"?r="+ROLE+"&k="+KEY,scope:location.pathname,display:"standalone",background_color:"#8ec9e8",theme_color:"#06c755",
- icons:[{src:new URL("icon.png",location.href).href,sizes:"512x512",type:"image/png",purpose:"any"},{src:new URL("icon-192.png",location.href).href,sizes:"192x192",type:"image/png",purpose:"any"}]};
- const link=document.querySelector('link[rel="manifest"]');
- if(link)link.href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:"application/json"}));
-}catch(e){}
+
 let PASS=localStorage.getItem("ojichan_pass")||"";
 let thread=null,lastCount=-1;
 async function rpc(fn,args){
@@ -260,7 +254,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest("button"))setTimeout(armNotif,600);
 },true);
 
-const BUILD_ID="20270102-1135";
+const BUILD_ID="20270102-1140";
 async function checkUpdate(){
  try{
   const res=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
