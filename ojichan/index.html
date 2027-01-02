@@ -253,7 +253,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest("button"))setTimeout(armNotif,600);
 },true);
 
-const BUILD_ID="20270102-1754";
+const BUILD_ID="20270102-1827";
 async function checkUpdate(){
  try{
   const res=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
