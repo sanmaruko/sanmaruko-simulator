@@ -223,9 +223,9 @@ const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
 const standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 async function enablePush(){
  try{
-  if(!("Notification" in window))return "ホーム画面のアイコンから開いてね";
+  if(!("Notification" in window))return isIOS?"ホーム画面のアイコンから開いてね":"この画面では通知が使えないよ。リンクをChromeで開いてね（LINEの中の画面だとダメ）";
   const perm=await Notification.requestPermission();
-  if(perm!=="granted")return "通知が許可されてないよ（設定で許可してね）";
+  if(perm!=="granted")return "通知が許可されてないよ。Chromeの右上の…→設定→サイトの設定→通知で、このサイトを許可してね";
   const reg=await navigator.serviceWorker.ready;
   let sub=await reg.pushManager.getSubscription();
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(VAPID_PUBLIC)});
@@ -238,7 +238,7 @@ let notifArmed=false;
 function armNotif(){
  if(notifArmed)return;notifArmed=true;
  if(localStorage.getItem("ojichan_notif_asked"))return;
- if(!("Notification" in window)&&!isIOS)return;
+ 
  if("Notification" in window&&Notification.permission==="granted"){enablePush();localStorage.setItem("ojichan_notif_asked","1");return}
  const dlg=document.getElementById("notif");
  if(isIOS&&!standalone){
@@ -257,7 +257,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest("button"))setTimeout(armNotif,600);
 },true);
 
-const BUILD_ID="20270102-1741";
+const BUILD_ID="20270102-1749";
 async function checkUpdate(){
  try{
   const res=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
