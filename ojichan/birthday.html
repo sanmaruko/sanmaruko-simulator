@@ -27,7 +27,7 @@ header{background:#06c755;color:#fff;text-align:center;font-size:30px;font-weigh
 #wind{font-size:26px;font-weight:800;letter-spacing:.35em;opacity:0;transition:opacity .3s;z-index:3;height:36px}
 .confetti{position:absolute;top:-16px;width:11px;height:17px;z-index:4;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(112dvh) rotate(760deg)}}
-#again{margin-top:26px;font-size:22px;font-weight:800;background:#06c755;color:#fff;border:none;border-radius:18px;padding:14px 34px;opacity:0;transition:opacity .6s;z-index:3;cursor:pointer}
+#again,#close{margin-top:26px;font-size:22px;font-weight:800;background:#06c755;color:#fff;border:none;border-radius:18px;padding:14px 34px;opacity:0;transition:opacity .6s;z-index:3;cursor:pointer}
 </style></head><body>
 <header>お爺ちゃんLINE</header>
 <div id="chat"><div class="row"><div class="avatar">🧑</div><div class="bubble" id="open">お爺ちゃん、お誕生日おめでとう！<br>ここを押してみてね</div></div>
@@ -37,7 +37,7 @@ header{background:#06c755;color:#fff;text-align:center;font-size:30px;font-weigh
  <div class="cake" id="cake"><div class="plate"></div><div class="layer l1"></div><div class="layer l2"></div><div class="icing"></div></div>
  <div id="msg">お誕生日<br>おめでとう！</div>
  <div id="sub">いつまでも元気でいてね。<br>蔵太より</div>
- <button id="again">もう一回見る</button>
+ <div style="display:flex;gap:14px;z-index:3"><button id="again">もう一回見る</button><button id="close">もどる</button></div>
 </div>
 <script>
 const cake=document.getElementById('cake'),stage=document.getElementById('stage');
@@ -59,12 +59,13 @@ function confetti(){
 function play(){
  stage.style.display='flex';cake.className='cake';
  document.getElementById('msg').style.opacity=0;document.getElementById('sub').style.opacity=0;
- document.getElementById('again').style.opacity=0;document.getElementById('wind').style.opacity=0;
+ document.getElementById('again').style.opacity=0;document.getElementById('close').style.opacity=0;document.getElementById('wind').style.opacity=0;
  setTimeout(()=>{document.getElementById('wind').style.opacity=1;cake.classList.add('blowing')},1500);
  setTimeout(()=>{cake.classList.add('out');document.getElementById('wind').style.opacity=0},2150);
  setTimeout(()=>{confetti();document.getElementById('msg').style.opacity=1;document.getElementById('sub').style.opacity=1},2550);
- setTimeout(()=>{document.getElementById('again').style.opacity=1},3400);
+ setTimeout(()=>{document.getElementById('again').style.opacity=1;document.getElementById('close').style.opacity=1},3400);
 }
 document.getElementById('open').onclick=play;
 document.getElementById('again').onclick=play;
+document.getElementById('close').onclick=()=>{stage.style.display='none'};
 </script></body></html>
