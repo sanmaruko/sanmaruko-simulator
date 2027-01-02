@@ -59,7 +59,7 @@ header{background:#06c755;color:#fff;font-size:26px;font-weight:700;text-align:c
 <button class="person" id="ojichanCard" data-thread="ojichan" style="display:none"><span class="badge" id="badge-ojichan"></span><div id="ojichanFace" style="width:100%;aspect-ratio:1;border-radius:50%;background:#ffe0b2;display:flex;align-items:center;justify-content:center;font-size:88px;overflow:hidden">👴</div><div class="name">お爺ちゃん</div><div class="unreadlabel" id="unread-ojichan"></div></button>
 </div>
 <button id="settingsBtn" style="display:none;margin:26px auto 0;font-size:24px;font-weight:800;background:#fff;color:#067a36;border:3px solid #06c755;border-radius:18px;padding:16px 40px;cursor:pointer">設定</button>
-<div style="margin-top:28px;color:#fff;font-size:14px;opacity:.85">v20270102-1140</div></div></div>
+<div style="margin-top:28px;color:#fff;font-size:14px;opacity:.85">v20270102-1356</div></div></div>
 
 <div id="chat">
 <div id="chatbar"><button id="back">← もどる</button><img id="chatimg" alt=""><div id="chattitle"></div><button id="notebtn" style="display:none;margin-left:auto;background:#fff;color:#067a36;border:none;border-radius:14px;font-size:17px;font-weight:800;padding:10px 14px;cursor:pointer">更新の文</button></div>
@@ -195,24 +195,7 @@ document.getElementById("send").onclick=()=>{const i=document.getElementById("in
 document.getElementById("input").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("send").click()});
 document.querySelectorAll("#quick button").forEach(b=>b.onclick=()=>send(b.textContent));
 async function start(){
- if(ROLE!=="ojichan"){
-  // reply side: verify passphrase once
-  try{await rpc("ojichan_unread",auth())}
-  catch(e){
-   document.getElementById("homewrap").style.display="none";
-   document.getElementById("gate").style.display="block";
-   document.getElementById("gatebtn").onclick=async()=>{
-    PASS=document.getElementById("pass").value.trim();
-    try{await rpc("ojichan_unread",auth());localStorage.setItem("ojichan_pass",PASS);
-     document.getElementById("gate").style.display="none";showReplyHome();}
-    catch(e2){document.getElementById("err").textContent="合言葉がちがうよ"}
-   };
-   return;
-  }
-  showReplyHome();
- }else{
-  refreshUnread();
- }
+ if(ROLE!=="ojichan")showReplyHome();else refreshUnread();
  setInterval(()=>{if(thread)loadMsgs(false);else refreshUnread()},4000);
 }
 
@@ -254,7 +237,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest("button"))setTimeout(armNotif,600);
 },true);
 
-const BUILD_ID="20270102-1140";
+const BUILD_ID="20270102-1356";
 async function checkUpdate(){
  try{
   const res=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
