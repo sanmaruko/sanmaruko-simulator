@@ -59,7 +59,7 @@ header{background:#06c755;color:#fff;font-size:26px;font-weight:700;text-align:c
 <button class="person" id="ojichanCard" data-thread="ojichan" style="display:none"><span class="badge" id="badge-ojichan"></span><div id="ojichanFace" style="width:100%;aspect-ratio:1;border-radius:50%;background:#ffe0b2;display:flex;align-items:center;justify-content:center;font-size:88px;overflow:hidden">👴</div><div class="name">お爺ちゃん</div><div class="unreadlabel" id="unread-ojichan"></div></button>
 </div>
 <button id="settingsBtn" style="display:none;margin:26px auto 0;font-size:24px;font-weight:800;background:#fff;color:#067a36;border:3px solid #06c755;border-radius:18px;padding:16px 40px;cursor:pointer">設定</button>
-<div style="margin-top:28px;color:#fff;font-size:14px;opacity:.85">v20270102-1400</div></div></div>
+<div style="margin-top:28px;color:#fff;font-size:14px;opacity:.85">v20270102-1421</div></div></div>
 
 <div id="chat">
 <div id="chatbar"><button id="back">← もどる</button><img id="chatimg" alt=""><div id="chattitle"></div><button id="notebtn" style="display:none;margin-left:auto;background:#fff;color:#067a36;border:none;border-radius:14px;font-size:17px;font-weight:800;padding:10px 14px;cursor:pointer">更新の文</button></div>
@@ -118,7 +118,7 @@ let thread=null,lastCount=-1;
 async function rpc(fn,args){
  const res=await fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:ANON,Authorization:"Bearer "+ANON,"Content-Type":"application/json"},body:JSON.stringify(args)});
  if(!res.ok) throw new Error(await res.text());
- return res.json();
+ const t=await res.text();return t?JSON.parse(t):null;
 }
 const auth=()=>({p_role:ROLE,p_key:KEY,p_pass:PASS});
 function fmtTime(d){return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0")}
@@ -237,7 +237,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest("button"))setTimeout(armNotif,600);
 },true);
 
-const BUILD_ID="20270102-1400";
+const BUILD_ID="20270102-1421";
 async function checkUpdate(){
  try{
   const res=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
