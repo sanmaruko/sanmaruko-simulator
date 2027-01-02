@@ -1,0 +1,70 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>お誕生日</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:-apple-system,"Hiragino Sans",sans-serif;background:#8ec9e8;min-height:100dvh}
+header{background:#06c755;color:#fff;text-align:center;font-size:30px;font-weight:800;padding:18px 10px}
+#chat{padding:22px 16px}.row{display:flex;gap:10px;align-items:flex-end}.avatar{width:56px;height:56px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;flex:none}
+.bubble{background:#fff;border-radius:22px;padding:18px 20px;font-size:24px;line-height:1.5;box-shadow:0 3px 10px #0002;cursor:pointer;max-width:78%}
+.bubble:active{transform:scale(.98)}.hint{color:#fff;text-align:center;font-size:20px;font-weight:700;margin-top:18px;text-shadow:0 1px 3px #0005}
+#stage{position:fixed;inset:0;background:radial-gradient(circle at 50% 38%,#3a2b5c,#120d24 72%);display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;overflow:hidden;z-index:5}
+#msg{font-size:34px;font-weight:800;text-align:center;line-height:1.45;padding:0 24px;opacity:0;transition:opacity 1s;z-index:3}
+#sub{font-size:22px;text-align:center;padding:14px 28px 0;line-height:1.6;opacity:0;transition:opacity 1s .4s;z-index:3}
+.cake{position:relative;width:280px;height:230px;margin-bottom:8px;z-index:2}
+.plate{position:absolute;bottom:0;left:10px;right:10px;height:18px;background:#e8e4f5;border-radius:50%}
+.layer{position:absolute;left:30px;right:30px;border-radius:14px}
+.l1{bottom:14px;height:74px;background:linear-gradient(#ffb7cd,#ff8fb3)}
+.l2{bottom:82px;height:58px;left:52px;right:52px;background:linear-gradient(#fff3d6,#ffe3a3)}
+.icing{position:absolute;left:52px;right:52px;bottom:128px;height:22px;background:#fff;border-radius:12px}
+.candle{position:absolute;bottom:146px;width:12px;height:52px;border-radius:4px;background:repeating-linear-gradient(45deg,#fff 0 6px,#ff6b9d 6px 12px)}
+.flame{position:absolute;bottom:200px;width:20px;height:34px;margin-left:-4px;background:radial-gradient(circle at 50% 78%,#fff7ae 0 22%,#ffd23f 45%,#ff8c1a 78%,transparent 80%);border-radius:50% 50% 50% 50%/62% 62% 38% 38%;transform-origin:50% 90%;animation:flick .28s infinite alternate ease-in-out;filter:drop-shadow(0 0 14px #ffb020)}
+@keyframes flick{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.1,1.18) rotate(3deg)}}
+.blowing .flame{animation:lean .5s forwards ease-in}
+@keyframes lean{to{transform:rotate(58deg) scale(.7,.45);opacity:.75}}
+.out .flame{animation:poof .35s forwards}
+@keyframes poof{to{transform:scale(.1);opacity:0}}
+.smoke{position:absolute;bottom:202px;width:8px;height:8px;margin-left:2px;border-radius:50%;background:#cfd4e6;opacity:0}
+.out .smoke{animation:smoke 1.6s forwards}
+@keyframes smoke{0%{opacity:.8;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-64px) translateX(18px) scale(3.2)}}
+#wind{font-size:26px;font-weight:800;letter-spacing:.35em;opacity:0;transition:opacity .3s;z-index:3;height:36px}
+.confetti{position:absolute;top:-16px;width:11px;height:17px;z-index:4;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(112dvh) rotate(760deg)}}
+#again{margin-top:26px;font-size:22px;font-weight:800;background:#06c755;color:#fff;border:none;border-radius:18px;padding:14px 34px;opacity:0;transition:opacity .6s;z-index:3;cursor:pointer}
+</style></head><body>
+<header>お爺ちゃんLINE</header>
+<div id="chat"><div class="row"><div class="avatar">🧑</div><div class="bubble" id="open">お爺ちゃん、お誕生日おめでとう！<br>ここを押してみてね</div></div>
+<div class="hint">↑ メッセージを押してね</div></div>
+<div id="stage">
+ <div id="wind">ふーーーっ</div>
+ <div class="cake" id="cake"><div class="plate"></div><div class="layer l1"></div><div class="layer l2"></div><div class="icing"></div></div>
+ <div id="msg">お誕生日<br>おめでとう！</div>
+ <div id="sub">いつまでも元気でいてね。<br>蔵太より</div>
+ <button id="again">もう一回見る</button>
+</div>
+<script>
+const cake=document.getElementById('cake'),stage=document.getElementById('stage');
+[92,134,176].forEach(x=>{
+ const c=document.createElement('div');c.className='candle';c.style.left=x+'px';cake.appendChild(c);
+ const f=document.createElement('div');f.className='flame';f.style.left=x+'px';cake.appendChild(f);
+ const s=document.createElement('div');s.className='smoke';s.style.left=x+'px';cake.appendChild(s);
+});
+function confetti(){
+ const colors=['#ff6b9d','#ffd23f','#4cc9f0','#06c755','#b388ff','#ff8c42'];
+ for(let i=0;i<140;i++){
+  const d=document.createElement('div');d.className='confetti';
+  d.style.left=Math.random()*100+'%';d.style.background=colors[i%colors.length];
+  d.style.animationDuration=(2.2+Math.random()*1.8)+'s';d.style.animationDelay=(Math.random()*.7)+'s';
+  if(i%3===0)d.style.borderRadius='50%';
+  stage.appendChild(d);setTimeout(()=>d.remove(),5200);
+ }
+}
+function play(){
+ stage.style.display='flex';cake.className='cake';
+ document.getElementById('msg').style.opacity=0;document.getElementById('sub').style.opacity=0;
+ document.getElementById('again').style.opacity=0;document.getElementById('wind').style.opacity=0;
+ setTimeout(()=>{document.getElementById('wind').style.opacity=1;cake.classList.add('blowing')},1500);
+ setTimeout(()=>{cake.classList.add('out');document.getElementById('wind').style.opacity=0},2150);
+ setTimeout(()=>{confetti();document.getElementById('msg').style.opacity=1;document.getElementById('sub').style.opacity=1},2550);
+ setTimeout(()=>{document.getElementById('again').style.opacity=1},3400);
+}
+document.getElementById('open').onclick=play;
+document.getElementById('again').onclick=play;
+</script></body></html>
