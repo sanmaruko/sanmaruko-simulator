@@ -263,20 +263,9 @@ async function checkUpdate(){
   const go=async()=>{
    try{sessionStorage.setItem("ojichan_upd_tried",v.build+":"+Date.now())}catch(e){}
    try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
-   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}}catch(e){}
    const u=new URL(location.href);u.searchParams.set("b",v.build);u.searchParams.set("t",Date.now());location.replace(u.toString());
   };
-  const input=document.getElementById("input");
-  if(input&&document.activeElement===input&&input.value.trim())return; // typing: retry later
-  const dlg=document.getElementById("upd");
-  if(dlg.style.display==="flex")return;
-  const note=document.getElementById("updNote");
-  let noteText=v.note||"";
-  try{noteText=await rpc("ojichan_get_note",auth())}catch(e){}
-  if(noteText){note.textContent=noteText;note.style.display="block"}else{note.style.display="none"}
-  document.getElementById("updBtn").onclick=go;
-  document.getElementById("updLater").onclick=()=>{sessionStorage.setItem("ojichan_upd_later",v.build);dlg.style.display="none"};
-  dlg.style.display="flex";
+  go();
  }catch(e){}
 }
 checkUpdate();
