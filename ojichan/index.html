@@ -60,7 +60,7 @@ header{background:#06c755;color:#fff;font-size:26px;font-weight:700;text-align:c
 <button class="person" id="ojichanCard" data-thread="ojichan" style="display:none"><span class="badge" id="badge-ojichan"></span><div id="ojichanFace" style="width:100%;aspect-ratio:1;border-radius:50%;background:#ffe0b2;display:flex;align-items:center;justify-content:center;font-size:88px;overflow:hidden">👴</div><div class="name">お爺ちゃん</div><div class="unreadlabel" id="unread-ojichan"></div></button>
 </div>
 <button id="settingsBtn" style="display:none;margin:26px auto 0;font-size:24px;font-weight:800;background:#fff;color:#067a36;border:3px solid #06c755;border-radius:18px;padding:16px 40px;cursor:pointer">設定</button>
-<div style="margin-top:28px;color:#fff;font-size:14px;opacity:.85">v20270102-0228</div></div></div>
+<div style="margin-top:28px;color:#fff;font-size:14px;opacity:.85">v20270102-1132</div></div></div>
 
 <div id="chat">
 <div id="chatbar"><button id="back">← もどる</button><img id="chatimg" alt=""><div id="chattitle"></div><button id="notebtn" style="display:none;margin-left:auto;background:#fff;color:#067a36;border:none;border-radius:14px;font-size:17px;font-weight:800;padding:10px 14px;cursor:pointer">更新の文</button></div>
@@ -167,6 +167,16 @@ function render(rows,scrollBottom){
   meta.innerHTML=(m.sender===ROLE&&m.read_at?"既読<br>":"")+fmtTime(d);
   const bub=document.createElement("div");bub.className="bubble";bub.textContent=m.body;
   if(m.sender===ROLE){row.appendChild(meta);row.appendChild(bub)}else{row.appendChild(bub);row.appendChild(meta)}
+  if(ROLE==="sota"){
+   const del=document.createElement("button");del.textContent="消す";
+   del.style.cssText="flex:none;font-size:15px;background:#fff;color:#c62828;border:2px solid #ef9a9a;border-radius:12px;padding:8px 10px;cursor:pointer";
+   del.onclick=async()=>{
+    if(!confirm("この文を消す？\n「"+m.body+"」"))return;
+    try{await rpc("ojichan_delete_message",{...auth(),p_id:m.id});lastCount=-1;await loadMsgs(false);refreshUnread();}
+    catch(e){alert("消せなかった")}
+   };
+   row.appendChild(del);
+  }
   box.appendChild(row);
  }
  if(scrollBottom||nearBottom)box.scrollTop=box.scrollHeight;
@@ -241,7 +251,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest("button"))setTimeout(armNotif,600);
 },true);
 
-const BUILD_ID="20270102-0228";
+const BUILD_ID="20270102-1132";
 async function checkUpdate(){
  try{
   const res=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
