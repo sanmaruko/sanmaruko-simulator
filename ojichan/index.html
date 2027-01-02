@@ -38,6 +38,13 @@ header{background:#06c755;color:#fff;font-size:26px;font-weight:700;text-align:c
 #gate button{display:block;margin:20px auto;font-size:26px;font-weight:800;background:#06c755;color:#fff;border:none;border-radius:18px;padding:16px 44px;cursor:pointer}
 #err{color:#c62828;font-size:20px;font-weight:700;min-height:28px}
 .day{text-align:center;margin:16px 0}.day span{background:rgba(0,0,0,.35);color:#fff;border-radius:999px;padding:6px 18px;font-size:17px}
+
+#notif{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+#notif .card{background:#fff;border-radius:28px;padding:32px 24px;max-width:440px;width:100%;text-align:center}
+#notif h2{font-size:30px;margin:0 0 14px}
+#notif p{font-size:22px;line-height:1.6;margin:0 0 22px}
+#notif .big{display:block;width:100%;font-size:26px;font-weight:800;background:#06c755;color:#fff;border:none;border-radius:18px;padding:18px;margin-bottom:12px;cursor:pointer}
+#notif .later{display:block;width:100%;font-size:22px;background:#eee;color:#444;border:none;border-radius:18px;padding:16px;cursor:pointer}
 </style></head><body>
 <div id="gate"><p>合言葉（6けたの数字）を入れてね</p>
 <input id="pass" inputmode="numeric" autocomplete="off" maxlength="6">
@@ -59,6 +66,12 @@ header{background:#06c755;color:#fff;font-size:26px;font-weight:700;text-align:c
 <div id="composer"><input id="input" placeholder="ここに書いてね"><button id="send">送る</button></div>
 </div>
 
+<div id="notif"><div class="card">
+<h2 id="notifTitle">お知らせをオンにする？</h2>
+<p id="notifBody">メッセージが来たら、音と画面でお知らせします。</p>
+<button class="big" id="notifYes">オンにする</button>
+<button class="later" id="notifLater">あとで</button>
+</div></div>
 <script>
 const SB="https://xmbhbxyeoxdbrterykuq.supabase.co";
 const ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhtYmhieHllb3hkYnJ0ZXJ5a3VxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwMzMwOTAsImV4cCI6MjExMzYwOTA5MH0.AMuu9YtT-0Lkh8rv8BNjBNtyIc8l94mRkFGco0xhBNk";
@@ -126,7 +139,7 @@ function render(rows,scrollBottom){
 }
 async function send(body){
  body=(body||"").trim();if(!body||!thread)return;
- try{await rpc("ojichan_send",{...auth(),p_thread:thread,p_body:body});lastCount=-1;await loadMsgs(true)}
+ try{await rpc("ojichan_send",{...auth(),p_thread:thread,p_body:body});fetch(SB+"/functions/v1/ojichan-push",{method:"POST",headers:{apikey:ANON,Authorization:"Bearer "+ANON,"Content-Type":"application/json"},body:JSON.stringify({role:ROLE,key:KEY,pass:PASS,thread:thread,body:body})}).catch(()=>{});lastCount=-1;await loadMsgs(true)}
  catch(e){alert("送れなかった。もう一回押してね")}
 }
 document.querySelectorAll(".person").forEach(b=>b.onclick=()=>openChat(b.dataset.thread));
@@ -155,6 +168,44 @@ async function start(){
  }
  setInterval(()=>{if(thread)loadMsgs(false);else refreshUnread()},4000);
 }
+
+const VAPID_PUBLIC="BCmLyhNJZdFXL1nbZQ_1O5l7j906XsHrgC7RLkvkHu1TeI5Bj72lWiKmaPfXWBJWTlOLwtNCTDkNUngQKoXKXEk";
+function urlB64(s){const pad="=".repeat((4-s.length%4)%4);const b=atob((s+pad).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+const standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+async function enablePush(){
+ try{
+  const perm=await Notification.requestPermission();
+  if(perm!=="granted")return;
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(VAPID_PUBLIC)});
+  const j=sub.toJSON();
+  await rpc("ojichan_subscribe",{...auth(),p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_url:location.href});
+ }catch(e){console.warn("push",e)}
+}
+let notifArmed=false;
+function armNotif(){
+ if(notifArmed)return;notifArmed=true;
+ if(localStorage.getItem("ojichan_notif_asked"))return;
+ if(!("Notification" in window)&&!isIOS)return;
+ if("Notification" in window&&Notification.permission==="granted"){enablePush();localStorage.setItem("ojichan_notif_asked","1");return}
+ const dlg=document.getElementById("notif");
+ if(isIOS&&!standalone){
+  document.getElementById("notifTitle").textContent="ホーム画面に追加してね";
+  document.getElementById("notifBody").innerHTML="お知らせを受け取るには、まずホーム画面への追加が必要です。<br><br>① 画面の下の <b>共有ボタン</b> を押す<br>② <b>「ホーム画面に追加」</b> を押す<br>③ ホーム画面のアイコンから開く";
+  document.getElementById("notifYes").textContent="わかった";
+  document.getElementById("notifYes").onclick=()=>{localStorage.setItem("ojichan_notif_asked","1");dlg.style.display="none"};
+ }else{
+  document.getElementById("notifYes").onclick=async()=>{localStorage.setItem("ojichan_notif_asked","1");dlg.style.display="none";await enablePush()};
+ }
+ document.getElementById("notifLater").onclick=()=>{localStorage.setItem("ojichan_notif_asked","1");dlg.style.display="none"};
+ dlg.style.display="flex";
+}
+document.addEventListener("click",e=>{
+ if(e.target.closest("#notif"))return;
+ if(e.target.closest("button"))setTimeout(armNotif,600);
+},true);
 start();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
