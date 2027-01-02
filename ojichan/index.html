@@ -257,7 +257,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest("button"))setTimeout(armNotif,600);
 },true);
 
-const BUILD_ID="20270102-1738";
+const BUILD_ID="20270102-1741";
 async function checkUpdate(){
  try{
   const res=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
@@ -343,8 +343,10 @@ if(ROLE==="ojichan"||ROLE==="obaachan")document.getElementById("notifBtn").style
 if(ROLE!=="ojichan"&&ROLE!=="obaachan")document.getElementById("quick").style.display="none";
 document.querySelectorAll(".person").forEach(b=>{const n=b.querySelector(".name");if(n)n.textContent=dispName(b.dataset.person)});
 document.getElementById("versionLabel").textContent=({ojichan:"お爺ちゃん",obaachan:"お婆ちゃん",okaasan:"お母さん",sota:"蔵太",kuraki:"蔵希"}[ROLE]||"")+"バージョン";
-document.getElementById("notifBtn").onclick=async()=>{alert(await enablePush())};
-if("Notification" in window&&Notification.permission==="granted")enablePush();
+document.getElementById("notifBtn").onclick=async()=>{const r=await enablePush();alert(r);if(r.indexOf("オン")>=0)document.getElementById("notifBtn").style.display="none"};
+async function hideNotifBtnIfOn(){try{if(!("Notification" in window)||Notification.permission!=="granted")return;const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)document.getElementById("notifBtn").style.display="none"}catch(e){}}
+hideNotifBtnIfOn();
+if("Notification" in window&&Notification.permission==="granted")enablePush().then(()=>hideNotifBtnIfOn());
 start();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
