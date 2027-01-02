@@ -257,7 +257,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest("button"))setTimeout(armNotif,600);
 },true);
 
-const BUILD_ID="20270102-1716";
+const BUILD_ID="20270102-1730";
 async function checkUpdate(){
  try{
   const res=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
@@ -303,12 +303,6 @@ function showHome(){
   b.style.flex=contacts.length>2?"1 1 40%":"1 1 0";b.style.margin="";
  });
  if(ROLE==="sota")document.getElementById("settingsBtn").style.display="block";
- refreshUnread();
-}
-document.getElementById("settingsBtn").style.display="block";
- refreshUnread();
-}
-document.getElementById("settingsBtn").style.display="block";
  refreshUnread();
 }
 document.getElementById("settingsBtn").onclick=()=>document.getElementById("settings").style.display="flex";
