@@ -36,9 +36,9 @@ header{background:#06c755;color:#fff;text-align:center;font-size:30px;font-weigh
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 #stage.blow #sotaP{transform:translateX(52px) rotate(9deg) scale(.76)}
 #stage.blow #kurakiP{transform:translateX(-52px) rotate(-9deg) scale(.76)}
-#stage.celebrate #sotaP{transform:translateX(-8px) scale(1);animation:jump .55s infinite ease-in-out}
-#stage.celebrate #kurakiP{transform:translateX(8px) scale(1);animation:jump .55s .14s infinite ease-in-out}
-@keyframes jump{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-20px) rotate(2deg)}}
+#stage.celebrate #sotaP{--tx:-8px;animation:jump .55s infinite ease-in-out}
+#stage.celebrate #kurakiP{--tx:8px;animation:jump .55s .14s infinite ease-in-out}
+@keyframes jump{0%,100%{transform:translate(var(--tx),0) scale(1) rotate(-2deg)}50%{transform:translate(var(--tx),-20px) scale(1) rotate(2deg)}}
 #again,#close{margin-top:26px;font-size:22px;font-weight:800;background:#06c755;color:#fff;border:none;border-radius:18px;padding:14px 34px;opacity:0;transition:opacity .6s;z-index:3;cursor:pointer}
 </style></head><body>
 <header>お爺ちゃんLINE</header>
