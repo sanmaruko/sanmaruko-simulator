@@ -257,7 +257,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest("button"))setTimeout(armNotif,600);
 },true);
 
-const BUILD_ID="20270102-1730";
+const BUILD_ID="20270102-1734";
 async function checkUpdate(){
  try{
   const res=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
@@ -317,7 +317,7 @@ async function loadPhotos(){
  try{
   const rows=await rpc("ojichan_get_photos",auth());
   for(const r of rows){
-   const who=r.key.replace("photo_","");PHOTO[who]=r.value;
+   const who=(r.who||r.key).replace("photo_","");PHOTO[who]=r.value;
    document.querySelectorAll('img[data-photo="'+who+'"]').forEach(im=>im.src=r.value);
    const f=document.getElementById("face-"+who);if(f)f.innerHTML='<img src="'+r.value+'" style="width:100%;height:100%;object-fit:cover">';
   }
