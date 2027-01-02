@@ -257,7 +257,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest("button"))setTimeout(armNotif,600);
 },true);
 
-const BUILD_ID="20270102-1734";
+const BUILD_ID="20270102-1738";
 async function checkUpdate(){
  try{
   const res=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
@@ -265,7 +265,7 @@ async function checkUpdate(){
   const v=await res.json();
   if(!v.build||v.build===BUILD_ID)return;
   if(sessionStorage.getItem("ojichan_upd_later")===v.build)return;
-  const tried=sessionStorage.getItem("ojichan_upd_tried");if(tried&&tried.startsWith(v.build+":")&&Date.now()-Number(tried.split(":")[1])<10*60*1000)return;
+  const tried=sessionStorage.getItem("ojichan_upd_tried");if(tried&&tried.startsWith(v.build+":")&&Date.now()-Number(tried.split(":")[1])<30*1000)return;
   const go=async()=>{
    try{sessionStorage.setItem("ojichan_upd_tried",v.build+":"+Date.now())}catch(e){}
    try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
