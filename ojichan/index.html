@@ -64,7 +64,7 @@ header{background:#06c755;color:#fff;font-size:26px;font-weight:700;text-align:c
 </div>
 <button id="notifBtn" style="display:block;margin:22px auto 0;font-size:22px;background:#fff;color:#067a36;border:2px solid #06c755;border-radius:18px;padding:14px 28px;cursor:pointer">通知をオンにする</button>
 <button id="settingsBtn" style="display:none;margin:26px auto 0;font-size:24px;font-weight:800;background:#fff;color:#067a36;border:3px solid #06c755;border-radius:18px;padding:16px 40px;cursor:pointer">設定</button>
-<div style="margin-top:28px;color:#fff;font-size:14px;opacity:.85">v20270102-1648</div></div></div>
+<div style="margin-top:28px;color:#fff;font-size:14px;opacity:.85">v20270102-1652</div></div></div>
 
 <div id="chat">
 <div id="chatbar"><button id="back">← もどる</button><img id="chatimg" alt=""><div id="chattitle"></div><button id="notebtn" style="display:none;margin-left:auto;background:#fff;color:#067a36;border:none;border-radius:14px;font-size:17px;font-weight:800;padding:10px 14px;cursor:pointer">更新の文</button></div>
@@ -244,7 +244,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest("button"))setTimeout(armNotif,600);
 },true);
 
-const BUILD_ID="20270102-1648";
+const BUILD_ID="20270102-1652";
 async function checkUpdate(){
  try{
   const res=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
@@ -330,6 +330,7 @@ if(ROLE==="sota"){
   };img.src=URL.createObjectURL(file);pf.value="";
  };
 }
+if(ROLE==="ojichan")document.getElementById("notifBtn").style.display="none";
 document.getElementById("notifBtn").onclick=async()=>{alert(await enablePush())};
 if("Notification" in window&&Notification.permission==="granted")enablePush();
 start();
