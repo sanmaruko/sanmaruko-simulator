@@ -13,7 +13,7 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20270102-2001";
+var BUILD_ID="20270102-2043";
 /* バージョン表示: GitHub版(github.ioホスト)は「v1.6.8 g」、それ以外は「v1.6.7 m」。
    Muse本番はv1.6.1 mが最終版で、この版はGitHub版のみへ反映する
    【運用】軽微アップデートごとに末尾数字+1（例 v1.6.0→v1.6.1→…。末尾は二桁以上も可）。
@@ -4975,6 +4975,7 @@ body.darkMode .rsNameRow{color:#dbe6ef}
         <select class="onInput" id="adminMsgOpenNews" aria-label="タップで開くお知らせ">
           <option value="">この運営メッセージ</option>
           <option value="account-about">重要：サソマルコアカウントについて</option>
+          <option value="newyear-result">重要：お正月イベント結果</option>
         </select>
         <p class="adminMsgHint" id="adminMsgOpenHint">既存のお知らせを選ぶと、通知タップでその本文が開きます。その場合、この運営メッセージ自体はお知らせタブに表示されず、未読バッジも増えません（送信履歴には残ります）。</p>
         <label class="adminMsgLabel" for="adminMsgTitle"><span>タイトル</span><span class="adminMsgCount" id="adminMsgTitleCount">0 / 60</span></label>
@@ -23615,7 +23616,7 @@ var PRELOAD_FLAG="sasomaruko_preloaded";
    前回読み込んだ時のIDと違えば「アップデート後の初回起動」として
    読み込み画面を出す。IDの記録が無い既存ユーザー(この仕組みより前から
    遊んでいる人)も、初回ではなくアップデート扱いで1回だけ出す */
-var PRELOAD_BUILD="20270102-2001";
+var PRELOAD_BUILD="20270102-2043";
 /* GitHub版(github.io)だけ読み込み画面を出す。Muse版は出さない */
 var IS_GITHUB_PAGES=/(^|\.)github\.io$/i.test(location.hostname||"");
 /* この仕組みより前から遊んでいる人(同意・パスワード・2桁の記録が起動時点で
@@ -28035,6 +28036,11 @@ $("adminMsgOpenNews").addEventListener("change",function(){
     $("adminMsgBody").value="詳しくはこの通知をTAP！";
     adminMsgSyncCounts();
   }
+  if(adminOpenNewsId==="newyear-result"){
+    $("adminMsgTitle").value="クソ正月イベントクソ勝者発表";
+    $("adminMsgBody").value="詳しくはこの通知をTAP！";
+    adminMsgSyncCounts();
+  }
   adminMsgStatus("adminMsgEditStatus",adminOpenNewsId
     ?"通知をタップすると"+adminOpenNewsLabel()+"が開きます。"
       +"この運営メッセージ自体はお知らせタブに表示されず、"
@@ -29632,6 +29638,7 @@ acctInit();
    cat:"important" 側で、冒頭に「このバージョンでは○○に対するアップデートが
    されました。詳しい変更は以下の通りです。」と概要を書く。 */
 var NEWS=[{
+  id:"newyear-result",
   pinned:true,
   tag:"イベント",
   date:"2027-01-02",
