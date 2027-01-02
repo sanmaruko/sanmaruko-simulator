@@ -13,12 +13,12 @@
    更新すること。更新し忘れると、ホーム画面アプリ化した端末に
    「新しいバージョンがあります」ポップアップが出なくなる。
    ============================================================ */
-var BUILD_ID="20261229-2306";
-/* バージョン表示: GitHub版(github.ioホスト)は「v1.6.7 g」、それ以外は「v1.6.7 m」。
+var BUILD_ID="20270102-2001";
+/* バージョン表示: GitHub版(github.ioホスト)は「v1.6.8 g」、それ以外は「v1.6.7 m」。
    Muse本番はv1.6.1 mが最終版で、この版はGitHub版のみへ反映する
    【運用】軽微アップデートごとに末尾数字+1（例 v1.6.0→v1.6.1→…。末尾は二桁以上も可）。
    大きめの機能追加は真ん中の数字+1して末尾を0に戻す。 */
-var VERSION_TAG="v1.6.7 "+((function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})()?"g":"m");
+var VERSION_TAG="v1.6.8 "+((function(){try{var h=location.hostname||"";return h==="github.io"||/\.github\.io$/.test(h);}catch(e){return false;}})()?"g":"m");
 /* オンライン機能(共有ランキング・オンライン協力・グルチャ・オンライン
    リスト・アカウント)はGitHub版(github.io)だけ。Muse版(それ以外の
    ホスト)はオンラインもサービス終了で、サーバーへの通信自体を行わない。
@@ -23615,7 +23615,7 @@ var PRELOAD_FLAG="sasomaruko_preloaded";
    前回読み込んだ時のIDと違えば「アップデート後の初回起動」として
    読み込み画面を出す。IDの記録が無い既存ユーザー(この仕組みより前から
    遊んでいる人)も、初回ではなくアップデート扱いで1回だけ出す */
-var PRELOAD_BUILD="20261228-1835";
+var PRELOAD_BUILD="20270102-2001";
 /* GitHub版(github.io)だけ読み込み画面を出す。Muse版は出さない */
 var IS_GITHUB_PAGES=/(^|\.)github\.io$/i.test(location.hostname||"");
 /* この仕組みより前から遊んでいる人(同意・パスワード・2桁の記録が起動時点で
@@ -29634,6 +29634,23 @@ acctInit();
 var NEWS=[{
   pinned:true,
   tag:"イベント",
+  date:"2027-01-02",
+  cat:"important",
+  title:"お正月イベントへご参加いただき、ありがとうございました",
+  sub:"優勝は56様です",
+  img:ASSET_DATA["news-newyear.webp"],
+  alt:"門松と鏡餅のお正月イラスト",
+  body:'<p>お正月イベントにご参加いただいた皆様、誠にありがとうございました。</p>'
+    +'<p>優勝は「56」様です。おめでとうございます。</p>'
+    +'<p>56様のスコアは6489点。2位に2000点近い差をつけての優勝でございました。しかも1位から4位まで、すべて56様です。ランキング画面が、ほぼ56様の自己紹介欄と化しておりました。</p>'
+    +'<p>正直に申し上げますと、ここまでやられるとは思っておりませんでした。</p>'
+    +'<p>僅差の勝負での白熱を期待していたところ、56様はその想定を、粉々に打ち砕いてくださいました。</p>'
+    +'<p>次回イベントでは、56様のみ初期スコアがマイナスから始まる仕様を検討しております。どうかお手柔らかにお願いいたします。</p>'
+    +'<p>賞品の税抜き1000円分の商品につきましては、運営より個別にご連絡いたします。</p>'
+    +'<p>なお、事前の説明通り商品は現金ではなく商品で代えさせていただきます。</p>'
+    +'<p>56様、本当におめでとうございました。</p>'
+},{
+  tag:"イベント",
   cat:"important",
   title:"お正月イベントのお知らせ",
   sub:"最高得点の人に商品を奢ります",
@@ -29649,7 +29666,7 @@ var NEWS=[{
   title:"Muse版の更新終了について",
   sub:"Muse版はv1.6.1をもって終了いたします",
   body:(/(^|\.)github\.io$/i.test(location.hostname||"")
-    ? '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#1e7d32;background:#e6f4ea;border:3px solid #2e9e4f;border-radius:12px">今開いているバージョン　GitHub版 v1.6.7</p>'
+    ? '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#1e7d32;background:#e6f4ea;border:3px solid #2e9e4f;border-radius:12px">今開いているバージョン　GitHub版 v1.6.8</p>'
       +'<p>現在のリンクを使って開かれているサソマルコシミュレーターは、<u style="text-decoration-thickness:2px;text-underline-offset:3px">今後もご利用いただけます</u>。</p>'
       +'<p>Muse版はv1.6.1をもってサービスを終了し、オンライン機能につきましても終了いたします。今後のアップデートはGitHub版のみで実施いたします。</p>'
     : '<p style="font-size:18px;font-weight:800;line-height:1.5;margin:0 0 12px;padding:10px 12px;text-align:center;color:#c0392b;background:#fdecea;border:3px solid #e05252;border-radius:12px">今開いているバージョン　Muse版 v1.6.1</p>'
@@ -29660,7 +29677,7 @@ var NEWS=[{
     +'<p style="margin-bottom:4px">【見分け方】</p>'
     +'<ul>'
     +'<li>URLが「sanmaruko.github.io」で始まる場合はGitHub版、それ以外の場合はMuse版です。</li>'
-    +'<li>メニュー画面下部のバージョン表示が「v1.6.7 g」の場合はGitHub版、「v1.6.1 m」の場合はMuse版です。</li>'
+    +'<li>メニュー画面下部のバージョン表示が「v1.6.8 g」の場合はGitHub版、「v1.6.1 m」の場合はMuse版です。</li>'
     +'</ul>'
 },{
   tag:"アップデート",
